@@ -138,7 +138,7 @@ auto OpenDataFile(const char* path) -> std::ifstream {
 // Read a CSV table with one header row and numeric data rows: the first
 // non-empty line is the column header and is skipped, every other non-empty
 // line is a row of `columns` comma-separated numbers.  The column order and
-// units are documented in section 9 and in code/README.md.  Returns an empty
+// units are documented in code/README.md.  Returns an empty
 // vector on error.
 auto ReadNumericTable(const char* path, std::size_t columns) -> std::vector<std::vector<double>> {
     auto file{OpenDataFile(path)};
@@ -199,7 +199,7 @@ struct RatioBin {
     double ratio;
 };
 
-// The four AMS-02 input tables (section 2).
+// The four AMS-02 input tables.
 struct AMSTables {
     std::vector<FluxBin> z1Flux;
     std::vector<FluxBin> z2Flux;
@@ -209,7 +209,7 @@ struct AMSTables {
 
 // Convert a numeric rigidity-bin table and validate the bins and their
 // contiguity; `valid` checks the value column of the bin type.
-template<class Bin, class Make, class Valid>
+template<typename Bin, typename Make, typename Valid>
 auto MakeBins(const char* path, std::size_t expectedBins, Make make, Valid valid) -> std::vector<Bin> {
     const auto rows{ReadNumericTable(path, 3)};
     if (rows.size() != expectedBins) {
@@ -273,7 +273,7 @@ auto KineticEnergy(double rigidity, int charge, double mass) -> double {
 }
 
 // Row of a rigidity-bin table matching the given bin, or nullptr.
-template<class Bin>
+template<typename Bin>
 auto FindBin(const std::vector<Bin>& table, double rigidityMin, double rigidityMax) -> const Bin* {
     for (const auto& bin : table) {
         if (std::abs(bin.rigidityMin - rigidityMin) < 1e-6 and std::abs(bin.rigidityMax - rigidityMax) < 1e-6) {
@@ -330,14 +330,14 @@ auto MakeHistogram(const char* name, const char* title, const std::vector<Specie
         const auto energyWidth{edges[i + 1] - edges[i]};                     // MeV
         histogram->SetBinContent(i + 1, bins[i].flux * rigidityWidth / energyWidth);
         // SetBinContent assigns the Poisson error sqrt(content) by default;
-        // the published uncertainties are not propagated (see section 7).
+        // the published uncertainties are not propagated.
         histogram->SetBinError(i + 1, 0);
     }
     return histogram;
 }
 
 // -----------------------------------------------------------------------------
-// GSF 2026 dense point table (section 8)
+// GSF 2026 dense point table
 // -----------------------------------------------------------------------------
 
 constexpr std::size_t kGSFPoints{1201}; // 200 points per decade x 6 decades + 1
