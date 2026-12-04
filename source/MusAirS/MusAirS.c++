@@ -20,6 +20,7 @@
 #include "MusAirS/Action/DetectorConstruction.h++"
 #include "MusAirS/Analysis.h++"
 #include "MusAirS/DefaultMacro.h++"
+#include "MusAirS/ProductionCut.h++"
 #include "MusAirS/Version.h++"
 
 #include "Mustard/CLI/Geant4CLI.h++"
@@ -70,15 +71,12 @@ auto main(int argc, char* argv[]) -> int {
     // Mutually exclusive random seeds are distributed to all processes upon each BeamOn.
     Mustard::Geant4X::MPIRunManager runManager;
 
-    // Physics lists
+    // Physics list
     const auto physicsList{cli.PhysicsList()};
     physicsList->ReplacePhysics(new G4EmStandardPhysics_option1{muc::to_underlying(env.VerboseLevel())}); // force to EMV
     physicsList->RegisterPhysics(new G4SpinDecayPhysics{muc::to_underlying(env.VerboseLevel())});
     // Extend decay-with-spin to kaons
     physicsList->RegisterPhysics(new Mustard::Geant4X::PionKaonDecayMakeSpinPhysics{muc::to_underlying(env.VerboseLevel())});
-    // Default production cuts: gamma/e-/e+ 1 km, proton 3 m.
-    physicsList->SetDefaultCutValue(1_km);
-    physicsList->SetCutValue(3_m, "proton");
     // The default 10 us neutron tracking cut would kill every neutron in an air shower; use 10 ms instead
     if (const auto neutronTrackingCut{const_cast<G4NeutronTrackingCut*>(dynamic_cast<const G4NeutronTrackingCut*>(
             physicsList->GetPhysics("neutronTrackingCut")))}) [[likely]] {
@@ -91,7 +89,10 @@ auto main(int argc, char* argv[]) -> int {
     // Raise max energy
     G4HadronicParameters::Instance()->SetMaxEnergy(1_PeV);
     G4EmParameters::Instance()->SetMaxEnergy(1_PeV);
+    // Register Physics list
     runManager.SetUserInitialization(physicsList);
+    // Default production cuts: gamma/e-/e+ 1 km, proton 3 m.
+    MusAirS::SetDefaultProductionCut();
 
     // Register detector construction
     runManager.SetUserInitialization(new MusAirS::DetectorConstruction{env.VerboseLevelReach<'I'>()});

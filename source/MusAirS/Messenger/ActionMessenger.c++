@@ -19,6 +19,9 @@
 #include "MusAirS/Action/PrimaryGeneratorAction.h++"
 #include "MusAirS/Action/StackingAction.h++"
 #include "MusAirS/Messenger/ActionMessenger.h++"
+#include "MusAirS/ProductionCut.h++"
+
+#include "Mustard/Geant4X/Management/Exception.h++"
 
 #include "G4ApplicationState.hh"
 #include "G4UIcmdWithABool.hh"
@@ -49,6 +52,7 @@ ActionMessenger::ActionMessenger() :
 
     fKillEMShower = std::make_unique<G4UIcmdWithABool>("/MusAirS/Action/KillEMShower", this);
     fKillEMShower->SetGuidance("EM shower (e+, e-, gamma) will be killed at generation if set.");
+    fKillEMShower->SetGuidance("Also switches the EM production cuts. yes: set to the maximum cuts, no: reset to the default cuts.");
     fKillEMShower->SetParameterName("bool", false);
     fKillEMShower->AvailableForStates(G4State_Idle);
 
@@ -75,9 +79,17 @@ auto ActionMessenger::SetNewValue(G4UIcommand* command, G4String value) -> void 
             r.SwitchToGPSX();
         });
     } else if (command == fKillEMShower.get()) {
+        const auto killEMShower{fKillEMShower->GetNewBoolValue(value)};
         Deliver<StackingAction>([&](auto&& r) {
-            r.KillEMShower(fKillEMShower->GetNewBoolValue(value));
+            r.KillEMShower(killEMShower);
         });
+        if (killEMShower) {
+            SetMaximumEMProductionCut();
+        } else {
+            SetDefaultEMProductionCut();
+            Mustard::Geant4X::MasterException<JustWarning>(
+                "EM-shower killing is disabled; the default EM production cuts have been restored.");
+        }
     } else if (command == fKillNeutrino.get()) {
         Deliver<StackingAction>([&](auto&& r) {
             r.KillNeutrino(fKillNeutrino->GetNewBoolValue(value));
