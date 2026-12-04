@@ -161,14 +161,14 @@ if(MUSAIRS_ENABLE_IPO AND MUSAIRS_ENABLE_IPO_SUPPORTED)
     set_property(TARGET MusAirS PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
 endif()
 
-# Copy scripts to the build directory (build-time copy, so a newly added script
-# is picked up without re-configuring).
-file(GLOB MUSAIRS_SCRIPTS CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/scripts/*)
-if(MUSAIRS_SCRIPTS)
-    add_custom_target(MusAirSCopyScripts ALL
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${MUSAIRS_SCRIPTS} ${CMAKE_CURRENT_BINARY_DIR}
-        COMMENT "Copying MusAirS scripts to the build directory")
-endif()
+# Copy the whole scripts directory to the build directory at build time, so a
+# newly added macro, script or data file is picked up without re-configuring.
+# The macros and the primary-spectrum builder land at the build root; the
+# numerical tables land in data/, relative to the build directory, where the
+# builder reads them.
+add_custom_target(MusAirSCopyScripts ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/scripts ${CMAKE_CURRENT_BINARY_DIR}
+    COMMENT "Copying MusAirS scripts to the build directory")
 
 # =============================================================================
 # Install

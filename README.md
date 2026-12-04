@@ -29,6 +29,7 @@ Simulation of cosmic ray air shower.
     - [Elevating the ground](#elevating-the-ground)
   - [Primary particles](#primary-particles)
     - [Primary cosmic ray generator](#primary-cosmic-ray-generator)
+      - [Spectra data files](#spectra-data-files)
       - [Direction sampling](#direction-sampling)
       - [Units](#units)
     - [General Particle Source (GPS)](#general-particle-source-gps)
@@ -169,7 +170,7 @@ The `/MusAirS/Action/KillEMShower`, `/MusAirS/Action/KillNeutrino` and `/MusAirS
 
 ## Run macro
 
-Example Geant4 macros are in the `scripts/` directory.
+Example Geant4 macros are in the `scripts/` directory. `scripts/run_GSF_full.mac` is the default complete example and uses the GSF 2026 graphs; `scripts/run_AMS_full.mac` uses the AMS-02 histograms; the `lite` and `wo_pipm` variants of the AMS-02 macros lower the electromagnetic cuts.
 
 For more, refer to the [Geant4 Book For Application Developers](https://geant4-userdoc.web.cern.ch/UsersGuides/ForApplicationDeveloper/html/index.html). [General Particle Source](https://geant4-userdoc.web.cern.ch/UsersGuides/ForApplicationDeveloper/html/GettingStarted/generalParticleSource.html) would especially be helpful.
 
@@ -218,31 +219,70 @@ It accepts any particle of the Geant4 particle table, and takes the kinetic ener
 
 ```sh
 /MusAirS/PCR/Particle                    proton
-/MusAirS/PCR/Energy/Spectrum/Histogram   primary_cosmic_ray.root AMS_Proton
+/MusAirS/PCR/Energy/Spectrum/Graph       primary_cosmic_ray.root GSF_Proton
 /MusAirS/PCR/Energy/Min                  3 GeV
-/MusAirS/PCR/Energy/Max                  10 TeV
+/MusAirS/PCR/Energy/Max                  1 TeV
 ```
+
+The GSF 2026 model is a continuous spline fit, so it is read as a graph; the AMS-02 set is read as a histogram. The example above is generic; `scripts/run_GSF_full.mac` is the GSF example and `scripts/run_AMS_full.mac` the AMS-02 example.
 
 The primary vertex lies on the atmosphere top, on the line that runs through the ground centre `(0, 0, GroundAltitude)` in the sampled direction. The zenith angle $\theta$ is sampled with density proportional to $\cos\theta$ over the range accepted by the world volume, with uniform azimuth. This matches an isotropic cosmic-ray flux crossing horizontal ground; the $\cos\theta$ factor comes from the projected ground area, and the finite world acceptance enters the direction weight. The sampling can be biased (see [Direction sampling](#direction-sampling)). The initial direction is aimed at the ground centre; a charged primary is then deflected by the geomagnetic field during tracking.
 
-The example file `primary_cosmic_ray.root` is built by `scripts/CreatePCRSpectrum.cxx`, which reads the published AMS-02 tables and writes the six histograms below.
+The example file `primary_cosmic_ray.root` is built in the build directory by `scripts/create_primary_cosmic_ray.cxx`:
 
-| Histogram      | Species                             | Rigidity range |
-| -------------- | ----------------------------------- | -------------- |
-| `AMS_Proton`   | protons                             | 1.00-1800 GV   |
-| `AMS_Helium4`  | ⁴He                                 | 1.92-3000 GV   |
-| `AMS_Deuteron` | deuterons                           | 1.00-1800 GV   |
-| `AMS_Helium3`  | ³He                                 | 1.92-3000 GV   |
-| `AMS_Hydrogen` | Z = 1 flux as published (p + D)     | 1.00-1800 GV   |
-| `AMS_Helium`   | Z = 2 flux as published (⁴He + ³He) | 1.92-3000 GV   |
+```sh
+root -l -b -q create_primary_cosmic_ray.cxx
+```
 
-The four species are listed in order of decreasing flux, followed by the two measured totals that are kept for reference.
+It reads the numerical input committed in `scripts/data/` and writes two independent sets to the same file: the AMS-02 measurements as six histograms (`AMS_*`), described first, and the GSF 2026 model as five graphs (`GSF_*`), described after the AMS-02 set. The existing paper results use the AMS-02 histograms; the GSF graphs are used by the default example `scripts/run_GSF_full.mac` and cover the energy range up to 100 TeV per nucleon.
 
-The measured fluxes are the seven-year AMS-02 data [Phys. Rept. **894** (2021) 1]. The four species use the measured D/p and ³He/⁴He flux ratios of [Phys. Rev. Lett. **132** (2024) 261001], so `AMS_Proton` + `AMS_Deuteron` and `AMS_Helium4` + `AMS_Helium3` reproduce the published Z = 1 and Z = 2 fluxes bin by bin. Above 21.1 GV, where deuteron and ³He measurements end, the ratios follow the fits in that Letter; the script header documents the construction. `AMS_Hydrogen` and `AMS_Helium` are kept for comparisons with the published tables and should not be combined with the four species spectra, which already add up to them.
+The AMS-02 set consists of the six histograms below.
+
+| Histogram      | Species                             | Rigidity range                               |
+| -------------- | ----------------------------------- | -------------------------------------------- |
+| `AMS_Proton`   | protons                             | 1.00-1800 GV                                 |
+| `AMS_Helium4`  | ⁴He                                 | 1.92-3000 GV                                 |
+| `AMS_Deuteron` | deuterons                           | 1.00-1800 GV (D/p measured 1.92-21.1 GV)     |
+| `AMS_Helium3`  | ³He                                 | 1.92-3000 GV (³He/⁴He measured 1.92-21.1 GV) |
+| `AMS_Hydrogen` | Z = 1 flux as published (p + D)     | 1.00-1800 GV                                 |
+| `AMS_Helium`   | Z = 2 flux as published (⁴He + ³He) | 1.92-3000 GV                                 |
+
+The four primary species used here are listed in order of decreasing flux, followed by the two measured totals that are kept for reference.
+
+The measured fluxes are the seven-year AMS-02 data [Phys. Rept. **894** (2021) 1]. The four species use the measured D/p and ³He/⁴He flux ratios of [Phys. Rev. Lett. **132** (2024) 261001], so `AMS_Proton` + `AMS_Deuteron` and `AMS_Helium4` + `AMS_Helium3` reproduce the published Z = 1 and Z = 2 fluxes bin by bin. The ratios are measured only over 1.92-21.1 GV. Above 21.1 GV the script uses D/p = 0.027, constant above 13 GV, and ³He/⁴He = $0.142\,(R/4.5~\mathrm{GV})^{-0.289}$, so the deuteron and ³He spectra are extrapolated to the 1800 GV proton cap and the 3000 GV ⁴He cap rather than to the range of the measured ratios; the script header documents the construction. `AMS_Hydrogen` and `AMS_Helium` are kept for comparisons with the published tables and should not be combined with the four species spectra, which already add up to them.
 
 The bins are the rigidity bins of the measurement converted to the primary's total kinetic energy in MeV, which for nuclei is the whole-nucleus energy. The content is the flux density per MeV, so a bin integral is the measured flux in that bin and a histogram integral is a flux in m⁻² s⁻¹ sr⁻¹. The histograms carry no bin errors, since the generator samples central values and the published correlations are unavailable; the uncertainties are in the referenced tables. The four species have different masses and slightly different abscissae, so they are combined with weights proportional to their integral fluxes.
 
-`scripts/run_AMS_lite.mac` (and its `full` and `wo_pipm` variants) runs the four species as four Geant4 runs in one session, writing `G4Run0` protons, `G4Run1` ⁴He, `G4Run2` deuterons and `G4Run3` ³He. The minimum kinetic energies correspond to the same 13.3 GV vertical geomagnetic cutoff at Zhaoqing, $E_{k,\min}=\sqrt{(ZR_c)^2+M^2}-M$, i.e. 12.40 GeV for protons, 23.13 GeV for ⁴He, 11.56 GeV for deuterons and 23.94 GeV for ³He. The particle, spectrum and minimum energy can be changed between `beamOn` commands, so a composition follows by weighting the runs afterwards.
+The GSF 2026 set is the Global Spline Fit model, not a measurement: `globalsplinefit` 2.1.0 with data set 2026.1 [arXiv:2609.32649], evaluated with its default solar modulation, the Solar Cycle 24 average (December 2008 to December 2019). The four species graphs are `GSF_Proton`, `GSF_Deuteron`, `GSF_Helium4` and `GSF_Helium3`; `GSF_Helium` is the total helium flux of the fit and is kept for reference. The graphs store the model's central values; the generator samples central values, so no uncertainty graphs are tabulated. Since GSF is a continuous B-spline, the graphs are sampled with 200 points per decade of kinetic energy per nucleon from 1 GeV/n to 100 TeV/n; the abscissa is the total kinetic energy of the nucleus and the five graphs have independent grids, with ranges 1-100 TeV for protons, 2-200 TeV for deuterons, 4.003-400.3 TeV for the total helium, 4-400 TeV for ⁴He and 3-300 TeV for ³He. The deuteron spectrum is the model's own, with D/p = 0.0269 at R = 21.1 GV, 0.0378 at R = 1.8 TV and 0.0514 at R = 100 TV (these are rigidities); the AMS-02 constant D/p = 0.027 is not imposed. GSF has no ³He spectrum: its He group is the total helium flux, which is split with the same measured and extrapolated ³He/⁴He ratio as the AMS-02 set, applied in rigidity. The split gives the ³He graph a small step of at most 0.6 % at 21.1 GV, where the measured ratio is replaced by its fit. GSF treats the deuteron as a sub-leading species of the hydrogen group: the fit constrains the D spectrum through a D/p ratio law, and the lowest kinetic-energy points of `GSF_Deuteron` are a model extrapolation in which the D/p ratio falls well below its measured value; the example macro starts at 11.56 GeV and does not sample them.
+
+The GSF graphs are generated from the GSF 2026 model with
+
+```sh
+pip install globalsplinefit==2.1.0
+python3 scripts/make_gsf_spectrum_table.py
+```
+
+run from the repository root. The script writes the five GSF files `scripts/data/gsf_{p,d,he,he4,he3}.csv` and documents the model, the sampling, the species definitions and the ³He prescription in its docstring. Neither `create_primary_cosmic_ray.cxx` nor the simulation needs Python or the package at build or run time.
+
+#### Spectra data files
+
+The numerical input of `create_primary_cosmic_ray.cxx` is committed under `scripts/data/` and copied to `build/data/` by CMake. Every file has one header row with the column names, then numeric rows only: there are no comment lines.
+
+| File                     | Columns                                                   | Content |
+| ------------------------ | --------------------------------------------------------- | ------- |
+| `ams_z1_flux.csv`        | `R_min_GV,R_max_GV,flux_per_GV`                           | AMS-02 Z = 1 flux, 72 bins, 1.00-1800 GV |
+| `ams_z2_flux.csv`        | `R_min_GV,R_max_GV,flux_per_GV`                           | AMS-02 Z = 2 flux, 68 bins, 1.92-3000 GV |
+| `ams_dp_ratio.csv`       | `R_min_GV,R_max_GV,ratio`                                 | AMS-02 D/p ratio, 26 bins, 1.92-21.1 GV |
+| `ams_he3_he4_ratio.csv`  | `R_min_GV,R_max_GV,ratio`                                 | AMS-02 ³He/⁴He ratio, 26 bins, 1.92-21.1 GV |
+| `gsf_p.csv`              | `E_k_GeV,dPhi_dE_k`                       | GSF 2026 protons, 1001 points |
+| `gsf_d.csv`              | `E_k_GeV,dPhi_dE_k`                       | GSF 2026 deuterons, 1001 points |
+| `gsf_he.csv`             | `E_k_GeV,dPhi_dE_k`                       | GSF 2026 total helium, 1001 points |
+| `gsf_he4.csv`            | `E_k_GeV,dPhi_dE_k`                       | GSF 2026 ⁴He, 1001 points |
+| `gsf_he3.csv`            | `E_k_GeV,dPhi_dE_k`                       | GSF 2026 ³He, 1001 points |
+
+The AMS-02 fluxes are in m⁻² s⁻¹ sr⁻¹ GV⁻¹ and the ratios are dimensionless. In the GSF files the two columns are the total kinetic energy per nucleus in GeV and the flux density in m⁻² s⁻¹ sr⁻¹ GeV⁻¹; each file has 1001 rows ordered by increasing kinetic energy on its own grid, sampled with 200 points per decade in kinetic energy per nucleon. The AMS-02 values are the published tables transcribed with the shortest decimal representation that round-trips to the same double.
+
+`scripts/run_AMS_lite.mac` (and its `full` and `wo_pipm` variants) runs the four AMS-02 species as four Geant4 runs in one session, writing `G4Run0` protons, `G4Run1` ⁴He, `G4Run2` deuterons and `G4Run3` ³He. `scripts/run_GSF_full.mac` does the same with the four GSF graphs. The minimum kinetic energies correspond to the same 13.3 GV vertical geomagnetic cutoff at Zhaoqing, $E_{k,\min}=\sqrt{(ZR_c)^2+M^2}-M$, i.e. 12.40 GeV for protons, 23.13 GeV for ⁴He, 11.56 GeV for deuterons and 23.94 GeV for ³He. The particle, spectrum and minimum energy can be changed between `beamOn` commands, so a composition follows by weighting the runs afterwards.
 
 The spectrum is sampled with one of four modes, selected by
 
@@ -293,7 +333,7 @@ Here $g_{\text{user}}(\cos\theta)$ is the user-supplied distribution, and for `C
 
 #### Units
 
-The unit system is the Geant4 one (MeV, mm, ns). Spectrum formulas take the kinetic energy in MeV, so a formula with an explicit energy scale must use MeV; a 10 TeV cutoff is `exp(-x/1e7)`. Scale-free power laws such as `x^-2.7` are unaffected. The same applies to `/MusAirS/PCR/Energy/Sampling/Custom/Formula` and to spectra from a histogram or graph, whose abscissa is the kinetic energy in MeV. The `/MusAirS/PCR/Energy/Min` and `/MusAirS/PCR/Energy/Max` commands take a value with a unit; out-of-range values are clamped to the nearest end with a warning, and a minimum not below the current maximum (or a maximum not above the current minimum) is an error. The minimum kinetic energy must be positive. Direction custom distributions use $x = \cos\theta$.
+The unit system is the Geant4 one (MeV, mm, ns). Spectrum formulas take the kinetic energy in MeV, so a formula with an explicit energy scale must use MeV; a 10 TeV cutoff is `exp(-x/1e7)`. Scale-free power laws such as `x^-2.7` are unaffected. The same applies to `/MusAirS/PCR/Energy/Sampling/Custom/Formula` and to spectra from a histogram or graph, whose abscissa is the kinetic energy in MeV. The `/MusAirS/PCR/Energy/Min` and `/MusAirS/PCR/Energy/Max` commands take a value with a unit. For a histogram or a graph spectrum, a value outside the axis range is clamped into that range with a warning; for a formula spectrum the intrinsic range is [0, `DBL_MAX`], so a value outside the formula's nominal range is not clamped. A minimum not below the current maximum (or a maximum not above the current minimum) is an error, and the minimum kinetic energy must be positive. Direction custom distributions use $x = \cos\theta$.
 
 ### General Particle Source (GPS)
 
