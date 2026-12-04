@@ -64,5 +64,3 @@
 /MusAirS/PCR/Energy/Spectrum/Histogram       primary_cosmic_ray.root AMS_Helium3
 /MusAirS/PCR/Energy/Min                      23.94 GeV
 /run/beamOn 10000
-
-/Mustard/Run/PrintRunSummary

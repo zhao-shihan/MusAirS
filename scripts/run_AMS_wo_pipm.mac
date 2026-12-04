@@ -32,9 +32,6 @@
 /MusAirS/PCR/Energy/Sampling/Mode            LogUniformBiased
 /MusAirS/PCR/Direction/Sampling/Mode         ZenithPowerBiased
 
-/run/setCutForAGivenParticle e+ 1 pc
-/run/setCutForAGivenParticle e- 1 pc
-/run/setCutForAGivenParticle gamma 1 pc
 /MusAirS/Action/KillEMShower yes
 /MusAirS/Action/KillChargedPion yes
 /MusAirS/Analysis/SavePrimaryVertexData no
@@ -69,5 +66,3 @@
 /MusAirS/PCR/Energy/Spectrum/Histogram       primary_cosmic_ray.root AMS_Helium3
 /MusAirS/PCR/Energy/Min                      23.94 GeV
 /run/beamOn 10000
-
-/Mustard/Run/PrintRunSummary

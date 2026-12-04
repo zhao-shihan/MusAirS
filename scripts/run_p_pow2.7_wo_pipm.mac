@@ -17,9 +17,6 @@
 /MusAirS/PCR/Energy/Sampling/Mode            LogUniformBiased
 /MusAirS/PCR/Direction/Sampling/Mode         ZenithPowerBiased
 
-/run/setCutForAGivenParticle e+ 1 pc
-/run/setCutForAGivenParticle e- 1 pc
-/run/setCutForAGivenParticle gamma 1 pc
 /MusAirS/Action/KillEMShower yes
 /MusAirS/Action/KillChargedPion yes
 /MusAirS/Analysis/SavePrimaryVertexData no
@@ -31,4 +28,3 @@
 /Mustard/Analysis/FilePath MusAirS_p_pow2_7_wo_pipm.root
 /Mustard/Analysis/FileMode NEW
 /run/beamOn 10000
-/Mustard/Run/PrintRunSummary
