@@ -21,7 +21,7 @@
 //        are unchanged;
 //   (ii) the GSF 2026 model (GSF_*): p, D, 4He and 3He, stored as TGraph
 //        objects sampled from the continuous model, from 1 GeV/n to
-//        100 TeV/n (section 8).  This is the set used by the example macro
+//        1 PeV/n (section 8).  This is the set used by the example macro
 //        run_GSF_full.mac.  Both sets store central values only.
 //
 // Both sets are read by the generator as energy spectra in the Geant4 unit
@@ -186,27 +186,30 @@
 //
 // GSF is a continuous B-spline, so the GSF set is stored as TGraph objects
 // rather than histograms.  Each graph is sampled at 200 points per decade of
-// kinetic energy per nucleon from 1 GeV/n to 100 TeV/n; the abscissa is the
+// kinetic energy per nucleon from 1 GeV/n to 1 PeV/n; the abscissa is the
 // total kinetic energy of the nucleus E_k = A (E_k/A) and the ordinate is the
 // model flux density dPhi/dE_k.  The five graphs are
 //
-//     GSF_Proton     p     1 GeV     - 100 TeV   total kinetic energy  (A = 1)
-//     GSF_Deuteron   D     2 GeV     - 200 TeV   total kinetic energy  (A = 2)
-//     GSF_Helium     He    4.003 GeV - 400.3 TeV total kinetic energy  (A = 4.003)
-//     GSF_Helium4    4He   4 GeV     - 400 TeV   total kinetic energy  (A = 4)
-//     GSF_Helium3    3He   3 GeV     - 300 TeV   total kinetic energy  (A = 3)
+//     GSF_Proton     p     1 GeV     - 1 PeV     total kinetic energy  (A = 1)
+//     GSF_Deuteron   D     2 GeV     - 2 PeV     total kinetic energy  (A = 2)
+//     GSF_Helium     He    4.003 GeV - 4.003 PeV total kinetic energy  (A = 4.003)
+//     GSF_Helium4    4He   4 GeV     - 4 PeV     total kinetic energy  (A = 4)
+//     GSF_Helium3    3He   3 GeV     - 3 PeV     total kinetic energy  (A = 3)
 //
-// The kinetic-energy-per-nucleon range is 1 GeV/n to 100 TeV/n for every
+// The kinetic-energy-per-nucleon range is 1 GeV/n to 1 PeV/n for every
 // species; the five graphs have independent kinetic-energy grids.  The four
 // species graphs are used by run_GSF_full.mac; GSF_Helium is the total helium
-// flux of the fit, kept for reference.  The graphs are read with
+// flux of the fit, kept for reference.  The total helium keeps the package
+// convention: the package (nuclei.dat) stores its He group as the single
+// A = 4.003 species, which is the kinematic mass used for GSF_Helium; the 4He
+// and 3He files use A = 4 and 3.  The graphs are read with
 //
 //     /MusAirS/PCR/Energy/Spectrum/Graph primary_cosmic_ray.root GSF_Proton
 //
 // The model values are pre-tabulated by code/scripts/make_gsf_spectrum_table.py
 // in one file per species in code/scripts/data/, because neither Python nor
 // the Python package is a build or run dependency of this macro.  Every file
-// stores the total kinetic energy and the flux density dPhi/dE_k at 1001
+// stores the total kinetic energy and the flux density dPhi/dE_k at 1201
 // points and the tables store central values only.  The 3He and 4He files are
 // sampled on their own kinetic-energy grids and come from the total helium
 // flux of the fit with the AMS 3He/4He ratio of sections 3-4 applied in
@@ -238,11 +241,11 @@
 //     ams_z2_flux.csv          AMS-02 Z = 2 flux, 68 rows
 //     ams_dp_ratio.csv         AMS-02 D/p ratio, 26 rows
 //     ams_he3_he4_ratio.csv    AMS-02 3He/4He ratio, 26 rows
-//     gsf_p.csv                GSF 2026 protons, 1001 rows
-//     gsf_d.csv                GSF 2026 deuterons, 1001 rows
-//     gsf_he.csv               GSF 2026 total helium, 1001 rows
-//     gsf_he4.csv              GSF 2026 4He, 1001 rows
-//     gsf_he3.csv              GSF 2026 3He, 1001 rows
+//     gsf_p.csv                GSF 2026 protons, 1201 rows
+//     gsf_d.csv                GSF 2026 deuterons, 1201 rows
+//     gsf_he.csv               GSF 2026 total helium, 1201 rows
+//     gsf_he4.csv              GSF 2026 4He, 1201 rows
+//     gsf_he3.csv              GSF 2026 3He, 1201 rows
 //
 // The files have one header row with the column names, then numeric data rows
 // and no comment lines.  The column order, units and conventions are
@@ -259,9 +262,9 @@
 //   gsf_p.csv, gsf_d.csv, gsf_he.csv, gsf_he4.csv, gsf_he3.csv:
 //       E_k_GeV, dPhi_dE_k
 //       total kinetic energy per nucleus in GeV and the flux density in
-//       m^-2 s^-1 sr^-1 GeV^-1.  Each file has 1001 rows ordered by increasing
+//       m^-2 s^-1 sr^-1 GeV^-1.  Each file has 1201 rows ordered by increasing
 //       kinetic energy and is sampled with 200 points per decade of kinetic
-//       energy per nucleon from 1 GeV/n to 100 TeV/n.
+//       energy per nucleon from 1 GeV/n to 1 PeV/n.
 //
 // The AMS-02 files are the published tables transcribed with full double
 // precision.  The GSF file is generated with
@@ -565,7 +568,7 @@ auto MakeHistogram(const char* name, const char* title, const std::vector<Specie
 // GSF 2026 dense point table (section 8)
 // -----------------------------------------------------------------------------
 
-constexpr std::size_t kGSFPoints{1001}; // 200 points per decade x 5 decades + 1
+constexpr std::size_t kGSFPoints{1201}; // 200 points per decade x 6 decades + 1
 constexpr std::size_t kGSFPointsPerDecade{200};
 
 // One GSF species sampled in total kinetic energy, in the units of the
@@ -667,16 +670,16 @@ auto create_primary_cosmic_ray() -> int {
         return 1;
     }
     const auto gsfProton{MakeGSFSpectrum(kGSFProtonFile, "p",
-                                        ReadNumericTable(kGSFProtonFile, 2), 1e3, 1e8)};
+                                        ReadNumericTable(kGSFProtonFile, 2), 1e3, 1e9)};
     const auto gsfDeuteron{MakeGSFSpectrum(kGSFDeuteronFile, "D",
-                                          ReadNumericTable(kGSFDeuteronFile, 2), 2e3, 2e8)};
+                                          ReadNumericTable(kGSFDeuteronFile, 2), 2e3, 2e9)};
     const auto gsfHelium{MakeGSFSpectrum(kGSFHeliumFile, "He",
                                         ReadNumericTable(kGSFHeliumFile, 2),
-                                        4.003e3, 4.003e8)};
+                                        4.003e3, 4.003e9)};
     const auto gsfHelium4{MakeGSFSpectrum(kGSFHelium4File, "4He",
-                                         ReadNumericTable(kGSFHelium4File, 2), 4e3, 4e8)};
+                                         ReadNumericTable(kGSFHelium4File, 2), 4e3, 4e9)};
     const auto gsfHelium3{MakeGSFSpectrum(kGSFHelium3File, "3He",
-                                         ReadNumericTable(kGSFHelium3File, 2), 3e3, 3e8)};
+                                         ReadNumericTable(kGSFHelium3File, 2), 3e3, 3e9)};
     if (gsfProton.energy.empty() or gsfDeuteron.energy.empty()
         or gsfHelium.energy.empty() or gsfHelium4.energy.empty()
         or gsfHelium3.energy.empty()) {
@@ -760,15 +763,15 @@ auto create_primary_cosmic_ray() -> int {
     // used by run_GSF_full.mac; GSF_Helium is the total helium graph kept for
     // reference.
     const std::array<TGraph*, 5> GSFGraphs{
-        MakeGSFGraph("GSF_Proton", "Proton flux, GSF 2026 (1 GeV-100 TeV total kinetic energy)",
+        MakeGSFGraph("GSF_Proton", "Proton flux, GSF 2026 (1 GeV-1 PeV total kinetic energy)",
                      gsfProton.energy, gsfProton.flux),
-        MakeGSFGraph("GSF_Deuteron", "Deuteron flux, GSF 2026 (2 GeV-200 TeV total kinetic energy)",
+        MakeGSFGraph("GSF_Deuteron", "Deuteron flux, GSF 2026 (2 GeV-2 PeV total kinetic energy)",
                      gsfDeuteron.energy, gsfDeuteron.flux),
-        MakeGSFGraph("GSF_Helium", "Helium flux (4He + 3He), GSF 2026 (4.003 GeV-400.3 TeV total kinetic energy)",
+        MakeGSFGraph("GSF_Helium", "Helium flux (4He + 3He), GSF 2026 (4.003 GeV-4.003 PeV total kinetic energy)",
                      gsfHelium.energy, gsfHelium.flux),
-        MakeGSFGraph("GSF_Helium4", "4He flux, GSF 2026 (4 GeV-400 TeV total kinetic energy)",
+        MakeGSFGraph("GSF_Helium4", "4He flux, GSF 2026 (4 GeV-4 PeV total kinetic energy)",
                      gsfHelium4.energy, gsfHelium4.flux),
-        MakeGSFGraph("GSF_Helium3", "3He flux, GSF 2026 (3 GeV-300 TeV total kinetic energy)",
+        MakeGSFGraph("GSF_Helium3", "3He flux, GSF 2026 (3 GeV-3 PeV total kinetic energy)",
                      gsfHelium3.energy, gsfHelium3.flux),
     };
 

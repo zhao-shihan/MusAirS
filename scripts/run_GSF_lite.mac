@@ -13,10 +13,10 @@
 # TGraph objects and read with Spectrum/Graph; the AMS-02 example macros read
 # the AMS_* histograms with Spectrum/Histogram.  The graphs are built by
 # create_primary_cosmic_ray.cxx and are sampled with 200 points per decade of kinetic
-# energy per nucleon from 1 GeV/n to 100 TeV/n.  Their abscissae are the total
-# kinetic energy of the nucleus, so the ranges are 1-100 TeV for protons,
-# 2-200 TeV for deuterons, 4-400 TeV for 4He and 3-300 TeV for 3He.  The file
-# also contains GSF_Helium, the total helium flux of the fit (4.003-400.3 TeV),
+# energy per nucleon from 1 GeV/n to 1 PeV/n.  Their abscissae are the total
+# kinetic energy of the nucleus, so the ranges are 1 GeV-1 PeV for protons,
+# 2 GeV-2 PeV for deuterons, 4 GeV-4 PeV for 4He and 3 GeV-3 PeV for 3He.  The file
+# also contains GSF_Helium, the total helium flux of the fit (4.003 GeV-4.003 PeV),
 # which is kept for reference and is not sampled here.  The graphs store the
 # model's central values only; the generator samples central values.
 #
