@@ -87,8 +87,8 @@ auto main(int argc, char* argv[]) -> int {
             "The physics list has no 'neutronTrackingCut'; the default neutron tracking cut is not replaced.");
     }
     // Raise max energy
-    G4HadronicParameters::Instance()->SetMaxEnergy(1_PeV);
-    G4EmParameters::Instance()->SetMaxEnergy(1_PeV);
+    G4HadronicParameters::Instance()->SetMaxEnergy(1000_PeV);
+    G4EmParameters::Instance()->SetMaxEnergy(1000_PeV);
     // Register Physics list
     runManager.SetUserInitialization(physicsList);
     // Default production cuts: gamma/e-/e+ 1 km, proton 3 m.
