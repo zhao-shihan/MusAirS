@@ -75,9 +75,9 @@ documented here and in ``code/README.md``.
 Species definitions
 -------------------
 - GSF p is the proton spectrum; GSF D is the deuteron spectrum, used as they
-  are, so the D/p ratio is the model's own (0.0269 at 21.1 GV, 0.0378 at
-  1.8 TV and 0.0514 at 100 TV).  The AMS-02 constant D/p = 0.027 is not
-  imposed on the GSF set.
+  are, so the D/p ratio is the model's own (0.0269 at R = 21.1 GV, 0.0378 at
+  R = 1.8 TV and 0.0514 at R = 100 TV; these are rigidities).  The AMS-02
+  constant D/p = 0.027 is not imposed on the GSF set.
 - GSF has no 3He spectrum.  Its He group is the total Z = 2 flux (4He + 3He
   in the fit data) stored as one A = 4.003 species.  The 4He and 3He files are
   obtained by splitting the total He flux, at its rigidity, with the AMS-02
