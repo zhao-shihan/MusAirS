@@ -43,14 +43,14 @@ Simulation of cosmic ray air shower.
 
 ### Dependencies
 
-MusAirS requires [Mustard](https://github.com/zhao-shihan/Mustard) `0.26.1127` and its [dependencies](https://github.com/zhao-shihan/Mustard?tab=readme-ov-file#required-dependencies):
+MusAirS requires [Mustard](https://github.com/zhao-shihan/Mustard) `0.26.1208` and its [dependencies](https://github.com/zhao-shihan/Mustard?tab=readme-ov-file#required-dependencies):
 
 - ROOT ≥ 6.36.00 (components `Core Imt MathCore Hist Tree ROOTDataFrame ROOTNTuple RIO`),
 - Geant4 ≥ 11.0.0 (components `ui_all gdml vis_all`),
 - MPI ≥ 4.1,
 - CMake ≥ 3.25, Ninja (or GNU Make), and GCC ≥ 13, Clang ≥ 19, IntelLLVM ≥ 2025 or MSVC ≥ 19.50.
 
-MusAirS finds Mustard with CPM. An installed Mustard is used when `find_package` finds one; otherwise CPM downloads tag `v0.26.1127` into the source cache `.cache/cpm`. The first configure needs network, and later configures reuse the cache.
+MusAirS finds Mustard with CPM. An installed Mustard is used when `find_package` finds one; otherwise CPM downloads tag `v0.26.1208` into the source cache `.cache/cpm`. The first configure needs network, and later configures reuse the cache.
 
 ### How to build (GNU/Linux)
 
@@ -151,11 +151,11 @@ It accepts a [Geant4 reference physics list](https://geant4-userdoc.web.cern.ch/
 
 The rest of the physics configuration is set by the program itself, so that every run uses it even if the macro says nothing about it.
 
-- Spin-dependent decay is enabled for muons and pions by `G4SpinDecayPhysics`, and Mustard's `PionKaonDecayMakeSpinPhysics` extends it to kaons and $K^0_L$.
 - The default production cuts are **1 km** for gamma, e- and e+ and **3 m** for the proton. The proton cut is the kinetic-energy threshold of the recoiling nucleus in an elastic scatter; in Geant4's linear range-to-energy convention 3 m corresponds to 300 MeV.
 - The reference-list neutron tracking cut of 10 us is replaced by **10 ms** and a **300 MeV** kinetic-energy limit. The default cut would stop neutrons long before the first interaction of a primary from 100 km, about 280 us; 300 MeV is the pion-production threshold below which a neutron cannot feed the muon component.
 - The hadronic and electromagnetic tables are extended to **1000 PeV**.
 - The optional conversion processes of `G4EmExtraPhysics` (gamma to muon pair, positron to muon pair, muon to muon pair, positron to hadrons) keep their default disabled state. The photonuclear, electro-nuclear and muon-nuclear processes of the same list stay enabled and produce the hadrons whose decays feed the muon component.
+- Spin-dependent decay is enabled for muons, and the more complete hadron decay tables and the meson decay-with-spin extension are registered.
 
 The electromagnetic cuts follow `/MusAirS/Action/KillEMShower`: `yes` sets the gamma, e- and e+ cuts to 1 pc (the proton cut stays at 3 m) and kills the electromagnetic shower; `no` restores the default 1 km EM cuts (the proton cut is not touched) and prints a warning. The `lite` and `wo_pipm` example macros use `yes`, which is suitable when only muons from pion and kaon decay are of interest; a 1 pc range cut saturates at 9.55 GeV, so only secondaries above that energy are produced.
 
@@ -391,6 +391,8 @@ The fields of a track entry use the Geant4 unit system (energy and momentum in M
 | `Weight`                | track weight (the Geant4 event weight propagated to every track), for reweighting              |
 
 For the hitting track the end-of-track values are taken at the ground surface; for ancestors, at the end of tracking.
+
+`Sigma0` and `Sigma` are defined for every entry and hold the spin direction recorded by Geant4. They are zero for a spinless particle and for a spinful particle that enters tracking without a polarization, such as a photon or a hadron that was not produced in a spin-dependent decay. A non-zero polarization set by the producing process, for example the muon from a spin-dependent meson decay or the photon from positron annihilation, is kept, and a charged particle carries its spin through the geomagnetic field while it is tracked.
 
 A track terminated by a discrete absorption process (pair production, photoelectric effect, inelastic hadronic interaction, annihilation) or by an at-rest process has its final energy and momentum set to zero by Geant4. Such tracks remain in the output as ancestors of a ground hit. Their `Zenith` and `phi` come from the momentum direction, which Geant4 keeps in these cases; if a process resets it to zero, the direction at the start of the last step is used. Both columns are therefore defined for every entry; for a track at rest they give the direction of its last motion.
 

@@ -29,7 +29,8 @@
 #include "Mustard/Env/Geant4Env.h++"
 #include "Mustard/Geant4X/Interface/MPIExecutive.h++"
 #include "Mustard/Geant4X/Management/Exception.h++"
-#include "Mustard/Geant4X/Physics/PionKaonDecayMakeSpinPhysics.h++"
+#include "Mustard/Geant4X/Physics/MesonDecayMakeSpinPhysics.h++"
+#include "Mustard/Geant4X/Physics/PDGHadronDecayPhysics.h++"
 #include "Mustard/Geant4X/Run/MPIRunManager.h++"
 #include "Mustard/IO/Print.h++"
 #include "Mustard/Utility/LiteralUnit.h++"
@@ -75,8 +76,10 @@ auto main(int argc, char* argv[]) -> int {
     const auto physicsList{cli.PhysicsList()};
     physicsList->ReplacePhysics(new G4EmStandardPhysics_option1{muc::to_underlying(env.VerboseLevel())}); // force to EMV
     physicsList->RegisterPhysics(new G4SpinDecayPhysics{muc::to_underlying(env.VerboseLevel())});
-    // Extend decay-with-spin to kaons
-    physicsList->RegisterPhysics(new Mustard::Geant4X::PionKaonDecayMakeSpinPhysics{muc::to_underlying(env.VerboseLevel())});
+    // Extend decay-make-spin to more mesons.
+    physicsList->RegisterPhysics(new Mustard::Geant4X::MesonDecayMakeSpinPhysics{muc::to_underlying(env.VerboseLevel())});
+    // PDG hadron decay tables.
+    physicsList->RegisterPhysics(new Mustard::Geant4X::PDGHadronDecayPhysics{muc::to_underlying(env.VerboseLevel())});
     // The default 10 us neutron tracking cut would kill every neutron in an air shower; use 10 ms instead
     if (const auto neutronTrackingCut{const_cast<G4NeutronTrackingCut*>(dynamic_cast<const G4NeutronTrackingCut*>(
             physicsList->GetPhysics("neutronTrackingCut")))}) [[likely]] {
