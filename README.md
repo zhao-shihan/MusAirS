@@ -365,12 +365,12 @@ Neutrinos are killed at generation by default, since modelling their interaction
 
 ## Interpret the result
 
-Each Geant4 run is written to a directory named `G4Run<id>`, with the collections that are enabled for the run. The output file is set with `/Mustard/Analysis/FilePath <file>` before `/run/beamOn`; without it the file is named `MusAirS_untitled`.
+Each Geant4 run writes its collections to the output file, prefixed with `G4Run<id>-`. The output file is set with `/Mustard/Analysis/FilePath <file>` before `/run/beamOn`; without it the file is named `MusAirS_untitled`.
 
-| Collection                                                                 | Content                                                                                            |
-| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `PrimaryVertex` (enabled by `/MusAirS/Analysis/SavePrimaryVertexData yes`) | one entry per primary particle, with fields `EvtID`, `PDGID`, `t0`, `x0`, `Ek0`, `p0` and `Weight` |
-| `ReactionChain(<PDG ID>)`                                                  | the hitting track of that PDG ID and its complete parent chain up to the primary                   |
+| Collection                                                                           | Content                                                                                            |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `G4Run<id>-PrimaryVertex` (enabled by `/MusAirS/Analysis/SavePrimaryVertexData yes`) | one entry per primary particle, with fields `EvtID`, `PDGID`, `t0`, `x0`, `Ek0`, `p0` and `Weight` |
+| `G4Run<id>-ReactionChain(<PDG ID>)`                                                  | the hitting track of that PDG ID and its complete parent chain up to the primary                   |
 
 `ReactionChain` collections exist only for PDG IDs that hit the ground at least once in a run, and they store the ancestry of the ground hits. A hitting track has `KillProc == "<0|"`; a primary has `ParTrkID == -1` and `CreatProc == "|0>"`; `ParPDGID` is the parent's PDG ID (0 for a primary). Particles and antiparticles (e.g. PDG IDs 13 and -13) appear in separate collections. Entries are sorted by `TrkID` within an event, so parents precede their children; events follow beam-on order, so group by `EvtID`.
 
@@ -396,18 +396,18 @@ For the hitting track the end-of-track values are taken at the ground surface; f
 
 A track terminated by a discrete absorption process (pair production, photoelectric effect, inelastic hadronic interaction, annihilation) or by an at-rest process has its final energy and momentum set to zero by Geant4. Such tracks remain in the output as ancestors of a ground hit. Their `Zenith` and `phi` come from the momentum direction, which Geant4 keeps in these cases; if a process resets it to zero, the direction at the start of the last step is used. Both columns are therefore defined for every entry; for a track at rest they give the direction of its last motion.
 
-By default the collections are ROOT `RNTuple`s. `ROOT::RDataFrame` reads a collection by its directory-qualified name, e.g. the kinetic energy of the muons that reached the ground in the first run:
+By default the collections are ROOT `RNTuple`s. `ROOT::RDataFrame` reads a collection by its name, e.g. the kinetic energy of the muons that reached the ground in the first run:
 
 ```c++
-ROOT::RDataFrame df{"G4Run0/ReactionChain(13)", "MusAirS.root"};
+ROOT::RDataFrame df{"G4Run0-ReactionChain(13)", "MusAirS.root"};
 auto muonKineticEnergy = df.Filter("PDGID == 13 && KillProc == \"<0|\"").Take<float>("Ek");
 ```
 
-To write ROOT `TTree`s, set `MUSTARD_DATA_WRITER_DEFAULT_TARGET=TTree` in the environment or run `/MusAirS/Analysis/WriterTarget TTree` before `/run/beamOn`; the collection names are preserved, so the same `RDataFrame` code applies. The `TTree` interface is available as usual:
+To write ROOT `TTree`s, set `MUSTARD_DATA_WRITER_DEFAULT_TARGET=TTree` in the environment before `/run/beamOn`; the collection names are preserved, so the same `RDataFrame` code applies. The `TTree` interface is available as usual:
 
 ```c++
 TFile file("MusAirS.root");
-auto* tree = file.Get<TDirectory>("G4Run0")->Get<TTree>("ReactionChain(13)");
+auto* tree = file.Get<TTree>("G4Run0-ReactionChain(13)");
 tree->Draw("Ek", "PDGID == 13 && KillProc == \"<0|\"");
 ```
 

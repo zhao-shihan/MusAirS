@@ -31,23 +31,16 @@ namespace MusAirS {
 Analysis::Analysis() :
     AnalysisBase{this},
     fCurrentRunID{},
-    fWriterTarget{},
     fPrimaryVertexOutput{},
     fReactionChainOutput{},
     fPrimaryVertexData{},
     fTrackData{},
-    fGroundHitTrackIDData{},
-    fMessengerRegister{this} {}
+    fGroundHitTrackIDData{} {}
 
 auto Analysis::RunBeginUserAction(int runID) -> void {
     fCurrentRunID = runID;
     if (PrimaryGeneratorAction::Instance().SavePrimaryVertexData()) {
-        const auto name{fmt::format("G4Run{}/PrimaryVertex", runID)};
-        if (fWriterTarget) {
-            fPrimaryVertexOutput.emplace(name, *fWriterTarget);
-        } else {
-            fPrimaryVertexOutput.emplace(name);
-        }
+        fPrimaryVertexOutput.emplace(fmt::format("G4Run{}-PrimaryVertex", runID));
     }
 }
 
@@ -56,13 +49,7 @@ auto Analysis::EventEndUserAction() -> void {
         fPrimaryVertexOutput->Fill(*fPrimaryVertexData);
     }
     for (auto&& [pdgID, chain] : BuildReactionChain()) {
-        const auto name{fmt::format("G4Run{}/ReactionChain({})", fCurrentRunID, pdgID)};
-        auto it{fReactionChainOutput.end()};
-        if (fWriterTarget) {
-            it = fReactionChainOutput.try_emplace(pdgID, name, *fWriterTarget).first;
-        } else {
-            it = fReactionChainOutput.try_emplace(pdgID, name).first;
-        }
+        auto it{fReactionChainOutput.try_emplace(pdgID, fmt::format("G4Run{}-ReactionChain({})", fCurrentRunID, pdgID)).first};
         auto& output{it->second};
         Mustard::Data::ArcTupleVector<Data::Track> sorted;
         sorted.reserve(chain.size());

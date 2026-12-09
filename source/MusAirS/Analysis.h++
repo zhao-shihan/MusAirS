@@ -22,7 +22,6 @@
 #include "MusAirS/Action/TrackingAction.h++"
 #include "MusAirS/Data/PrimaryVertex.h++"
 #include "MusAirS/Data/Track.h++"
-#include "MusAirS/Messenger/AnalysisMessenger.h++"
 
 #include "Mustard/Data/Container/ArcTupleVector.h++"
 #include "Mustard/Data/Processing/Writer.h++"
@@ -32,9 +31,7 @@
 #include "gtl/vector.hpp"
 
 #include <optional>
-#include <string>
 #include <unordered_map>
-#include <utility>
 
 namespace MusAirS {
 
@@ -45,8 +42,6 @@ public:
     auto SubmitPrimaryVertexData(const typename PrimaryGeneratorAction::PrimaryVertexDataType& data) -> void { fPrimaryVertexData = &data; }
     auto SubmitTrackData(typename TrackingAction::TrackDataType& data) -> void { fTrackData = &data; }
     auto AddGroundHitTrackID(int trackID) -> void { fGroundHitTrackIDData.push_back(trackID); }
-
-    auto WriterTarget(std::string target) -> void { fWriterTarget = std::move(target); }
 
 private:
     auto RunBeginUserAction(int runID) -> void override;
@@ -59,7 +54,6 @@ private:
 
 private:
     int fCurrentRunID;
-    std::optional<std::string> fWriterTarget;
 
     std::optional<Mustard::Data::Writer<Data::PrimaryVertex>> fPrimaryVertexOutput;
     std::unordered_map<int, Mustard::Data::Writer<Data::Track>> fReactionChainOutput;
@@ -67,8 +61,6 @@ private:
     const typename PrimaryGeneratorAction::PrimaryVertexDataType* fPrimaryVertexData;
     typename TrackingAction::TrackDataType* fTrackData;
     gtl::vector<int> fGroundHitTrackIDData;
-
-    AnalysisMessenger::Register<Analysis> fMessengerRegister;
 };
 
 } // namespace MusAirS
