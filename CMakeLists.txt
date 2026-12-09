@@ -54,8 +54,8 @@ cmake_dependent_option(MUSAIRS_UNITY_BUILD "Build MusAirS with unity build techn
 # Check compiler
 # =============================================================================
 
-# Keep in sync with Mustard 0.26.1208 (MUSTARD_MINIMUM_*_VERSION in Mustard's
-# CMakeLists.txt). MusAirS must not be built with a compiler Mustard rejects.
+# Keep in sync with Mustard (MUSTARD_MINIMUM_*_VERSION in Mustard's CMakeLists.txt).
+# MusAirS must not be built with a compiler Mustard rejects.
 set(MUSAIRS_MINIMUM_GCC_VERSION 13)
 set(MUSAIRS_MINIMUM_CLANG_VERSION 19)
 set(MUSAIRS_MINIMUM_INTELLLVM_VERSION 2025)

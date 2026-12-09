@@ -32,9 +32,11 @@
 #include "Mustard/Geant4X/Physics/MesonDecayMakeSpinPhysics.h++"
 #include "Mustard/Geant4X/Physics/PDGHadronDecayPhysics.h++"
 #include "Mustard/Geant4X/Run/MPIRunManager.h++"
+#include "Mustard/Geant4X/Utility/ScopedG4coutSilencer.h++"
 #include "Mustard/IO/Print.h++"
 #include "Mustard/Utility/LiteralUnit.h++"
 
+#include "G4EmExtraPhysics.hh"
 #include "G4EmParameters.hh"
 #include "G4EmStandardPhysics_option1.hh"
 #include "G4GeometryManager.hh"
@@ -70,7 +72,15 @@ auto main(int argc, char* argv[]) -> int {
     G4GeometryManager::GetInstance()->SetWorldMaximumExtent(100_km); // just a scale
 
     // Mutually exclusive random seeds are distributed to all processes upon each BeamOn.
-    Mustard::Geant4X::MPIRunManager runManager;
+    class : public Mustard::Geant4X::MPIRunManager {
+    public:
+        // Mute the physics-table build G4cout below the informative verbosity level. This also
+        // mutes UserRunAction::BeginOfRunAction, which currently writes nothing to G4cout.
+        auto RunInitialization() -> void override {
+            Mustard::Geant4X::ScopedG4coutSilencer silencer{not Mustard::Env::VerboseLevelReach<'I'>()};
+            Mustard::Geant4X::MPIRunManager::RunInitialization();
+        }
+    } runManager;
 
     // Physics list
     const auto physicsList{cli.PhysicsList()};
@@ -87,7 +97,18 @@ auto main(int argc, char* argv[]) -> int {
         neutronTrackingCut->SetKineticEnergyLimit(300_MeV);
     } else {
         Mustard::Geant4X::MasterException<JustWarning>(
-            "The physics list has no 'neutronTrackingCut'; the default neutron tracking cut is not replaced.");
+            "The physics list has no 'neutronTrackingCut'; the neutron tracking cut is not replaced.");
+    }
+    // Enable the extra processes of G4EmExtraPhysics.
+    if (const auto emExtra{const_cast<G4EmExtraPhysics*>(dynamic_cast<const G4EmExtraPhysics*>(
+            physicsList->GetPhysics("G4GammaLeptoNuclearPhys")))}) [[likely]] {
+        emExtra->GammaToMuMu(true);
+        emExtra->MuonToMuMu(true);
+        emExtra->PositronToMuMu(true);
+        emExtra->PositronToHadrons(true);
+    } else {
+        Mustard::Geant4X::MasterException<JustWarning>(
+            "The physics list has no 'G4EmExtraPhysics'; the extra conversion processes are not enabled.");
     }
     // Raise max energy
     G4HadronicParameters::Instance()->SetMaxEnergy(1000_PeV);

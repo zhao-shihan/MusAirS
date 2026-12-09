@@ -43,14 +43,14 @@ Simulation of cosmic ray air shower.
 
 ### Dependencies
 
-MusAirS requires [Mustard](https://github.com/zhao-shihan/Mustard) `0.26.1208` and its [dependencies](https://github.com/zhao-shihan/Mustard?tab=readme-ov-file#required-dependencies):
+MusAirS requires [Mustard](https://github.com/zhao-shihan/Mustard) and its [dependencies](https://github.com/zhao-shihan/Mustard?tab=readme-ov-file#required-dependencies):
 
 - ROOT ≥ 6.36.00 (components `Core Imt MathCore Hist Tree ROOTDataFrame ROOTNTuple RIO`),
 - Geant4 ≥ 11.0.0 (components `ui_all gdml vis_all`),
 - MPI ≥ 4.1,
 - CMake ≥ 3.25, Ninja (or GNU Make), and GCC ≥ 13, Clang ≥ 19, IntelLLVM ≥ 2025 or MSVC ≥ 19.50.
 
-MusAirS finds Mustard with CPM. An installed Mustard is used when `find_package` finds one; otherwise CPM downloads tag `v0.26.1208` into the source cache `.cache/cpm`. The first configure needs network, and later configures reuse the cache.
+MusAirS finds Mustard with CPM. An installed Mustard is used when `find_package` finds one; otherwise CPM downloads it into the source cache `.cache/cpm`. The first configure needs network, and later configures reuse the cache.
 
 ### How to build (GNU/Linux)
 
@@ -154,7 +154,7 @@ The rest of the physics configuration is set by the program itself, so that ever
 - The default production cuts are **1 km** for gamma, e- and e+ and **3 m** for the proton. The proton cut is the kinetic-energy threshold of the recoiling nucleus in an elastic scatter; in Geant4's linear range-to-energy convention 3 m corresponds to 300 MeV.
 - The reference-list neutron tracking cut of 10 us is replaced by **10 ms** and a **300 MeV** kinetic-energy limit. The default cut would stop neutrons long before the first interaction of a primary from 100 km, about 280 us; 300 MeV is the pion-production threshold below which a neutron cannot feed the muon component.
 - The hadronic and electromagnetic tables are extended to **1000 PeV**.
-- The optional conversion processes of `G4EmExtraPhysics` (gamma to muon pair, positron to muon pair, muon to muon pair, positron to hadrons) keep their default disabled state. The photonuclear, electro-nuclear and muon-nuclear processes of the same list stay enabled and produce the hadrons whose decays feed the muon component.
+- The gamma to muon pair, positron to muon pair, muon to muon pair, positron to hadrons processes of `G4EmExtraPhysics` are enabled in `main`. These extra processes can be switched off with Geant4 commands before `/run/initialize`.
 - Spin-dependent decay is enabled for muons, and the more complete hadron decay tables and the meson decay-with-spin extension are registered.
 
 The electromagnetic cuts follow `/MusAirS/Action/KillEMShower`: `yes` sets the gamma, e- and e+ cuts to 1 pc (the proton cut stays at 3 m) and kills the electromagnetic shower; `no` restores the default 1 km EM cuts (the proton cut is not touched) and prints a warning. The `lite` and `wo_pipm` example macros use `yes`, which is suitable when only muons from pion and kaon decay are of interest; a 1 pc range cut saturates at 9.55 GeV, so only secondaries above that energy are produced.
