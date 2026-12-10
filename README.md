@@ -151,15 +151,14 @@ It accepts a [Geant4 reference physics list](https://geant4-userdoc.web.cern.ch/
 
 The rest of the physics configuration is set by the program itself, so that every run uses it even if the macro says nothing about it.
 
-- The default production cuts are **1 km** for gamma, e- and e+ and **3 m** for the proton. The proton cut is the kinetic-energy threshold of the recoiling nucleus in an elastic scatter; in Geant4's linear range-to-energy convention 3 m corresponds to 300 MeV.
+- The default production cuts are **340 m** for e-, **360 m** for e+, **2.5 km** for gamma and **1 m** for the proton, i.e. 98.8 MeV, 99.8 MeV, 25 MeV and 100 MeV in 1 atm air. The proton cut is the kinetic-energy threshold of the recoiling nucleus in an elastic scatter, and Geant4's linear range-to-energy convention gives 1 m = 100 MeV. The gamma range cut is limited by Geant4's range table and cannot be increased further. For gamma and e± the same range cuts correspond to lower energies at altitude because the air is thinner; the proton converter is linear and stays at 100 MeV. Restore these values with `/MusAirS/Physics/RestoreDefaultProductionCut`.
+- Stable particles with kinetic energy below **100 MeV** are killed at production and after each step; set the threshold with `/MusAirS/Physics/TrackingCut` (`0 MeV` disables it). Primaries are included. Unstable particles (muons, pions, neutrons) are not affected, so their decays are preserved.
 - The reference-list neutron tracking cut of 10 us is replaced by **10 ms** and a **300 MeV** kinetic-energy limit. The default cut would stop neutrons long before the first interaction of a primary from 100 km, about 280 us; 300 MeV is the pion-production threshold below which a neutron cannot feed the muon component.
 - The hadronic and electromagnetic tables are extended to **1 PeV**.
 - The gamma to muon pair, positron to muon pair, muon to muon pair, positron to hadrons processes of `G4EmExtraPhysics` are enabled in `main`. These extra processes can be switched off with Geant4 commands before `/run/initialize`.
 - Spin-dependent decay is enabled for muons, and the more complete hadron decay tables and the meson decay-with-spin extension are registered.
 
-The electromagnetic cuts follow `/MusAirS/Action/KillEMShower`: `yes` sets the gamma, e- and e+ cuts to 1 pc (the proton cut stays at 3 m) and kills the electromagnetic shower; `no` restores the default 1 km EM cuts (the proton cut is not touched) and prints a warning. The `lite` and `wo_pipm` example macros use `yes`, which is suitable when only muons from pion and kaon decay are of interest; a 1 pc range cut saturates at 9.55 GeV, so only secondaries above that energy are produced.
-
-The `/MusAirS/Action/KillEMShower`, `/MusAirS/Action/KillNeutrino` and `/MusAirS/Action/KillChargedPion` switches discard the corresponding particles right after generation. All other particles are tracked and recorded when they reach the ground.
+The `/MusAirS/Action/KillEMShower`, `/MusAirS/Action/KillNeutrino` and `/MusAirS/Action/KillChargedPion` switches discard the corresponding particles right after production. `KillEMShower yes` also sets the gamma, e- and e+ cuts to 1 pc (the proton cut stays at 1 m) and kills the electromagnetic shower; `no` restores the default 340 m, 360 m and 2.5 km EM cuts (the proton cut is not touched) and prints a warning. The `lite` and `wo_pipm` example macros use `yes`, which is suitable when only muons from pion and kaon decay are of interest; a 1 pc range cut saturates at 9.55 GeV, so only secondaries above that energy are produced. All remaining particles are transported, and those that reach the ground are recorded.
 
 ## Run macro
 
@@ -358,10 +357,11 @@ The saved vertices are useful for debugging.
 
 ## Who ordered neutrino?
 
-Neutrinos are killed at generation by default, since modelling their interactions would require a complete model of the Earth. To track them, and record their ground hits, use
+Neutrinos are killed at production by default, since modelling their interactions would require a complete model of the Earth. To track them, and record their ground hits, use
 ```sh
 /MusAirS/Action/KillNeutrino no
 ```
+Note that the default `/MusAirS/Physics/TrackingCut 100 MeV` also discards neutrinos below 100 MeV; set it to `0 MeV` to transport them.
 
 ## Interpret the result
 

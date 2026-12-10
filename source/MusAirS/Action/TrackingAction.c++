@@ -30,7 +30,6 @@
 #include "fmt/format.h"
 
 #include <cmath>
-#include <cstddef>
 #include <iterator>
 #include <limits>
 #include <numbers>
@@ -99,18 +98,15 @@ auto TrackingAction::UpdateTrackData(const G4Track& g4Track) -> void {
         momentumDirection = step.GetPreStepPoint()->GetMomentumDirection();
     }
 
-    // Geant4 numbers tracks sequentially within an event, so the row index is
-    // the track ID minus one. Tracks killed before they are tracked (e.g. by
-    // the stacking action) leave a default-constructed record (ParTrkID == 0).
-    if (trackID > ssize(fTrackData)) {
-        fTrackData.resize(trackID);
-    }
-    auto& track{fTrackData[trackID - 1]};
-    if (F<"ParTrkID">(track) != 0) [[unlikely]] {
+    // Records are keyed by track ID, so a track killed before it is tracked
+    // (for instance by the stacking action) simply has no record.
+    const auto [it, inserted]{fTrackData.try_emplace(trackID)};
+    if (not inserted) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "Track {} appeared twice. This should not happen.", trackID));
         return;
     }
+    auto& track{it->second};
 
     F<"ParTrkID">(track) = creatorProcess ? g4Track.GetParentID() : -1;
     F<"CreatProc">(track) = ProcessCode(creatorProcess);

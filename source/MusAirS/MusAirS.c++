@@ -115,7 +115,7 @@ auto main(int argc, char* argv[]) -> int {
     G4EmParameters::Instance()->SetMaxEnergy(1_PeV);
     // Register Physics list
     runManager.SetUserInitialization(physicsList);
-    // Default production cuts: gamma/e-/e+ 1 km, proton 3 m.
+    // Default production cuts: gamma 2.5 km, e- 340 m, e+ 360 m, proton 1 m.
     MusAirS::SetDefaultProductionCut();
 
     // Register detector construction

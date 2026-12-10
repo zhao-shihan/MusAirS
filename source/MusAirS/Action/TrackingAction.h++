@@ -22,10 +22,12 @@
 
 #include "Mustard/Data/Object/Tuple.h++"
 #include "Mustard/Env/ObjectRegistry/PassiveSingleton.h++"
+#include "Mustard/Memory/Allocator.h++"
 
 #include "G4ThreeVector.hh"
 #include "G4UserTrackingAction.hh"
 
+#include "gtl/btree.hpp"
 #include "gtl/phmap.hpp"
 
 #include <cstdint>
@@ -39,7 +41,9 @@ namespace MusAirS::inline Action {
 class TrackingAction final : public Mustard::Env::PassiveSingleton<TrackingAction>,
                              public G4UserTrackingAction {
 public:
-    using TrackDataType = std::vector<Mustard::Data::Tuple<Data::TrackRecord>>;
+    using TrackDataType = gtl::btree_map< // btree_map is more memory-efficient than flat_hash_map, which is essential for large showers.
+        int, Mustard::Data::Tuple<Data::TrackRecord>, gtl::Less<int>,
+        Mustard::Allocator<std::pair<const int, Mustard::Data::Tuple<Data::TrackRecord>>>>;
 
 public:
     TrackingAction();

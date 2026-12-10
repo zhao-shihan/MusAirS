@@ -71,9 +71,9 @@ struct Track final
 
 /// @brief Compact per-track record buffered while an event is being tracked.
 ///
-/// One record is kept per track ID (row = ID - 1); a track killed before it is
-/// tracked, for instance by the stacking action, leaves a default-constructed
-/// record (ParTrkID == 0).
+/// One record is kept per tracked track in a map keyed by track ID, so a track
+/// killed before it is tracked, for instance by the stacking action, takes no
+/// record.
 ///
 /// Process names are interned as 16-bit codes (see TrackingAction) and converted
 /// back to strings when a Track is materialized for the output. Fields that are

@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include "MusAirS/Messenger/PhysicsMessenger.h++"
+
 #include "Mustard/Env/ObjectRegistry/PassiveSingleton.h++"
 
 #include "G4UserSteppingAction.hh"
@@ -31,13 +33,19 @@ class SteppingAction final : public Mustard::Env::PassiveSingleton<SteppingActio
 public:
     SteppingAction();
 
+    auto TrackingCut() const -> auto { return fTrackingCut; }
+    auto TrackingCut(double val) -> void { fTrackingCut = val; }
+
     auto GroundPhysicalVolume() const -> auto { return fGroundPhysicalVolume; }
     auto GroundPhysicalVolume(const G4VPhysicalVolume* volume) -> void { fGroundPhysicalVolume = volume; }
 
     auto UserSteppingAction(const G4Step* step) -> void override;
 
 private:
+    double fTrackingCut;
     const G4VPhysicalVolume* fGroundPhysicalVolume;
+
+    PhysicsMessenger::Register<SteppingAction> fPhysicsMessengerRegister;
 
     static constexpr auto fgNStepLimit{1'000'000};
 };

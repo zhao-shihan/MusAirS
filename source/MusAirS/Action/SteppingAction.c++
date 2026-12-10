@@ -20,6 +20,7 @@
 #include "MusAirS/Analysis.h++"
 
 #include "Mustard/Geant4X/Management/Exception.h++"
+#include "Mustard/Utility/LiteralUnit.h++"
 
 #include "G4Event.hh"
 #include "G4EventManager.hh"
@@ -37,10 +38,14 @@
 
 namespace MusAirS::inline Action {
 
+using namespace Mustard::LiteralUnit::Energy;
+
 SteppingAction::SteppingAction() :
     PassiveSingleton{this},
     G4UserSteppingAction{},
-    fGroundPhysicalVolume{} {}
+    fTrackingCut{100_MeV},
+    fGroundPhysicalVolume{},
+    fPhysicsMessengerRegister{this} {}
 
 auto SteppingAction::UserSteppingAction(const G4Step* step) -> void {
     const auto track{step->GetTrack()};
@@ -52,6 +57,12 @@ auto SteppingAction::UserSteppingAction(const G4Step* step) -> void {
             G4EventManager::GetEventManager()->GetConstCurrentEvent()->GetEventID(),
             track->GetTrackID(), track->GetParticleDefinition()->GetPDGEncoding(), fgNStepLimit,
             std::string_view{G4String{G4BestUnit{track->GetKineticEnergy(), "Energy"}}}));
+    }
+
+    // Kill stable particles below the tracking cut.
+    if (track->GetParticleDefinition()->GetPDGStable() and track->GetKineticEnergy() < fTrackingCut) {
+        track->SetTrackStatus(fStopAndKill);
+        return;
     }
 
     // Kill a track at the step that ends on the ground surface, so that its

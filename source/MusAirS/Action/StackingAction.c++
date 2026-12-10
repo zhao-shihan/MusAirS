@@ -17,6 +17,7 @@
 // MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
 #include "MusAirS/Action/StackingAction.h++"
+#include "MusAirS/Action/SteppingAction.h++"
 
 #include "G4ParticleDefinition.hh"
 #include "G4Track.hh"
@@ -46,6 +47,7 @@ auto StackingAction::ClassifyNewTrack(const G4Track* track) -> G4ClassificationO
     mustKill = mustKill or (fKillEMShower and (absPDGID == gamma or absPDGID == e));
     mustKill = mustKill or (fKillNeutrino and (absPDGID == nuE or absPDGID == nuMu or absPDGID == nuTau));
     mustKill = mustKill or (fKillChargedPion and absPDGID == pi);
+    mustKill = mustKill or (track->GetParticleDefinition()->GetPDGStable() and track->GetKineticEnergy() < SteppingAction::Instance().TrackingCut());
     if (mustKill) {
         return fKill;
     }

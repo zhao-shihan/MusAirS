@@ -51,18 +51,18 @@ ActionMessenger::ActionMessenger() :
     fSwitchToGPSX->AvailableForStates(G4State_Idle);
 
     fKillEMShower = std::make_unique<G4UIcmdWithABool>("/MusAirS/Action/KillEMShower", this);
-    fKillEMShower->SetGuidance("EM shower (e+, e-, gamma) will be killed at generation if set.");
+    fKillEMShower->SetGuidance("EM shower (e+, e-, gamma) will be killed at production if set.");
     fKillEMShower->SetGuidance("Also switches the EM production cuts. yes: set to the maximum cuts, no: reset to the default cuts.");
     fKillEMShower->SetParameterName("bool", false);
     fKillEMShower->AvailableForStates(G4State_Idle);
 
     fKillNeutrino = std::make_unique<G4UIcmdWithABool>("/MusAirS/Action/KillNeutrino", this);
-    fKillNeutrino->SetGuidance("Kill neutrinos at generation if set. Otherwise they are transported and their ground hits are recorded.");
+    fKillNeutrino->SetGuidance("Kill neutrinos at production if set. Otherwise they are transported and their ground hits are recorded.");
     fKillNeutrino->SetParameterName("bool", false);
     fKillNeutrino->AvailableForStates(G4State_Idle);
 
     fKillChargedPion = std::make_unique<G4UIcmdWithABool>("/MusAirS/Action/KillChargedPion", this);
-    fKillChargedPion->SetGuidance("Charged pions will be killed at generation if set.");
+    fKillChargedPion->SetGuidance("Charged pions will be killed at production if set.");
     fKillChargedPion->SetParameterName("bool", false);
     fKillChargedPion->AvailableForStates(G4State_Idle);
 }

@@ -19,20 +19,28 @@
 #include "MusAirS/ProductionCut.h++"
 
 #include "Mustard/IO/PrettyLog.h++"
+#include "Mustard/Utility/LiteralUnit.h++"
 
 #include "G4RunManager.hh"
-#include "G4SystemOfUnits.hh"
 #include "G4VUserPhysicsList.hh"
 
+#include <algorithm>
 #include <stdexcept>
 
 namespace MusAirS {
 
+using namespace Mustard::LiteralUnit::Length;
+
 namespace {
 
-constexpr auto defaultCut{1 * km};
-constexpr auto protonCut{3 * m};
-constexpr auto maximumCut{1 * pc};
+constexpr auto electronCut{340_m};
+constexpr auto positronCut{360_m};
+constexpr auto gammaCut{2.5_km};
+constexpr auto protonCut{1_m};
+// SetDefaultCutValue() only sets gamma, e-, e+ and proton; the explicit
+// SetCutValue() calls below override all four.
+constexpr auto defaultCut{std::min({electronCut, positronCut, gammaCut, protonCut})};
+constexpr auto maximumCut{1_pc};
 
 auto FetchPhysicsListFromRunManager() -> auto& {
     const auto physicsList{G4RunManager::GetRunManager()->GetUserPhysicsList()};
@@ -47,14 +55,17 @@ auto FetchPhysicsListFromRunManager() -> auto& {
 auto SetDefaultProductionCut() -> void {
     auto& physicsList{FetchPhysicsListFromRunManager()};
     physicsList.SetDefaultCutValue(defaultCut);
+    physicsList.SetCutValue(electronCut, "e-");
+    physicsList.SetCutValue(positronCut, "e+");
+    physicsList.SetCutValue(gammaCut, "gamma");
     physicsList.SetCutValue(protonCut, "proton");
 }
 
 auto SetDefaultEMProductionCut() -> void {
     auto& physicsList{FetchPhysicsListFromRunManager()};
-    physicsList.SetCutValue(defaultCut, "e-");
-    physicsList.SetCutValue(defaultCut, "e+");
-    physicsList.SetCutValue(defaultCut, "gamma");
+    physicsList.SetCutValue(electronCut, "e-");
+    physicsList.SetCutValue(positronCut, "e+");
+    physicsList.SetCutValue(gammaCut, "gamma");
 }
 
 auto SetMaximumEMProductionCut() -> void {

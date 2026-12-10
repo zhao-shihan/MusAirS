@@ -28,8 +28,6 @@
 #include "fmt/format.h"
 
 #include <algorithm>
-#include <iterator>
-#include <string>
 
 namespace MusAirS {
 
@@ -119,15 +117,12 @@ auto Analysis::BuildReactionChainCollectionImpl(int trackID, ReactionChain& chai
 }
 
 auto Analysis::TrackAt(int trackID) -> Mustard::Data::Tuple<Data::TrackRecord>* {
-    if (trackID <= 0 or trackID > ssize(*fTrackData)) {
-        return nullptr;
-    }
-    auto& track{(*fTrackData)[trackID - 1]};
-    return F<"ParTrkID">(track) == 0 ? nullptr : &track;
+    const auto it{fTrackData->find(trackID)};
+    return it == fTrackData->end() ? nullptr : &it->second;
 }
 
 auto Analysis::FillTrack(Mustard::Data::Tuple<Data::Track>& track, int trackID, int eventID) -> void {
-    const auto& record{(*fTrackData)[trackID - 1]};
+    const auto& record{*TrackAt(trackID)};
     const auto parTrkID{F<"ParTrkID">(record)};
     const auto* parent{parTrkID == -1 ? nullptr : TrackAt(parTrkID)};
     const auto& trackingAction{TrackingAction::Instance()};
