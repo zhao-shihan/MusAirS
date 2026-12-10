@@ -111,8 +111,8 @@ auto main(int argc, char* argv[]) -> int {
             "The physics list has no 'G4EmExtraPhysics'; the extra conversion processes are not enabled.");
     }
     // Raise max energy
-    G4HadronicParameters::Instance()->SetMaxEnergy(1000_PeV);
-    G4EmParameters::Instance()->SetMaxEnergy(1000_PeV);
+    G4HadronicParameters::Instance()->SetMaxEnergy(1_PeV);
+    G4EmParameters::Instance()->SetMaxEnergy(1_PeV);
     // Register Physics list
     runManager.SetUserInitialization(physicsList);
     // Default production cuts: gamma/e-/e+ 1 km, proton 3 m.

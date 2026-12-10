@@ -29,20 +29,20 @@ Model
 Files and sampling
 ------------------
 Five files, one per species, with independent kinetic-energy grids.  Every
-grid is sampled at 200 points per decade of kinetic energy per nucleon, from
-1 GeV/n to 1 PeV/n: the per-nucleon grid is
+grid is sampled at 1000 points per decade of kinetic energy per nucleon, from
+1 GeV/n to 100 TeV/n: the per-nucleon grid is
 
-    E_j / A = 10^(j/200) GeV/n,     j = 0, ..., 1200,
+    E_j / A = 10^(j/1000) GeV/n,     j = 0, ..., 5000,
 
-1201 points including both ends, and the graph abscissa is the *total*
+5001 points including both ends, and the graph abscissa is the *total*
 kinetic energy of the nucleus, E_j = A E_j/A:
 
-    file          species   A       total E_k range        E_k/n range
-    gsf_p.csv     p         1       1 GeV - 1 PeV          1 GeV/n - 1 PeV/n
-    gsf_d.csv     D         2       2 GeV - 2 PeV          1 GeV/n - 1 PeV/n
-    gsf_he.csv    He        4.003   4.003 GeV - 4.003 PeV  1 GeV/n - 1 PeV/n
-    gsf_he4.csv   4He       4       4 GeV - 4 PeV          1 GeV/n - 1 PeV/n
-    gsf_he3.csv   3He       3       3 GeV - 3 PeV          1 GeV/n - 1 PeV/n
+    file          species   A       total E_k range          E_k/n range
+    gsf_p.csv     p         1       1 GeV - 100 TeV           1 GeV/n - 100 TeV/n
+    gsf_d.csv     D         2       2 GeV - 200 TeV           1 GeV/n - 100 TeV/n
+    gsf_he.csv    He        4.003   4.003 GeV - 400.3 TeV     1 GeV/n - 100 TeV/n
+    gsf_he4.csv   4He       4       4 GeV - 400 TeV           1 GeV/n - 100 TeV/n
+    gsf_he3.csv   3He       3       3 GeV - 300 TeV           1 GeV/n - 100 TeV/n
 
 The total helium is the GSF He group stored as one A = 4.003 species
 (nuclei.dat in the package), so its file uses A = 4.003.  The 4He and 3He
@@ -63,7 +63,7 @@ species.  dPhi/dE_k is the y value of the graph, in m^-2 s^-1 sr^-1 GeV^-1.
 
 File structure
 --------------
-Every file has one header row, then exactly 1201 numeric rows ordered by
+Every file has one header row, then exactly 5001 numeric rows ordered by
 increasing kinetic energy.  The two columns are
 
     E_k_GeV      total kinetic energy per nucleus, GeV
@@ -153,13 +153,13 @@ HELIUM3_MASS = 2.8083916074
 NUCLEON_MASS = 0.93891872965
 HELIUM_MASS = 4.003 * NUCLEON_MASS
 
-# Sampling: 200 points per decade of kinetic energy per nucleon.
-POINTS_PER_DECADE = 200
-DECADES = 6
-NPOINTS = POINTS_PER_DECADE * DECADES + 1  # 1201
+# Sampling: 1000 points per decade of kinetic energy per nucleon.
+POINTS_PER_DECADE = 1000
+DECADES = 5
+NPOINTS = POINTS_PER_DECADE * DECADES + 1  # 5001
 
 PER_NUCLEON_MIN_GEV = 1.0
-PER_NUCLEON_MAX_GEV = 1.0e6
+PER_NUCLEON_MAX_GEV = 1.0e5
 
 # Species: label -> (mass number A, charge Z, mass in GeV, GSF flux target).
 # "He" is the total helium group of the GSF fit, stored by the package as one

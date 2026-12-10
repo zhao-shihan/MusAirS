@@ -52,16 +52,16 @@
 /MusAirS/PCR/Particle                        alpha
 /MusAirS/PCR/Energy/Spectrum/Histogram       primary_cosmic_ray.root AMS_Helium4
 /MusAirS/PCR/Energy/Min                      23.13 GeV
-/run/beamOn 10000
+/run/beamOn 1000
 
 # --- deuterons ---
 /MusAirS/PCR/Particle                        deuteron
 /MusAirS/PCR/Energy/Spectrum/Histogram       primary_cosmic_ray.root AMS_Deuteron
 /MusAirS/PCR/Energy/Min                      11.56 GeV
-/run/beamOn 10000
+/run/beamOn 100
 
 # --- helium-3 ---
 /MusAirS/PCR/Particle                        He3
 /MusAirS/PCR/Energy/Spectrum/Histogram       primary_cosmic_ray.root AMS_Helium3
 /MusAirS/PCR/Energy/Min                      23.94 GeV
-/run/beamOn 10000
+/run/beamOn 100

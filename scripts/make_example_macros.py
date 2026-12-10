@@ -39,8 +39,10 @@ the p spectrum macro uses the built-in formula spectrum.  All macros use the
 same LogUniformBiased energy sampling, ZenithPowerBiased direction sampling
 and the 13.3 GV geomagnetic cutoff at Zhaoqing (minimum total kinetic energy
 12.40 GeV for protons, 23.13 GeV for 4He, 11.56 GeV for deuterons, 23.94 GeV
-for 3He; the p spectrum uses 12.4 GeV and a 10 TeV maximum), and run 10000
-events per species per configuration.
+for 3He; the p spectrum uses 12.4 GeV and a 10 TeV maximum).  The four species
+of each AMS-02 and GSF macro follow the p:4He:D:3He = 100:10:1:1 composition,
+i.e. 1000, 100, 10 and 10 events per configuration; the p x^-2.7 macro runs
+10000 events.
 
 Usage
 -----
@@ -62,7 +64,16 @@ import sys
 from pathlib import Path
 
 SEPARATOR = "#" * 77
-N_EVENTS = 10000
+
+# Event counts of the four species, in the run order p, 4He, D, 3He.  They
+# follow the p:4He:D:3He = 100:10:1:1 composition used by the AMS-02 and GSF
+# macros; the counts, not just their ratios, set the statistical precision of
+# the output-volume comparison.
+RUN_EVENTS = {
+    "AMS": (10000, 1000, 100, 100),
+    "GSF": (10000, 1000, 100, 100),
+    "pow2.7": 10000,
+}
 
 # Common initialization commands, shared by every spectrum: control/verbose,
 # the (commented) geometry import, /run/initialize and the PCR switch.  The
@@ -121,11 +132,11 @@ SPECTRA = {
             "# The GSF 2026 spectra are continuous spline fits, so they are stored as",
             "# TGraph objects and read with Spectrum/Graph; the AMS-02 example macros read",
             "# the AMS_* histograms with Spectrum/Histogram.  The graphs are built by",
-            "# create_primary_cosmic_ray.cxx and are sampled with 200 points per decade of kinetic",
-            "# energy per nucleon from 1 GeV/n to 1 PeV/n.  Their abscissae are the total",
-            "# kinetic energy of the nucleus, so the ranges are 1 GeV-1 PeV for protons,",
-            "# 2 GeV-2 PeV for deuterons, 4 GeV-4 PeV for 4He and 3 GeV-3 PeV for 3He.  The file",
-            "# also contains GSF_Helium, the total helium flux of the fit (4.003 GeV-4.003 PeV),",
+            "# create_primary_cosmic_ray.cxx and are sampled with 1000 points per decade of kinetic",
+            "# energy per nucleon from 1 GeV/n to 100 TeV/n.  Their abscissae are the total",
+            "# kinetic energy of the nucleus, so the ranges are 1 GeV-100 TeV for protons,",
+            "# 2 GeV-200 TeV for deuterons, 4 GeV-400 TeV for 4He and 3 GeV-300 TeV for 3He.  The file",
+            "# also contains GSF_Helium, the total helium flux of the fit (4.003 GeV-400.3 TeV),",
             "# which is kept for reference and is not sampled here.  The graphs store the",
             "# model's central values only; the generator samples central values.",
             "#",
@@ -236,9 +247,9 @@ def render(spectrum: str, configuration: str) -> str:
 
     if definition["runs"] is None:
         # Single formula run of the p x^-2.7 spectrum.
-        lines.append(f"/run/beamOn {N_EVENTS}")
+        lines.append(f"/run/beamOn {RUN_EVENTS["pow2.7"]}")
     else:
-        for label, particle, root_object, minimum in definition["runs"]:
+        for index, (label, particle, root_object, minimum) in enumerate(definition["runs"]):
             lines += [
                 "",
                 f"# --- {label} ---",
@@ -246,7 +257,7 @@ def render(spectrum: str, configuration: str) -> str:
                 command(f"/MusAirS/PCR/Energy/Spectrum/{definition['access']}",
                         f"primary_cosmic_ray.root {root_object}"),
                 command("/MusAirS/PCR/Energy/Min", minimum),
-                f"/run/beamOn {N_EVENTS}",
+                f"/run/beamOn {RUN_EVENTS[spectrum][index]}",
             ]
     return "\n".join(lines) + "\n"
 

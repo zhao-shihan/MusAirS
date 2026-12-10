@@ -23,8 +23,8 @@
 //        bin errors), and the two published totals are kept for reference.
 //        The existing paper results use this set.
 //   (ii) the GSF 2026 model as TGraph objects (GSF_*): p, D, total He and the
-//        4He/3He split, sampled at 200 points per decade of kinetic energy per
-//        nucleon from 1 GeV/n to 1 PeV/n (1201 points per graph; the abscissa
+//        4He/3He split, sampled at 1000 points per decade of kinetic energy per
+//        nucleon from 1 GeV/n to 100 TeV/n (5001 points per graph; the abscissa
 //        is the total kinetic energy of the nucleus).  The model is
 //        globalsplinefit 2.1.0, data set 2026.1 (arXiv:2609.32649), with the
 //        package default Solar Cycle 24 modulation.  The total He is the
@@ -340,8 +340,8 @@ auto MakeHistogram(const char* name, const char* title, const std::vector<Specie
 // GSF 2026 dense point table
 // -----------------------------------------------------------------------------
 
-constexpr std::size_t kGSFPoints{1201}; // 200 points per decade x 6 decades + 1
-constexpr std::size_t kGSFPointsPerDecade{200};
+constexpr std::size_t kGSFPoints{5001}; // 1000 points per decade x 5 decades + 1
+constexpr std::size_t kGSFPointsPerDecade{1000};
 
 // One GSF species sampled in total kinetic energy, in the units of the
 // generator: abscissa in MeV, ordinate per MeV.
@@ -389,7 +389,7 @@ auto MakeGSFSpectrum(const char* path, const char* species,
     const auto expectedRatio{std::pow(10.0, 1.0 / static_cast<double>(kGSFPointsPerDecade))};
     for (std::size_t i = 1; i < spectrum.energy.size(); ++i) {
         if (std::abs(spectrum.energy[i] / spectrum.energy[i - 1] - expectedRatio) > 1e-9 * expectedRatio) {
-            std::printf("create_primary_cosmic_ray: GSF species %s is not sampled with 200 points per decade\n", species);
+            std::printf("create_primary_cosmic_ray: GSF species %s is not sampled with 1000 points per decade\n", species);
             return {};
         }
     }
@@ -443,16 +443,16 @@ auto create_primary_cosmic_ray() -> int {
         return 1;
     }
     const auto gsfProton{MakeGSFSpectrum(kGSFProtonFile, "p",
-                                         ReadNumericTable(kGSFProtonFile, 2), 1e3, 1e9)};
+                                         ReadNumericTable(kGSFProtonFile, 2), 1e3, 1e8)};
     const auto gsfDeuteron{MakeGSFSpectrum(kGSFDeuteronFile, "D",
-                                           ReadNumericTable(kGSFDeuteronFile, 2), 2e3, 2e9)};
+                                           ReadNumericTable(kGSFDeuteronFile, 2), 2e3, 2e8)};
     const auto gsfHelium{MakeGSFSpectrum(kGSFHeliumFile, "He",
                                          ReadNumericTable(kGSFHeliumFile, 2),
-                                         4.003e3, 4.003e9)};
+                                         4.003e3, 4.003e8)};
     const auto gsfHelium4{MakeGSFSpectrum(kGSFHelium4File, "4He",
-                                          ReadNumericTable(kGSFHelium4File, 2), 4e3, 4e9)};
+                                          ReadNumericTable(kGSFHelium4File, 2), 4e3, 4e8)};
     const auto gsfHelium3{MakeGSFSpectrum(kGSFHelium3File, "3He",
-                                          ReadNumericTable(kGSFHelium3File, 2), 3e3, 3e9)};
+                                          ReadNumericTable(kGSFHelium3File, 2), 3e3, 3e8)};
     if (gsfProton.energy.empty() or gsfDeuteron.energy.empty() or gsfHelium.energy.empty() or gsfHelium4.energy.empty() or gsfHelium3.energy.empty()) {
         return 1;
     }
@@ -526,15 +526,15 @@ auto create_primary_cosmic_ray() -> int {
     // used by run_GSF_full.mac; GSF_Helium is the total helium graph kept for
     // reference.
     const std::array<TGraph*, 5> GSFGraphs{
-        MakeGSFGraph("GSF_Proton", "Proton flux, GSF 2026 (1 GeV-1 PeV total kinetic energy)",
+        MakeGSFGraph("GSF_Proton", "Proton flux, GSF 2026 (1 GeV-100 TeV total kinetic energy)",
                      gsfProton.energy, gsfProton.flux),
-        MakeGSFGraph("GSF_Deuteron", "Deuteron flux, GSF 2026 (2 GeV-2 PeV total kinetic energy)",
+        MakeGSFGraph("GSF_Deuteron", "Deuteron flux, GSF 2026 (2 GeV-200 TeV total kinetic energy)",
                      gsfDeuteron.energy, gsfDeuteron.flux),
-        MakeGSFGraph("GSF_Helium", "Helium flux (4He + 3He), GSF 2026 (4.003 GeV-4.003 PeV total kinetic energy)",
+        MakeGSFGraph("GSF_Helium", "Helium flux (4He + 3He), GSF 2026 (4.003 GeV-400.3 TeV total kinetic energy)",
                      gsfHelium.energy, gsfHelium.flux),
-        MakeGSFGraph("GSF_Helium4", "4He flux, GSF 2026 (4 GeV-4 PeV total kinetic energy)",
+        MakeGSFGraph("GSF_Helium4", "4He flux, GSF 2026 (4 GeV-400 TeV total kinetic energy)",
                      gsfHelium4.energy, gsfHelium4.flux),
-        MakeGSFGraph("GSF_Helium3", "3He flux, GSF 2026 (3 GeV-3 PeV total kinetic energy)",
+        MakeGSFGraph("GSF_Helium3", "3He flux, GSF 2026 (3 GeV-300 TeV total kinetic energy)",
                      gsfHelium3.energy, gsfHelium3.flux),
     };
 
