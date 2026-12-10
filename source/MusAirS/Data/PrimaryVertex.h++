@@ -31,10 +31,10 @@ struct PrimaryVertex final
     : Mustard::Data::Model<
           Mustard::Data::Field<int, "EvtID", std::int32_t, "Event ID">,
           Mustard::Data::Field<int, "PDGID", std::int32_t, "PDG ID">,
-          Mustard::Data::Field<double, "t0", double, "Primary time">,
-          Mustard::Data::Field<muc::array3f, "x0", muc::array3f, "Primary position">,
-          Mustard::Data::Field<float, "Ek0", float, "Primary kinetic energy">,
-          Mustard::Data::Field<muc::array3f, "p0", muc::array3f, "Primary momentum">,
+          Mustard::Data::Field<float, "t0", float, "[ns] Primary time">,
+          Mustard::Data::Field<muc::array3f, "x0", muc::array3f, "[mm] Primary position">,
+          Mustard::Data::Field<float, "Ek0", float, "[MeV] Primary kinetic energy">,
+          Mustard::Data::Field<muc::array3f, "p0", muc::array3f, "[MeV/c] Primary momentum">,
           Mustard::Data::Field<float, "Weight", float, "Track weight">> {};
 
 } // namespace MusAirS::Data

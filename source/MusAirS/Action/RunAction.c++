@@ -17,6 +17,7 @@
 // MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
 #include "MusAirS/Action/RunAction.h++"
+#include "MusAirS/Action/TrackingAction.h++"
 #include "MusAirS/Analysis.h++"
 
 #include "G4Run.hh"
@@ -28,6 +29,9 @@ RunAction::RunAction() :
     G4UserRunAction{} {}
 
 auto RunAction::BeginOfRunAction(const G4Run* run) -> void {
+    // Geant4 may rebuild the physics tables between runs, so process objects
+    // (and thus the interned process codes) must not be carried over
+    TrackingAction::Instance().ResetProcessTable();
     Analysis::Instance().RunBeginAction(run->GetRunID());
 }
 

@@ -20,18 +20,27 @@
 
 #include "MusAirS/Data/Track.h++"
 
-#include "Mustard/Data/Container/ArcTupleHashMap.h++"
+#include "Mustard/Data/Object/Tuple.h++"
 #include "Mustard/Env/ObjectRegistry/PassiveSingleton.h++"
 
 #include "G4ThreeVector.hh"
 #include "G4UserTrackingAction.hh"
+
+#include "gtl/phmap.hpp"
+
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <vector>
+
+class G4VProcess;
 
 namespace MusAirS::inline Action {
 
 class TrackingAction final : public Mustard::Env::PassiveSingleton<TrackingAction>,
                              public G4UserTrackingAction {
 public:
-    using TrackDataType = Mustard::Data::ArcTupleHashMap<int, Data::Track>;
+    using TrackDataType = std::vector<Mustard::Data::Tuple<Data::TrackRecord>>;
 
 public:
     TrackingAction();
@@ -42,13 +51,22 @@ public:
     auto ClearTrackData() -> void { fTrackData.clear(); }
     auto TrackData() -> auto& { return fTrackData; }
 
+    auto ResetProcessTable() -> void;
+    auto ProcessCode(const G4VProcess* process) -> short;
+    auto ProcessName(short code) const -> auto { return fProcessName[code]; }
+
+    static auto PrimaryCreatorCode() -> short { return 0; }
+    static auto GroundHitCode() -> short { return 1; }
+
 private:
     auto UpdateTrackData(const G4Track& track) -> void;
 
 private:
     G4ThreeVector fVertexSigma;
-
     TrackDataType fTrackData;
+
+    gtl::flat_hash_map<const G4VProcess*, short> fProcessCode;
+    std::vector<std::string> fProcessName;
 };
 
 } // namespace MusAirS::inline Action

@@ -30,6 +30,7 @@
 #include "fmt/format.h"
 
 #include <cmath>
+#include <iterator>
 #include <numbers>
 #include <string_view>
 
@@ -39,7 +40,11 @@ TrackingAction::TrackingAction() :
     PassiveSingleton{this},
     G4UserTrackingAction{},
     fVertexSigma{},
-    fTrackData{} {}
+    fTrackData{},
+    fProcessCode{},
+    fProcessName{} {
+    ResetProcessTable();
+}
 
 auto TrackingAction::PreUserTrackingAction(const G4Track* track) -> void {
     fVertexSigma = track->GetPolarization();
@@ -47,6 +52,29 @@ auto TrackingAction::PreUserTrackingAction(const G4Track* track) -> void {
 
 auto TrackingAction::PostUserTrackingAction(const G4Track* track) -> void {
     UpdateTrackData(*track);
+}
+
+auto TrackingAction::ResetProcessTable() -> void {
+    fProcessCode.clear();
+    fProcessName = {"|0>", "<0|"};
+}
+
+auto TrackingAction::ProcessCode(const G4VProcess* process) -> short {
+    if (process == nullptr) {
+        return PrimaryCreatorCode();
+    }
+    if (const auto it{fProcessCode.find(process)};
+        it != fProcessCode.end()) [[likely]] {
+        return it->second;
+    }
+    const auto code{fProcessName.size()};
+    if (code > std::numeric_limits<short>::max()) [[unlikely]] {
+        Mustard::Geant4X::Exception<FatalException>(
+            "Process table overflow. Too many unique processes.");
+    }
+    fProcessName.emplace_back(process->GetProcessName());
+    fProcessCode.emplace(process, code);
+    return code;
 }
 
 auto TrackingAction::UpdateTrackData(const G4Track& g4Track) -> void {
@@ -70,19 +98,21 @@ auto TrackingAction::UpdateTrackData(const G4Track& g4Track) -> void {
         momentumDirection = step.GetPreStepPoint()->GetMomentumDirection();
     }
 
-    const auto [it, inserted]{fTrackData.try_emplace(trackID, Mustard::Data::MakeArcTuple<Data::Track>())};
-    if (not inserted) [[unlikely]] {
+    // Geant4 numbers tracks sequentially within an event, so the row index is
+    // the track ID minus one. Tracks killed before they are tracked (e.g. by
+    // the stacking action) leave a default-constructed record (PDGID == 0).
+    if (trackID > ssize(fTrackData)) {
+        fTrackData.resize(trackID);
+    }
+    auto& track{fTrackData[trackID - 1]};
+    if (F<"PDGID">(track) != 0) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "Track {} appeared twice. This should not happen.", trackID));
         return;
     }
 
-    auto& track{*it->second};
-    F<"EvtID">(track) = eventID;
     F<"ParTrkID">(track) = creatorProcess ? g4Track.GetParentID() : -1;
-    // F<"ParPDGID">(track) = <delay to event end analysis>
-    F<"CreatProc">(track) = creatorProcess ? std::string_view{creatorProcess->GetProcessName()} : "|0>";
-    F<"TrkID">(track) = trackID;
+    F<"CreatProc">(track) = ProcessCode(creatorProcess);
     F<"PDGID">(track) = particle.GetPDGEncoding();
     F<"t0">(track) = g4Track.GetGlobalTime() - g4Track.GetLocalTime();
     F<"x0">(track) = g4Track.GetVertexPosition();
@@ -96,10 +126,10 @@ auto TrackingAction::UpdateTrackData(const G4Track& g4Track) -> void {
     F<"p">(track) = g4Track.GetMomentum();
     F<"Sigma">(track) = g4Track.GetPolarization();
     F<"Helicity">(track) = momentumDirection * g4Track.GetPolarization();
-    F<"Zenith">(track) = 1 + momentumDirection.z();
+    F<"Zenith">(track) = -momentumDirection.z();
     F<"phi">(track) = std::atan2(momentumDirection.x(), momentumDirection.y()) + std::numbers::pi;
     F<"TrkLen">(track) = g4Track.GetTrackLength();
-    F<"KillProc">(track) = killerProcess->GetProcessName(); // if killed at the ground, will be <0| in event end analysis
+    F<"KillProc">(track) = ProcessCode(killerProcess); // if killed at the ground, will be <0| in event end analysis
     F<"Weight">(track) = g4Track.GetWeight();
 }
 

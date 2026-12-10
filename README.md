@@ -407,7 +407,7 @@ To write ROOT `TTree`s, set `MUSTARD_DATA_WRITER_DEFAULT_TARGET=TTree` in the en
 
 ```c++
 TFile file("MusAirS.root");
-auto* tree = file.Get<TTree>("G4Run0-ReactionChain(13)");
+auto* tree{file.Get<TTree>("G4Run0-ReactionChain(13)")};
 tree->Draw("Ek", "PDGID == 13 && KillProc == \"<0|\"");
 ```
 

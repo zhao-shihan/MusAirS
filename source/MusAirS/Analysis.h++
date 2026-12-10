@@ -23,8 +23,9 @@
 #include "MusAirS/Data/PrimaryVertex.h++"
 #include "MusAirS/Data/Track.h++"
 
-#include "Mustard/Data/Container/ArcTupleVector.h++"
+#include "Mustard/Data/Object/Tuple.h++"
 #include "Mustard/Data/Processing/Writer.h++"
+#include "Mustard/Memory/Allocator.h++"
 #include "Mustard/Simulation/AnalysisBase.h++"
 
 #include "gtl/phmap.hpp"
@@ -48,9 +49,13 @@ private:
     auto EventEndUserAction() -> void override;
     auto RunEndUserAction(int) -> void override;
 
-    using ReactionChain = gtl::flat_hash_set<int>;
-    auto BuildReactionChain() const -> gtl::flat_hash_map<int, ReactionChain>;
-    auto BuildReactionChainImpl(int trackID, ReactionChain& chain) const -> void;
+    using ReactionChain = gtl::flat_hash_set<int, gtl::Hash<int>, gtl::EqualTo<int>, Mustard::Allocator<int>>;
+    using ReactionChainCollection = gtl::flat_hash_map<int, ReactionChain, gtl::Hash<int>, gtl::EqualTo<int>, Mustard::Allocator<std::pair<const int, ReactionChain>>>;
+    auto BuildReactionChainCollection() -> ReactionChainCollection;
+    auto BuildReactionChainCollectionImpl(int trackID, ReactionChain& chain) -> void;
+
+    auto TrackAt(int trackID) -> Mustard::Data::Tuple<Data::TrackRecord>*;
+    auto FillTrack(Mustard::Data::Tuple<Data::Track>& track, int trackID, int eventID) -> void;
 
 private:
     int fCurrentRunID;

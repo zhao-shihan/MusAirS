@@ -22,9 +22,15 @@
 
 #include "Mustard/Geant4X/Management/Exception.h++"
 
-#include "muc/algorithm"
+#include "G4Event.hh"
+#include "G4EventManager.hh"
 
 #include "fmt/format.h"
+
+#include <algorithm>
+#include <iterator>
+#include <string>
+#include <vector>
 
 namespace MusAirS {
 
@@ -48,18 +54,21 @@ auto Analysis::EventEndUserAction() -> void {
     if (fPrimaryVertexOutput) {
         fPrimaryVertexOutput->Fill(*fPrimaryVertexData);
     }
-    for (auto&& [pdgID, chain] : BuildReactionChain()) {
+    const auto eventID{G4EventManager::GetEventManager()->GetConstCurrentEvent()->GetEventID()};
+    for (auto&& [pdgID, chain] : BuildReactionChainCollection()) {
         auto it{fReactionChainOutput.try_emplace(pdgID, fmt::format("G4Run{}-ReactionChain({})", fCurrentRunID, pdgID)).first};
         auto& output{it->second};
-        Mustard::Data::ArcTupleVector<Data::Track> sorted;
-        sorted.reserve(chain.size());
-        for (auto trackID : chain) {
-            sorted.push_back(fTrackData->at(trackID));
-        }
         // Sort by track ID so that the parents always precede their children
         // and the output does not depend on the hash container's iteration order
-        muc::timsort(sorted, [](const auto& lhs, const auto& rhs) { return F<"TrkID">(*lhs) < F<"TrkID">(*rhs); });
-        output.Fill(sorted);
+        std::vector<int> sorted(chain.begin(), chain.end());
+        std::ranges::sort(sorted);
+        // The writer copies each entry into its own buffers, so one tuple is
+        // reused instead of materializing every entry of the chain at once
+        Mustard::Data::Tuple<Data::Track> track;
+        for (const auto trackID : sorted) {
+            FillTrack(track, trackID, eventID);
+            output.Fill(track);
+        }
     }
     fPrimaryVertexData = {};
     fTrackData = {};
@@ -73,46 +82,80 @@ auto Analysis::RunEndUserAction(int) -> void {
     fReactionChainOutput.clear();
 }
 
-auto Analysis::BuildReactionChain() const -> gtl::flat_hash_map<int, ReactionChain> {
-    gtl::flat_hash_map<int, ReactionChain> chain;
+auto Analysis::BuildReactionChainCollection() -> ReactionChainCollection {
+    ReactionChainCollection chain;
     for (auto trackID : fGroundHitTrackIDData) {
-        const auto it{fTrackData->find(trackID)};
-        if (it == fTrackData->end()) [[unlikely]] {
+        const auto track{TrackAt(trackID)};
+        if (track == nullptr) [[unlikely]] {
             Mustard::Geant4X::Exception<FatalException>(
                 fmt::format("Run {}: ground hit track {} is not in the track data.", fCurrentRunID, trackID));
             continue;
         }
-        auto& track{*it->second};
-        F<"KillProc">(track) = "<0|"; // track is killed at the ground
-        BuildReactionChainImpl(trackID, chain[F<"PDGID">(track)]);
+        F<"KillProc">(*track) = TrackingAction::GroundHitCode(); // track is killed at the ground
+        BuildReactionChainCollectionImpl(trackID, chain[F<"PDGID">(*track)]);
     }
     return chain;
 }
 
-auto Analysis::BuildReactionChainImpl(int trackID, ReactionChain& chain) const -> void {
-    const auto it{fTrackData->find(trackID)};
-    if (it == fTrackData->end()) [[unlikely]] {
+auto Analysis::BuildReactionChainCollectionImpl(int trackID, ReactionChain& chain) -> void {
+    const auto track{TrackAt(trackID)};
+    if (track == nullptr) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(
             fmt::format("Run {}: track {} is not in the track data.", fCurrentRunID, trackID));
         return;
     }
-    auto& track{*it->second};
-    if (const auto parTrkID{F<"ParTrkID">(track)}; parTrkID != -1) {
-        const auto parentIt{fTrackData->find(parTrkID)};
-        if (parentIt == fTrackData->end()) [[unlikely]] {
+    if (const auto parTrkID{F<"ParTrkID">(*track)};
+        parTrkID != -1) {
+        if (TrackAt(parTrkID) == nullptr) [[unlikely]] {
             Mustard::Geant4X::Exception<FatalException>(fmt::format(
                 "Run {}: parent track {} of track {} is not in the track data.",
-                fCurrentRunID, static_cast<int>(parTrkID), trackID));
+                fCurrentRunID, *parTrkID, trackID));
             return;
         }
-        auto& parentTrack{*parentIt->second};
-        // Amend parent PDGID here
-        F<"ParPDGID">(track) = F<"PDGID">(parentTrack);
         // Trace recursively
-        BuildReactionChainImpl(parTrkID, chain);
+        BuildReactionChainCollectionImpl(parTrkID, chain);
     }
     // Insert into reaction chain
     chain.emplace(trackID);
+}
+
+auto Analysis::TrackAt(int trackID) -> Mustard::Data::Tuple<Data::TrackRecord>* {
+    if (trackID <= 0 or trackID > ssize(*fTrackData)) {
+        return nullptr;
+    }
+    auto& track{(*fTrackData)[trackID - 1]};
+    return F<"PDGID">(track) == 0 ? nullptr : &track;
+}
+
+auto Analysis::FillTrack(Mustard::Data::Tuple<Data::Track>& track, int trackID, int eventID) -> void {
+    const auto& record{(*fTrackData)[trackID - 1]};
+    const auto parTrkID{F<"ParTrkID">(record)};
+    const auto* parent{parTrkID == -1 ? nullptr : TrackAt(parTrkID)};
+    const auto& trackingAction{TrackingAction::Instance()};
+
+    F<"EvtID">(track) = eventID;
+    F<"ParTrkID">(track) = parTrkID;
+    F<"ParPDGID">(track) = parent ? *F<"PDGID">(*parent) : 0;
+    F<"CreatProc">(track) = trackingAction.ProcessName(F<"CreatProc">(record));
+    F<"TrkID">(track) = trackID;
+    F<"PDGID">(track) = F<"PDGID">(record);
+    F<"t0">(track) = F<"t0">(record);
+    F<"x0">(track) = F<"x0">(record);
+    F<"Ek0">(track) = F<"Ek0">(record);
+    F<"p0">(track) = F<"p0">(record);
+    F<"Sigma0">(track) = F<"Sigma0">(record);
+    F<"Helicity0">(track) = F<"Helicity0">(record);
+    F<"t">(track) = F<"t">(record);
+    F<"x">(track) = F<"x">(record);
+    F<"Ek">(track) = F<"Ek">(record);
+    F<"p">(track) = F<"p">(record);
+    F<"Sigma">(track) = F<"Sigma">(record);
+    F<"Helicity">(track) = F<"Helicity">(record);
+    F<"Zenith">(track) = F<"Zenith">(record);
+    F<"phi">(track) = F<"phi">(record);
+    F<"TrkLen">(track) = F<"TrkLen">(record);
+    F<"KillProc">(track) = trackingAction.ProcessName(F<"KillProc">(record));
+    F<"Weight">(track) = F<"Weight">(record);
 }
 
 } // namespace MusAirS
