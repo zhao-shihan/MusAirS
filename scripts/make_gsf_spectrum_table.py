@@ -154,12 +154,11 @@ NUCLEON_MASS = 0.93891872965
 HELIUM_MASS = 4.003 * NUCLEON_MASS
 
 # Sampling: 1000 points per decade of kinetic energy per nucleon.
-POINTS_PER_DECADE = 1000
-DECADES = 5
-NPOINTS = POINTS_PER_DECADE * DECADES + 1  # 5001
-
 PER_NUCLEON_MIN_GEV = 1.0
 PER_NUCLEON_MAX_GEV = 1.0e5
+POINTS_PER_DECADE = 1000
+DECADES = round(np.log10(PER_NUCLEON_MAX_GEV / PER_NUCLEON_MIN_GEV))
+NPOINTS = POINTS_PER_DECADE * DECADES + 1  # 5001
 
 # Species: label -> (mass number A, charge Z, mass in GeV, GSF flux target).
 # "He" is the total helium group of the GSF fit, stored by the package as one
@@ -274,7 +273,10 @@ def helium3_to_helium4(rigidity: float, ratio_table: np.ndarray) -> float:
 def make_grid() -> np.ndarray:
     """Return the per-nucleon kinetic-energy grid (GeV/n)."""
     j = np.arange(NPOINTS, dtype=float)
-    return PER_NUCLEON_MIN_GEV * 10.0 ** (j / POINTS_PER_DECADE)
+    grid = PER_NUCLEON_MIN_GEV * 10.0 ** (j / POINTS_PER_DECADE)
+    if not np.isclose(grid[-1], PER_NUCLEON_MAX_GEV):
+        fail(f"grid ends at {grid[-1]:g} GeV/n, expected {PER_NUCLEON_MAX_GEV:g}")
+    return grid
 
 
 def point_rows(model, ratio_table: np.ndarray):
@@ -286,9 +288,9 @@ def point_rows(model, ratio_table: np.ndarray):
         rigidity = np.sqrt((kinetic + mass) ** 2 - mass**2) / z
         energy_total = np.sqrt((z * rigidity) ** 2 + mass**2)
         jacobian = energy_total / (z**2 * rigidity)  # dR/dE_k
-        helium_flux = model.flux(rigidity, target)
+        model_flux = model.flux(rigidity, target)
         if label in ("p", "D", "He"):
-            flux = helium_flux
+            flux = model_flux
         else:
             fraction = np.empty_like(rigidity)
             for i, value in enumerate(rigidity):
@@ -297,7 +299,7 @@ def point_rows(model, ratio_table: np.ndarray):
                     fraction[i] = 1.0 / (1.0 + ratio)
                 else:
                     fraction[i] = ratio / (1.0 + ratio)
-            flux = helium_flux * fraction
+            flux = model_flux * fraction
         rows[label] = {"ek": kinetic, "flux": flux * jacobian}
     return rows
 

@@ -30,7 +30,6 @@
 
 #include <cstdint>
 #include <string>
-#include <string_view>
 #include <vector>
 
 class G4VProcess;
@@ -53,7 +52,7 @@ public:
 
     auto ResetProcessTable() -> void;
     auto ProcessCode(const G4VProcess* process) -> short;
-    auto ProcessName(short code) const -> auto { return fProcessName[code]; }
+    auto ProcessName(short code) const -> const auto& { return fProcessName[code]; }
 
     static auto PrimaryCreatorCode() -> short { return 0; }
     static auto GroundHitCode() -> short { return 1; }

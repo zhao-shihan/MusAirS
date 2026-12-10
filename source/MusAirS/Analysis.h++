@@ -60,8 +60,8 @@ private:
 private:
     int fCurrentRunID;
 
-    std::optional<Mustard::Data::Writer<Data::PrimaryVertex>> fPrimaryVertexOutput;
-    std::unordered_map<int, Mustard::Data::Writer<Data::Track>> fReactionChainOutput;
+    std::optional<Mustard::Data::Writer<Data::PrimaryVertex>> fPrimaryVertexWriter;
+    std::unordered_map<int, Mustard::Data::Writer<Data::Track>> fReactionChainWriter;
 
     const typename PrimaryGeneratorAction::PrimaryVertexDataType* fPrimaryVertexData;
     typename TrackingAction::TrackDataType* fTrackData;

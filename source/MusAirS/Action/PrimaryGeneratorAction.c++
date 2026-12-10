@@ -46,14 +46,14 @@ auto PrimaryGeneratorAction::UpdatePrimaryVertexData(const G4Event& event) -> vo
     fPrimaryVertexData.reserve(event.GetNumberOfPrimaryVertex());
     for (const auto* pv{event.GetPrimaryVertex()}; pv; pv = pv->GetNext()) {
         for (const auto* pp{pv->GetPrimary()}; pp; pp = pp->GetNext()) {
-            auto& v{fPrimaryVertexData.emplace_back(Mustard::Data::MakeArcTuple<Data::PrimaryVertex>())};
-            F<"EvtID">(*v) = event.GetEventID();
-            F<"PDGID">(*v) = pp->GetPDGcode();
-            F<"t0">(*v) = pv->GetT0();
-            F<"x0">(*v) = pv->GetPosition();
-            F<"Ek0">(*v) = pp->GetKineticEnergy();
-            F<"p0">(*v) = pp->GetMomentum();
-            F<"Weight">(*v) = pv->GetWeight();
+            auto& v{fPrimaryVertexData.emplace_back()};
+            F<"EvtID">(v) = event.GetEventID();
+            F<"PDGID">(v) = pp->GetPDGcode();
+            F<"t0">(v) = pv->GetT0();
+            F<"x0">(v) = pv->GetPosition();
+            F<"Ek0">(v) = pp->GetKineticEnergy();
+            F<"p0">(v) = pp->GetMomentum();
+            F<"Weight">(v) = pv->GetWeight();
         }
     }
     Analysis::Instance().SubmitPrimaryVertexData(fPrimaryVertexData);

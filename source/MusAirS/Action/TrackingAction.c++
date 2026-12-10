@@ -30,9 +30,10 @@
 #include "fmt/format.h"
 
 #include <cmath>
+#include <cstddef>
 #include <iterator>
+#include <limits>
 #include <numbers>
-#include <string_view>
 
 namespace MusAirS::inline Action {
 
@@ -67,11 +68,11 @@ auto TrackingAction::ProcessCode(const G4VProcess* process) -> short {
         it != fProcessCode.end()) [[likely]] {
         return it->second;
     }
-    const auto code{fProcessName.size()};
-    if (code > std::numeric_limits<short>::max()) [[unlikely]] {
+    if (ssize(fProcessName) > std::numeric_limits<short>::max()) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(
             "Process table overflow. Too many unique processes.");
     }
+    const auto code{static_cast<short>(fProcessName.size())};
     fProcessName.emplace_back(process->GetProcessName());
     fProcessCode.emplace(process, code);
     return code;
@@ -100,12 +101,12 @@ auto TrackingAction::UpdateTrackData(const G4Track& g4Track) -> void {
 
     // Geant4 numbers tracks sequentially within an event, so the row index is
     // the track ID minus one. Tracks killed before they are tracked (e.g. by
-    // the stacking action) leave a default-constructed record (PDGID == 0).
+    // the stacking action) leave a default-constructed record (ParTrkID == 0).
     if (trackID > ssize(fTrackData)) {
         fTrackData.resize(trackID);
     }
     auto& track{fTrackData[trackID - 1]};
-    if (F<"PDGID">(track) != 0) [[unlikely]] {
+    if (F<"ParTrkID">(track) != 0) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "Track {} appeared twice. This should not happen.", trackID));
         return;

@@ -30,15 +30,14 @@
 #include <algorithm>
 #include <iterator>
 #include <string>
-#include <vector>
 
 namespace MusAirS {
 
 Analysis::Analysis() :
     AnalysisBase{this},
     fCurrentRunID{},
-    fPrimaryVertexOutput{},
-    fReactionChainOutput{},
+    fPrimaryVertexWriter{},
+    fReactionChainWriter{},
     fPrimaryVertexData{},
     fTrackData{},
     fGroundHitTrackIDData{} {}
@@ -46,21 +45,21 @@ Analysis::Analysis() :
 auto Analysis::RunBeginUserAction(int runID) -> void {
     fCurrentRunID = runID;
     if (PrimaryGeneratorAction::Instance().SavePrimaryVertexData()) {
-        fPrimaryVertexOutput.emplace(fmt::format("G4Run{}-PrimaryVertex", runID));
+        fPrimaryVertexWriter.emplace(fmt::format("G4Run{}-PrimaryVertex", runID));
     }
 }
 
 auto Analysis::EventEndUserAction() -> void {
-    if (fPrimaryVertexOutput) {
-        fPrimaryVertexOutput->Fill(*fPrimaryVertexData);
+    if (fPrimaryVertexWriter) {
+        fPrimaryVertexWriter->Fill(*fPrimaryVertexData);
     }
     const auto eventID{G4EventManager::GetEventManager()->GetConstCurrentEvent()->GetEventID()};
     for (auto&& [pdgID, chain] : BuildReactionChainCollection()) {
-        auto it{fReactionChainOutput.try_emplace(pdgID, fmt::format("G4Run{}-ReactionChain({})", fCurrentRunID, pdgID)).first};
+        auto it{fReactionChainWriter.try_emplace(pdgID, fmt::format("G4Run{}-ReactionChain({})", fCurrentRunID, pdgID)).first};
         auto& output{it->second};
         // Sort by track ID so that the parents always precede their children
         // and the output does not depend on the hash container's iteration order
-        std::vector<int> sorted(chain.begin(), chain.end());
+        gtl::vector<int> sorted(chain.begin(), chain.end());
         std::ranges::sort(sorted);
         // The writer copies each entry into its own buffers, so one tuple is
         // reused instead of materializing every entry of the chain at once
@@ -78,8 +77,8 @@ auto Analysis::EventEndUserAction() -> void {
 auto Analysis::RunEndUserAction(int) -> void {
     // Writing is handled by the writers' destructors, so destroy them here,
     // before the analysis base closes the output file.
-    fPrimaryVertexOutput.reset();
-    fReactionChainOutput.clear();
+    fPrimaryVertexWriter.reset();
+    fReactionChainWriter.clear();
 }
 
 auto Analysis::BuildReactionChainCollection() -> ReactionChainCollection {
@@ -124,7 +123,7 @@ auto Analysis::TrackAt(int trackID) -> Mustard::Data::Tuple<Data::TrackRecord>* 
         return nullptr;
     }
     auto& track{(*fTrackData)[trackID - 1]};
-    return F<"PDGID">(track) == 0 ? nullptr : &track;
+    return F<"ParTrkID">(track) == 0 ? nullptr : &track;
 }
 
 auto Analysis::FillTrack(Mustard::Data::Tuple<Data::Track>& track, int trackID, int eventID) -> void {

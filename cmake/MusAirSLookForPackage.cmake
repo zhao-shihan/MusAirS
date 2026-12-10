@@ -44,3 +44,7 @@ CPMFindPackage(
             "MUSTARD_FULL_UNITY_BUILD ${MUSAIRS_FULL_UNITY_BUILD}"
             "MUSTARD_USE_FFTW OFF"
             "MUSTARD_USE_SHARED_MSVC_RT ${MUSAIRS_USE_SHARED_MSVC_RT}")
+
+# MusAirS uses G4EmExtraPhysics::MuonToMuMu, which Geant4 provides since 11.1.
+# Mustard's own Geant4 requirement is only 11.0, so check the version here.
+find_package(Geant4 11.1 CONFIG REQUIRED)

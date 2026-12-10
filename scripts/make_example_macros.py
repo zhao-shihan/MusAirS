@@ -41,7 +41,7 @@ and the 13.3 GV geomagnetic cutoff at Zhaoqing (minimum total kinetic energy
 12.40 GeV for protons, 23.13 GeV for 4He, 11.56 GeV for deuterons, 23.94 GeV
 for 3He; the p spectrum uses 12.4 GeV and a 10 TeV maximum).  The four species
 of each AMS-02 and GSF macro follow the p:4He:D:3He = 100:10:1:1 composition,
-i.e. 1000, 100, 10 and 10 events per configuration; the p x^-2.7 macro runs
+i.e. 10000, 1000, 100 and 100 events per configuration; the p x^-2.7 macro runs
 10000 events.
 
 Usage
@@ -247,7 +247,7 @@ def render(spectrum: str, configuration: str) -> str:
 
     if definition["runs"] is None:
         # Single formula run of the p x^-2.7 spectrum.
-        lines.append(f"/run/beamOn {RUN_EVENTS["pow2.7"]}")
+        lines.append(f"/run/beamOn {RUN_EVENTS['pow2.7']}")
     else:
         for index, (label, particle, root_object, minimum) in enumerate(definition["runs"]):
             lines += [

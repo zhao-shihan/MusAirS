@@ -23,18 +23,20 @@
 #include "MusAirS/Messenger/ActionMessenger.h++"
 #include "MusAirS/Messenger/AnalysisMessenger.h++"
 
-#include "Mustard/Data/Container/ArcTupleVector.h++"
+#include "Mustard/Data/Object/Tuple.h++"
 #include "Mustard/Env/ObjectRegistry/PassiveSingleton.h++"
 #include "Mustard/Geant4X/Generator/GeneralParticleSourceX.h++"
 
 #include "G4VUserPrimaryGeneratorAction.hh"
+
+#include <vector>
 
 namespace MusAirS::inline Action {
 
 class PrimaryGeneratorAction final : public Mustard::Env::PassiveSingleton<PrimaryGeneratorAction>,
                                      public G4VUserPrimaryGeneratorAction {
 public:
-    using PrimaryVertexDataType = Mustard::Data::ArcTupleVector<Data::PrimaryVertex>;
+    using PrimaryVertexDataType = std::vector<Mustard::Data::Tuple<Data::PrimaryVertex>>;
 
 public:
     PrimaryGeneratorAction();

@@ -71,9 +71,9 @@ struct Track final
 
 /// @brief Compact per-track record buffered while an event is being tracked.
 ///
-/// One record is kept for every Geant4 track, indexed by track ID (row = ID - 1),
-/// so a record costs a contiguous 128 bytes instead of a separately allocated
-/// full Track tuple (208 bytes) with two process-name strings and a hash-map entry.
+/// One record is kept per track ID (row = ID - 1); a track killed before it is
+/// tracked, for instance by the stacking action, leaves a default-constructed
+/// record (ParTrkID == 0).
 ///
 /// Process names are interned as 16-bit codes (see TrackingAction) and converted
 /// back to strings when a Track is materialized for the output. Fields that are
