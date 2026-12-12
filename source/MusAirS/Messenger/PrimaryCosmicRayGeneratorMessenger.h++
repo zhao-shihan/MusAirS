@@ -65,14 +65,14 @@ private:
     std::unique_ptr<G4UIcmdWithADoubleAndUnit> fMinEnergy;
     std::unique_ptr<G4UIcmdWithADoubleAndUnit> fMaxEnergy;
     std::unique_ptr<G4UIcmdWithAString> fEnergySamplingMode;
-    std::unique_ptr<G4UIcmdWithAString> fCustomBiasedEnergySpectrumFormula;
-    std::unique_ptr<G4UIcommand> fCustomBiasedEnergySpectrumHistogram;
-    std::unique_ptr<G4UIcommand> fCustomBiasedEnergySpectrumGraph;
+    std::unique_ptr<G4UIcmdWithAString> fCustomEnergyProposalSpectrumFormula;
+    std::unique_ptr<G4UIcommand> fCustomEnergyProposalSpectrumHistogram;
+    std::unique_ptr<G4UIcommand> fCustomEnergyProposalSpectrumGraph;
     std::unique_ptr<G4UIcmdWithAString> fDirectionSamplingMode;
-    std::unique_ptr<G4UIcmdWithADouble> fZenithBiasExponent;
-    std::unique_ptr<G4UIcmdWithAString> fCustomBiasedDirectionSpectrumFormula;
-    std::unique_ptr<G4UIcommand> fCustomBiasedDirectionSpectrumHistogram;
-    std::unique_ptr<G4UIcommand> fCustomBiasedDirectionSpectrumGraph;
+    std::unique_ptr<G4UIcmdWithADouble> fZenithPowerExponent;
+    std::unique_ptr<G4UIcmdWithAString> fCustomDirectionProposalSpectrumFormula;
+    std::unique_ptr<G4UIcommand> fCustomDirectionProposalSpectrumHistogram;
+    std::unique_ptr<G4UIcommand> fCustomDirectionProposalSpectrumGraph;
     std::unique_ptr<G4UIcmdWithAnInteger> fNDirectionSpectrumPoint;
 };
 

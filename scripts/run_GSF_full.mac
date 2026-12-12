@@ -38,8 +38,8 @@
 /run/initialize
 
 /MusAirS/Action/SwitchToPCR
-/MusAirS/PCR/Energy/Sampling/Mode            LogUniformBiased
-/MusAirS/PCR/Direction/Sampling/Mode         ZenithPowerBiased
+/MusAirS/PCR/Energy/Sampling/Mode            EnergyFlux
+/MusAirS/PCR/Direction/Sampling/Mode         ZenithPower
 
 /MusAirS/Analysis/SavePrimaryVertexData no
 

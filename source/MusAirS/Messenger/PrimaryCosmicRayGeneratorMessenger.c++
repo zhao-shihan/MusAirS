@@ -52,14 +52,14 @@ PrimaryCosmicRayGeneratorMessenger::PrimaryCosmicRayGeneratorMessenger() :
     fMinEnergy{},
     fMaxEnergy{},
     fEnergySamplingMode{},
-    fCustomBiasedEnergySpectrumFormula{},
-    fCustomBiasedEnergySpectrumHistogram{},
-    fCustomBiasedEnergySpectrumGraph{},
+    fCustomEnergyProposalSpectrumFormula{},
+    fCustomEnergyProposalSpectrumHistogram{},
+    fCustomEnergyProposalSpectrumGraph{},
     fDirectionSamplingMode{},
-    fZenithBiasExponent{},
-    fCustomBiasedDirectionSpectrumFormula{},
-    fCustomBiasedDirectionSpectrumHistogram{},
-    fCustomBiasedDirectionSpectrumGraph{},
+    fZenithPowerExponent{},
+    fCustomDirectionProposalSpectrumFormula{},
+    fCustomDirectionProposalSpectrumHistogram{},
+    fCustomDirectionProposalSpectrumGraph{},
     fNDirectionSpectrumPoint{} {
 
     fDirectory = std::make_unique<G4UIdirectory>("/MusAirS/PCR/");
@@ -88,9 +88,9 @@ PrimaryCosmicRayGeneratorMessenger::PrimaryCosmicRayGeneratorMessenger() :
     fEnergySpectrumGraph->AvailableForStates(G4State_Idle);
 
     fNEnergySpectrumPoint = std::make_unique<G4UIcmdWithAnInteger>("/MusAirS/PCR/Energy/Spectrum/NPoint", this);
-    fNEnergySpectrumPoint->SetGuidance("Set number of points in integration of spectrum.");
+    fNEnergySpectrumPoint->SetGuidance("Set number of points in the spectrum CDF.");
     fNEnergySpectrumPoint->SetParameterName("n", false);
-    fNEnergySpectrumPoint->SetRange("n >= 10 && n <= 10000000");
+    fNEnergySpectrumPoint->SetRange("n >= 10 && n <= 1000000");
     fNEnergySpectrumPoint->AvailableForStates(G4State_Idle);
 
     fMinEnergy = std::make_unique<G4UIcmdWithADoubleAndUnit>("/MusAirS/PCR/Energy/Min", this);
@@ -110,59 +110,59 @@ PrimaryCosmicRayGeneratorMessenger::PrimaryCosmicRayGeneratorMessenger() :
     fEnergySamplingMode = std::make_unique<G4UIcmdWithAString>("/MusAirS/PCR/Energy/Sampling/Mode", this);
     fEnergySamplingMode->SetGuidance("Set energy importance sampling.");
     fEnergySamplingMode->SetParameterName("mode", false);
-    fEnergySamplingMode->SetCandidates("Normal UniformBiased LogUniformBiased CustomBiased");
+    fEnergySamplingMode->SetCandidates("Direct EnergyFlux LogUniform Uniform Custom");
     fEnergySamplingMode->AvailableForStates(G4State_Idle);
 
-    fCustomBiasedEnergySpectrumFormula = std::make_unique<G4UIcmdWithAString>("/MusAirS/PCR/Energy/Sampling/Custom/Formula", this);
-    fCustomBiasedEnergySpectrumFormula->SetGuidance("Set formula for custom-biased kinetic energy spectrum (ROOT TFormula form).");
-    fCustomBiasedEnergySpectrumFormula->SetParameterName("formula", false);
-    fCustomBiasedEnergySpectrumFormula->AvailableForStates(G4State_Idle);
+    fCustomEnergyProposalSpectrumFormula = std::make_unique<G4UIcmdWithAString>("/MusAirS/PCR/Energy/Sampling/Custom/Formula", this);
+    fCustomEnergyProposalSpectrumFormula->SetGuidance("Set formula for the custom kinetic energy proposal spectrum (ROOT TFormula form).");
+    fCustomEnergyProposalSpectrumFormula->SetParameterName("formula", false);
+    fCustomEnergyProposalSpectrumFormula->AvailableForStates(G4State_Idle);
 
-    fCustomBiasedEnergySpectrumHistogram = std::make_unique<G4UIcommand>("/MusAirS/PCR/Energy/Sampling/Custom/Histogram", this);
-    fCustomBiasedEnergySpectrumHistogram->SetGuidance("Set custom-biased kinetic energy histogram from a TH1 in a ROOT file.");
-    fCustomBiasedEnergySpectrumHistogram->SetParameter(new G4UIparameter{"file", 's', false});
-    fCustomBiasedEnergySpectrumHistogram->SetParameter(new G4UIparameter{"h", 's', false});
-    fCustomBiasedEnergySpectrumHistogram->AvailableForStates(G4State_Idle);
+    fCustomEnergyProposalSpectrumHistogram = std::make_unique<G4UIcommand>("/MusAirS/PCR/Energy/Sampling/Custom/Histogram", this);
+    fCustomEnergyProposalSpectrumHistogram->SetGuidance("Set the custom kinetic energy proposal histogram from a TH1 in a ROOT file.");
+    fCustomEnergyProposalSpectrumHistogram->SetParameter(new G4UIparameter{"file", 's', false});
+    fCustomEnergyProposalSpectrumHistogram->SetParameter(new G4UIparameter{"h", 's', false});
+    fCustomEnergyProposalSpectrumHistogram->AvailableForStates(G4State_Idle);
 
-    fCustomBiasedEnergySpectrumGraph = std::make_unique<G4UIcommand>("/MusAirS/PCR/Energy/Sampling/Custom/Graph", this);
-    fCustomBiasedEnergySpectrumGraph->SetGuidance("Set custom-biased kinetic energy graph from a TGraph in a ROOT file.");
-    fCustomBiasedEnergySpectrumGraph->SetParameter(new G4UIparameter{"file", 's', false});
-    fCustomBiasedEnergySpectrumGraph->SetParameter(new G4UIparameter{"g", 's', false});
-    fCustomBiasedEnergySpectrumGraph->AvailableForStates(G4State_Idle);
+    fCustomEnergyProposalSpectrumGraph = std::make_unique<G4UIcommand>("/MusAirS/PCR/Energy/Sampling/Custom/Graph", this);
+    fCustomEnergyProposalSpectrumGraph->SetGuidance("Set the custom kinetic energy proposal graph from a TGraph in a ROOT file.");
+    fCustomEnergyProposalSpectrumGraph->SetParameter(new G4UIparameter{"file", 's', false});
+    fCustomEnergyProposalSpectrumGraph->SetParameter(new G4UIparameter{"g", 's', false});
+    fCustomEnergyProposalSpectrumGraph->AvailableForStates(G4State_Idle);
 
     fDirectionSamplingMode = std::make_unique<G4UIcmdWithAString>("/MusAirS/PCR/Direction/Sampling/Mode", this);
     fDirectionSamplingMode->SetGuidance("Set primary direction importance sampling.");
     fDirectionSamplingMode->SetParameterName("mode", false);
-    fDirectionSamplingMode->SetCandidates("Normal ZenithPowerBiased CustomBiased");
+    fDirectionSamplingMode->SetCandidates("Direct ZenithPower Custom");
     fDirectionSamplingMode->AvailableForStates(G4State_Idle);
 
-    fZenithBiasExponent = std::make_unique<G4UIcmdWithADouble>("/MusAirS/PCR/Direction/Sampling/Power", this);
-    fZenithBiasExponent->SetGuidance("Set the power n of the cos^n(theta) direction bias.");
-    fZenithBiasExponent->SetParameterName("n", false);
-    fZenithBiasExponent->SetRange("n >= 0");
-    fZenithBiasExponent->AvailableForStates(G4State_Idle);
+    fZenithPowerExponent = std::make_unique<G4UIcmdWithADouble>("/MusAirS/PCR/Direction/Sampling/Power", this);
+    fZenithPowerExponent->SetGuidance("Set the exponent n of the cos^n(theta) proposal distribution.");
+    fZenithPowerExponent->SetParameterName("n", false);
+    fZenithPowerExponent->SetRange("n >= 0");
+    fZenithPowerExponent->AvailableForStates(G4State_Idle);
 
-    fCustomBiasedDirectionSpectrumFormula = std::make_unique<G4UIcmdWithAString>("/MusAirS/PCR/Direction/Sampling/Custom/Formula", this);
-    fCustomBiasedDirectionSpectrumFormula->SetGuidance("Set formula for custom-biased cos(theta) distribution (ROOT TFormula form, x = cos(theta)).");
-    fCustomBiasedDirectionSpectrumFormula->SetParameterName("formula", false);
-    fCustomBiasedDirectionSpectrumFormula->AvailableForStates(G4State_Idle);
+    fCustomDirectionProposalSpectrumFormula = std::make_unique<G4UIcmdWithAString>("/MusAirS/PCR/Direction/Sampling/Custom/Formula", this);
+    fCustomDirectionProposalSpectrumFormula->SetGuidance("Set formula for the custom cos(theta) proposal distribution (ROOT TFormula form, x = cos(theta)).");
+    fCustomDirectionProposalSpectrumFormula->SetParameterName("formula", false);
+    fCustomDirectionProposalSpectrumFormula->AvailableForStates(G4State_Idle);
 
-    fCustomBiasedDirectionSpectrumHistogram = std::make_unique<G4UIcommand>("/MusAirS/PCR/Direction/Sampling/Custom/Histogram", this);
-    fCustomBiasedDirectionSpectrumHistogram->SetGuidance("Set custom-biased cos(theta) histogram from a TH1 in a ROOT file.");
-    fCustomBiasedDirectionSpectrumHistogram->SetParameter(new G4UIparameter{"file", 's', false});
-    fCustomBiasedDirectionSpectrumHistogram->SetParameter(new G4UIparameter{"h", 's', false});
-    fCustomBiasedDirectionSpectrumHistogram->AvailableForStates(G4State_Idle);
+    fCustomDirectionProposalSpectrumHistogram = std::make_unique<G4UIcommand>("/MusAirS/PCR/Direction/Sampling/Custom/Histogram", this);
+    fCustomDirectionProposalSpectrumHistogram->SetGuidance("Set the custom cos(theta) proposal histogram from a TH1 in a ROOT file.");
+    fCustomDirectionProposalSpectrumHistogram->SetParameter(new G4UIparameter{"file", 's', false});
+    fCustomDirectionProposalSpectrumHistogram->SetParameter(new G4UIparameter{"h", 's', false});
+    fCustomDirectionProposalSpectrumHistogram->AvailableForStates(G4State_Idle);
 
-    fCustomBiasedDirectionSpectrumGraph = std::make_unique<G4UIcommand>("/MusAirS/PCR/Direction/Sampling/Custom/Graph", this);
-    fCustomBiasedDirectionSpectrumGraph->SetGuidance("Set custom-biased cos(theta) graph from a TGraph in a ROOT file.");
-    fCustomBiasedDirectionSpectrumGraph->SetParameter(new G4UIparameter{"file", 's', false});
-    fCustomBiasedDirectionSpectrumGraph->SetParameter(new G4UIparameter{"g", 's', false});
-    fCustomBiasedDirectionSpectrumGraph->AvailableForStates(G4State_Idle);
+    fCustomDirectionProposalSpectrumGraph = std::make_unique<G4UIcommand>("/MusAirS/PCR/Direction/Sampling/Custom/Graph", this);
+    fCustomDirectionProposalSpectrumGraph->SetGuidance("Set the custom cos(theta) proposal graph from a TGraph in a ROOT file.");
+    fCustomDirectionProposalSpectrumGraph->SetParameter(new G4UIparameter{"file", 's', false});
+    fCustomDirectionProposalSpectrumGraph->SetParameter(new G4UIparameter{"g", 's', false});
+    fCustomDirectionProposalSpectrumGraph->AvailableForStates(G4State_Idle);
 
     fNDirectionSpectrumPoint = std::make_unique<G4UIcmdWithAnInteger>("/MusAirS/PCR/Direction/Sampling/Custom/NPoint", this);
-    fNDirectionSpectrumPoint->SetGuidance("Set number of points in the custom direction spectrum.");
+    fNDirectionSpectrumPoint->SetGuidance("Set number of points in the custom direction proposal spectrum.");
     fNDirectionSpectrumPoint->SetParameterName("n", false);
-    fNDirectionSpectrumPoint->SetRange("n >= 10 && n <= 10000000");
+    fNDirectionSpectrumPoint->SetRange("n >= 10 && n <= 1000000");
     fNDirectionSpectrumPoint->AvailableForStates(G4State_Idle);
 }
 
@@ -221,10 +221,11 @@ auto PrimaryCosmicRayGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Str
         });
     } else if (command == fEnergySamplingMode.get()) {
         static const std::unordered_map<std::string_view, enum PrimaryCosmicRayGenerator::EnergySamplingMode> energySamplingMap{
-            {"Normal",           PrimaryCosmicRayGenerator::EnergySamplingMode::Normal          },
-            {"UniformBiased",    PrimaryCosmicRayGenerator::EnergySamplingMode::UniformBiased   },
-            {"LogUniformBiased", PrimaryCosmicRayGenerator::EnergySamplingMode::LogUniformBiased},
-            {"CustomBiased",     PrimaryCosmicRayGenerator::EnergySamplingMode::CustomBiased    }
+            {"Direct",     PrimaryCosmicRayGenerator::EnergySamplingMode::Direct    },
+            {"EnergyFlux", PrimaryCosmicRayGenerator::EnergySamplingMode::EnergyFlux},
+            {"LogUniform", PrimaryCosmicRayGenerator::EnergySamplingMode::LogUniform},
+            {"Uniform",    PrimaryCosmicRayGenerator::EnergySamplingMode::Uniform   },
+            {"Custom",     PrimaryCosmicRayGenerator::EnergySamplingMode::Custom    }
         };
         const auto mode{energySamplingMap.find(value)};
         if (mode == energySamplingMap.end()) [[unlikely]] {
@@ -234,11 +235,11 @@ auto PrimaryCosmicRayGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Str
         deliver([&](auto&& r) {
             r.EnergySamplingMode(mode->second);
         });
-    } else if (command == fCustomBiasedEnergySpectrumFormula.get()) {
+    } else if (command == fCustomEnergyProposalSpectrumFormula.get()) {
         deliver([&](auto&& r) {
-            r.CustomBiasedEnergySpectrum(value);
+            r.CustomEnergyProposalSpectrum(value);
         });
-    } else if (command == fCustomBiasedEnergySpectrumHistogram.get()) {
+    } else if (command == fCustomEnergyProposalSpectrumHistogram.get()) {
         const auto [file, h]{ParseFileNameAndObjectName(value)};
         if (file.empty()) [[unlikely]] {
             Mustard::Geant4X::Exception<JustWarning>(fmt::format(
@@ -246,9 +247,9 @@ auto PrimaryCosmicRayGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Str
             return;
         }
         deliver([&](auto&& r) {
-            r.template CustomBiasedEnergySpectrum<TH1>(std::string{file}, std::string{h});
+            r.template CustomEnergyProposalSpectrum<TH1>(std::string{file}, std::string{h});
         });
-    } else if (command == fCustomBiasedEnergySpectrumGraph.get()) {
+    } else if (command == fCustomEnergyProposalSpectrumGraph.get()) {
         const auto [file, g]{ParseFileNameAndObjectName(value)};
         if (file.empty()) [[unlikely]] {
             Mustard::Geant4X::Exception<JustWarning>(fmt::format(
@@ -256,13 +257,13 @@ auto PrimaryCosmicRayGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Str
             return;
         }
         deliver([&](auto&& r) {
-            r.template CustomBiasedEnergySpectrum<TGraph>(std::string{file}, std::string{g});
+            r.template CustomEnergyProposalSpectrum<TGraph>(std::string{file}, std::string{g});
         });
     } else if (command == fDirectionSamplingMode.get()) {
         static const std::unordered_map<std::string_view, enum PrimaryCosmicRayGenerator::DirectionSamplingMode> directionSamplingMap{
-            {"Normal",            PrimaryCosmicRayGenerator::DirectionSamplingMode::Normal           },
-            {"ZenithPowerBiased", PrimaryCosmicRayGenerator::DirectionSamplingMode::ZenithPowerBiased},
-            {"CustomBiased",      PrimaryCosmicRayGenerator::DirectionSamplingMode::CustomBiased     }
+            {"Direct",      PrimaryCosmicRayGenerator::DirectionSamplingMode::Direct     },
+            {"ZenithPower", PrimaryCosmicRayGenerator::DirectionSamplingMode::ZenithPower},
+            {"Custom",      PrimaryCosmicRayGenerator::DirectionSamplingMode::Custom     }
         };
         const auto mode{directionSamplingMap.find(value)};
         if (mode == directionSamplingMap.end()) [[unlikely]] {
@@ -272,15 +273,15 @@ auto PrimaryCosmicRayGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Str
         deliver([&](auto&& r) {
             r.DirectionSamplingMode(mode->second);
         });
-    } else if (command == fZenithBiasExponent.get()) {
+    } else if (command == fZenithPowerExponent.get()) {
         deliver([&](auto&& r) {
-            r.ZenithBiasExponent(fZenithBiasExponent->GetNewDoubleValue(value));
+            r.ZenithPowerExponent(fZenithPowerExponent->GetNewDoubleValue(value));
         });
-    } else if (command == fCustomBiasedDirectionSpectrumFormula.get()) {
+    } else if (command == fCustomDirectionProposalSpectrumFormula.get()) {
         deliver([&](auto&& r) {
-            r.CustomBiasedDirectionSpectrum(value);
+            r.CustomDirectionProposalSpectrum(value);
         });
-    } else if (command == fCustomBiasedDirectionSpectrumHistogram.get()) {
+    } else if (command == fCustomDirectionProposalSpectrumHistogram.get()) {
         const auto [file, h]{ParseFileNameAndObjectName(value)};
         if (file.empty()) [[unlikely]] {
             Mustard::Geant4X::Exception<JustWarning>(fmt::format(
@@ -288,9 +289,9 @@ auto PrimaryCosmicRayGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Str
             return;
         }
         deliver([&](auto&& r) {
-            r.template CustomBiasedDirectionSpectrum<TH1>(std::string{file}, std::string{h});
+            r.template CustomDirectionProposalSpectrum<TH1>(std::string{file}, std::string{h});
         });
-    } else if (command == fCustomBiasedDirectionSpectrumGraph.get()) {
+    } else if (command == fCustomDirectionProposalSpectrumGraph.get()) {
         const auto [file, g]{ParseFileNameAndObjectName(value)};
         if (file.empty()) [[unlikely]] {
             Mustard::Geant4X::Exception<JustWarning>(fmt::format(
@@ -298,7 +299,7 @@ auto PrimaryCosmicRayGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Str
             return;
         }
         deliver([&](auto&& r) {
-            r.template CustomBiasedDirectionSpectrum<TGraph>(std::string{file}, std::string{g});
+            r.template CustomDirectionProposalSpectrum<TGraph>(std::string{file}, std::string{g});
         });
     } else if (command == fNDirectionSpectrumPoint.get()) {
         deliver([&](auto&& r) {

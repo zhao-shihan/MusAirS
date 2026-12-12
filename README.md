@@ -218,7 +218,7 @@ It accepts any particle of the Geant4 particle table, and takes the kinetic ener
 
 The GSF 2026 model is a continuous spline fit, so it is read as a graph; the AMS-02 set is read as a histogram. The example above is generic; `scripts/run_GSF_full.mac` is the GSF example and `scripts/run_AMS_full.mac` the AMS-02 example.
 
-The primary vertex lies on the atmosphere top, on the line that runs through the ground centre `(0, 0, GroundAltitude)` in the sampled direction. The zenith angle $\theta$ is sampled with density proportional to $\cos\theta$ over the range accepted by the world volume, with uniform azimuth. This matches an isotropic cosmic-ray flux crossing horizontal ground; the $\cos\theta$ factor comes from the projected ground area, and the finite world acceptance enters the direction weight. The sampling can be biased (see [Direction sampling](#direction-sampling)). The initial direction is aimed at the ground centre; a charged primary is then deflected by the geomagnetic field during tracking.
+The primary vertex lies on the atmosphere top, on the line that runs through the ground centre `(0, 0, GroundAltitude)` in the sampled direction. The physical zenith-angle distribution is proportional to $\cos\theta$ over the range accepted by the world volume, with uniform azimuth. This matches an isotropic cosmic-ray flux crossing horizontal ground; the $\cos\theta$ factor comes from the projected ground area, and the finite world acceptance enters the direction weight. The default proposal is $\propto\cos^2\theta$ (`ZenithPower`, $n=2$); the available proposals and their weights are listed in [Direction sampling](#direction-sampling). The initial direction is aimed at the ground centre; a charged primary is then deflected by the geomagnetic field during tracking.
 
 The example file `primary_cosmic_ray.root` is built in the build directory by `scripts/create_primary_cosmic_ray.cxx`:
 
@@ -276,32 +276,39 @@ The AMS-02 fluxes are in m⁻² s⁻¹ sr⁻¹ GV⁻¹ and the ratios are dimens
 
 `scripts/run_AMS_lite.mac` (and its `full` and `wo_pipm` variants) runs the four AMS-02 species as four Geant4 runs in one session, writing `G4Run0` protons, `G4Run1` ⁴He, `G4Run2` deuterons and `G4Run3` ³He. `scripts/run_GSF_full.mac` does the same with the four GSF graphs. The minimum kinetic energies correspond to the same 13.3 GV vertical geomagnetic cutoff at Zhaoqing, $E_{k,\min}=\sqrt{(ZR_c)^2+M^2}-M$, i.e. 12.40 GeV for protons, 23.13 GeV for ⁴He, 11.56 GeV for deuterons and 23.94 GeV for ³He. The particle, spectrum and minimum energy can be changed between `beamOn` commands, so a composition follows by weighting the runs afterwards.
 
-The spectrum is sampled with one of four modes, selected by
+The spectrum is sampled with one of five modes, selected by
 
 ```sh
-/MusAirS/PCR/Energy/Sampling/Mode  LogUniformBiased
+/MusAirS/PCR/Energy/Sampling/Mode  EnergyFlux
 ```
 
-With $f(E)$ the physical spectrum and $g(E)$ the sampling distribution, the energy weight is $w_E(E)=f(E)/g(E)$. Direction sampling adds a weight $w_\Omega(\Omega)$, so the stored event weight is $w_E(E)\,w_\Omega(\Omega)$; in the default `Normal` direction mode $w_\Omega(\Omega)=1-u_{\min}^2$. The weights are stored so that every distribution can be reweighted afterwards.
+With $f(E)$ the physical spectrum and $g(E)$ the proposal distribution, the energy weight is $w_E(E)=f(E)/g(E)$. Direction sampling adds a weight $w_\Omega(\Omega)$, so the stored event weight is $w_E(E)\,w_\Omega(\Omega)$; in the default `ZenithPower` direction mode ($n=2$) $w_\Omega(\Omega)=\frac{2}{3}(1-u_{\min}^3)\cos^{-1}\theta$. The weights are stored so that every distribution can be reweighted afterwards.
 
-| Mode               | $g(E)$                               | $w_E(E)$                                 | Use                                                               |
-| ------------------ | ------------------------------------ | ---------------------------------------- | ----------------------------------------------------------------- |
-| `Normal`           | $f(E)/I_f$                           | $I_f$                                    | reference, best for the lowest decade, cheapest per event         |
-| `UniformBiased`    | $1/(E_{\max}-E_{\min})$              | $f(E)(E_{\max}-E_{\min})$                | exploring a wide range quickly                                    |
-| `LogUniformBiased` | $1/[E\ln(E_{\max}/E_{\min})]$        | $f(E)E\ln(E_{\max}/E_{\min})$            | recommended for production, equal statistics per decade of energy |
-| `CustomBiased`     | $g_{\text{user}}(E)/I_{\text{user}}$ | $f(E)I_{\text{user}}/g_{\text{user}}(E)$ | shaping the sample toward the observable of interest              |
+| Mode                | $g(E)$                               | $w_E(E)$                                 | Use                                                                |
+| ------------------- | ------------------------------------ | ---------------------------------------- | ------------------------------------------------------------------ |
+| `Direct`            | $f(E)/I_f$                           | $I_f$                                    | reference, best for the lowest decade, cheapest per event          |
+| `EnergyFlux`        | $E f(E)/I_{Ef}$                      | $I_{Ef}/E$                               | default for production, equal expected signal per event            |
+| `LogUniform`        | $1/[E\ln(E_{\max}/E_{\min})]$        | $f(E)E\ln(E_{\max}/E_{\min})$            | equal statistics per decade of energy                              |
+| `Uniform`           | $1/(E_{\max}-E_{\min})$              | $f(E)(E_{\max}-E_{\min})$                | exploring a wide range quickly                                     |
+| `Custom`            | $g_{\text{user}}(E)/I_{\text{user}}$ | $f(E)I_{\text{user}}/g_{\text{user}}(E)$ | shaping the sample toward the observable of interest               |
 
-The four modes use normalized sampling distributions, so their weights are importance ratios. Formula and graph normalization use a log-spaced energy grid or a linear direction grid; histogram normalization sums bin content times the overlap with the sampled range. In `Normal`, $w_E(E)$ is the spectrum integral $I_f=\int f(E)\,\mathrm{d}E$ over the sampled range; the other modes include the corresponding integral through $f(E)/g(E)$. For `CustomBiased`, $I_{\text{user}}=\int g_{\text{user}}(E)\,\mathrm{d}E$ and $w_E(E)=f(E)I_{\text{user}}/g_{\text{user}}(E)$; the custom spectrum must have a finite positive integral and positive values over the sampled range. Custom energy histograms and graphs are densities in $E$, so counts must be divided by the bin width and the spectrum must cover the sampling range. Partial bins at a range edge are treated as densities over the truncated width, with the same interval used for sampling and normalization. `Normal` and `CustomBiased` use ROOT's cached CDF, while `UniformBiased` and `LogUniformBiased` sample analytically. The stored weight $w_E(E)$ is an energy-integrated flux that already includes the absolute normalization, so combining runs needs exposure or composition weights; $w_\Omega(\Omega)$ is dimensionless.
+`EnergyFlux` samples the differential energy flux $E f(E)$, with $I_{Ef}=\int E f(E)\,\mathrm{d}E$ over the sampled range. Its weight is $w_E=I_{Ef}/E$. A shower's mean ground signal — call it $N(E)$ — grows roughly linearly with energy, so this weight gives every event the same expected signal; the effective sample size per event is maximal, up to shower fluctuations. This is the importance-sampling optimum $g\propto fN$ for a total-signal measurement. Because a high-energy shower also costs more to simulate, the CPU-optimal distribution is steeper, close to $f\sqrt E$; `EnergyFlux` is still far more efficient than `LogUniform`, whose weight spans $E^{1-\gamma}$ over the range.
+
+The five modes use normalized proposal distributions, so their weights are importance ratios. In `Direct`, $w_E(E)$ is the spectrum integral $I_f=\int f(E)\,\mathrm{d}E$ over the sampled range; the other modes include the corresponding integral through $f(E)/g(E)$. Formula and graph normalization use a log-spaced energy grid. For a histogram, `Direct`, `Uniform`, `LogUniform` and `Custom` sum bin content times the overlap with the sampled range, while `EnergyFlux` uses the exact energy-weighted first moment $\sum_i c_i(b_i^2-a_i^2)/2$.
+
+For `Custom`, $I_{\text{user}}=\int g_{\text{user}}(E)\,\mathrm{d}E$ and $w_E(E)=f(E)I_{\text{user}}/g_{\text{user}}(E)$; the custom proposal spectrum must have a finite positive integral and positive values over the sampled range. Custom energy histograms and graphs are densities in $E$, so counts must be divided by the bin width and the spectrum must cover the sampling range. Partial bins at a range edge are treated as densities over the truncated width, with the same interval used for sampling and normalization.
+
+`Direct`, `EnergyFlux` and `Custom` use ROOT's cached CDF, while `Uniform` and `LogUniform` sample analytically. The stored weight $w_E(E)$ is an energy-integrated flux that already includes the absolute normalization, so combining runs needs exposure or composition weights; $w_\Omega(\Omega)$ is dimensionless.
 
 #### Direction sampling
 
 The zenith angle is sampled over $\cos\theta \in [\cos\theta_{\max}, 1]$, where $\theta_{\max}$ follows from the world height and width (an inscribed cylinder, conservative for the box corners), and the azimuth is uniform. The mode is selected by
 
 ```sh
-/MusAirS/PCR/Direction/Sampling/Mode  Normal
+/MusAirS/PCR/Direction/Sampling/Mode  ZenithPower
 ```
 
-The `ZenithPowerBiased` exponent, the `CustomBiased` distribution, and its sampling resolution are set by
+The `ZenithPower` exponent, the `Custom` proposal distribution, and its sampling resolution are set by
 
 ```sh
 /MusAirS/PCR/Direction/Sampling/Power             2
@@ -311,17 +318,17 @@ The `ZenithPowerBiased` exponent, the `CustomBiased` distribution, and its sampl
 /MusAirS/PCR/Direction/Sampling/Custom/NPoint     10000
 ```
 
-For `CustomBiased`, the user-supplied distribution $g_{\text{user}}(\cos\theta)$ is given by a formula in $x=\cos\theta$, or by a histogram or graph over $[\cos\theta_{\max},1]$. ROOT's cached CDF samples the spectrum on `NPoint` points (default 10000, allowed 10-10000000), built on first use and invalidated by `SetRange` or `SetNpx`. The generator rebuilds it only when the spectrum, `NPoint` or geometry changes, so the per-event cost is unaffected. Formula and graph normalization use at least 1,000,000 points, or `NPoint` if larger; histogram normalization is exact and independent of `NPoint`. Increase `NPoint` if the spectrum has features narrower than the CDF grid. As for the energy spectrum, custom direction histograms and graphs are densities in $x=\cos\theta$.
-
-Let $f(\Omega)=\cos\theta/\pi$ be the physical angular distribution over the full downward hemisphere and $g(\Omega)$ the sampling distribution; let $u_{\min}=\cos\theta_{\max}$. The world accepts the fraction $1-u_{\min}^2$ of $f(\Omega)$, and the direction weight includes that acceptance. The modes sample $g(\Omega)$ and assign
+Let $f(\Omega)=\cos\theta/\pi$ be the physical angular distribution over the full downward hemisphere and $g(\Omega)$ the proposal distribution; let $u_{\min}=\cos\theta_{\max}$. The world accepts the fraction $1-u_{\min}^2$ of $f(\Omega)$, and the direction weight includes that acceptance. The modes sample $g(\Omega)$ and assign
 
 | Mode                | $g(\Omega)$                           | $w_\Omega(\Omega)$                                                        |
 | ------------------- | ------------------------------------- | ------------------------------------------------------------------------- |
-| `Normal`            | $\propto \cos\theta$                  | $1-u_{\min}^2$                                                            |
-| `ZenithPowerBiased` | $\propto \cos^n\theta$                | $\frac{2}{n+1}(1-u_{\min}^{n+1})\cos^{1-n}\theta$                         |
-| `CustomBiased`      | $\propto g_{\text{user}}(\cos\theta)$ | $\frac{2\cos\theta\,I_{\text{user},\Omega}}{g_{\text{user}}(\cos\theta)}$ |
+| `Direct`            | $\propto \cos\theta$                  | $1-u_{\min}^2$                                                            |
+| `ZenithPower`       | $\propto \cos^n\theta$                | $\frac{2}{n+1}(1-u_{\min}^{n+1})\cos^{1-n}\theta$                         |
+| `Custom`            | $\propto g_{\text{user}}(\cos\theta)$ | $\frac{2\cos\theta\,I_{\text{user},\Omega}}{g_{\text{user}}(\cos\theta)}$ |
 
-Here $g_{\text{user}}(\cos\theta)$ is the user-supplied distribution, and for `CustomBiased` $I_{\text{user},\Omega}=\int_{u_{\min}}^{1} g_{\text{user}}(u)\,\mathrm{d}u$. The `ZenithPowerBiased` exponent must be finite and non-negative; the default is $n=2$, so the `Power` command can be omitted for that value. $n=1$ reproduces `Normal`, and $n=0$ gives a uniform distribution in $\cos\theta$ (uniform solid angle). The physical $f(\Omega)$ is normalized over the full downward hemisphere; each mode's weight has expectation $1-u_{\min}^2$ over the accepted cone, and $g_{\text{user}}(\cos\theta)$ must have a finite positive integral and positive values over the sampled range.
+Here $g_{\text{user}}(\cos\theta)$ is the user-supplied distribution, and for `Custom` $I_{\text{user},\Omega}=\int_{u_{\min}}^{1} g_{\text{user}}(u)\,\mathrm{d}u$. The `ZenithPower` exponent must be finite and non-negative; the default is $n=2$, so the `Power` command can be omitted for that value. $n=1$ reproduces `Direct`, and $n=0$ gives a uniform distribution in $\cos\theta$ (uniform solid angle). The physical $f(\Omega)$ is normalized over the full downward hemisphere; each mode's weight has expectation $1-u_{\min}^2$ over the accepted cone, and $g_{\text{user}}(\cos\theta)$ must have a finite positive integral and positive values over the sampled range.
+
+For `Custom`, $g_{\text{user}}(\cos\theta)$ is given by a formula in $x=\cos\theta$, or by a histogram or graph over $[\cos\theta_{\max},1]$. ROOT's cached CDF samples it on `NPoint` points (default 10000, allowed 10-1000000), built on first use and invalidated by `SetRange` or `SetNpx`. The generator rebuilds it only when the spectrum, `NPoint` or geometry changes, so the per-event cost is unaffected. Formula and graph normalization use a fixed 1,000,000-point grid; `NPoint` controls only the CDF resolution. Histogram normalization is exact and independent of `NPoint`. Increase `NPoint` if the spectrum has features narrower than the CDF grid. Direction custom histograms and graphs are densities in $x=\cos\theta$.
 
 #### Units
 

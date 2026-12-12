@@ -90,6 +90,19 @@ auto HistogramIntegral(const TH1& histogram, double xMin, double xMax) -> double
     return integral;
 }
 
+auto HistogramFirstMoment(const TH1& histogram, double xMin, double xMax) -> double {
+    const auto axis{histogram.GetXaxis()};
+    double integral{};
+    for (int i{1}; i <= axis->GetNbins(); ++i) {
+        const auto lower{std::max(axis->GetBinLowEdge(i), xMin)};
+        const auto upper{std::min(axis->GetBinUpEdge(i), xMax)};
+        if (upper > lower) {
+            integral += histogram.GetBinContent(i) * (upper * upper - lower * lower) / 2;
+        }
+    }
+    return integral;
+}
+
 auto MakeFunctionIntegral(std::shared_ptr<TF1> function) -> std::function<double(double, double, int, bool)> {
     return [function](double xMin, double xMax, int nGrid, bool logGrid) {
         return FunctionIntegral(*function, xMin, xMax, nGrid, logGrid);
@@ -99,7 +112,7 @@ auto MakeFunctionIntegral(std::shared_ptr<TF1> function) -> std::function<double
 auto MakeSpectrum(const std::string& name, const std::string& formula, double xMin, double xMax, int nPoint) -> impl::Spectrum {
     auto function{std::make_shared<TF1>(name.c_str(), formula.c_str(), xMin, xMax)};
     function->SetNpx(nPoint);
-    return {function, MakeFunctionIntegral(function)};
+    return {function, MakeFunctionIntegral(function), {}};
 }
 
 auto MakeSpectrum(const std::string& name, const TH1& histogram, int nPoint) -> impl::Spectrum {
@@ -117,7 +130,8 @@ auto MakeSpectrum(const std::string& name, const TH1& histogram, int nPoint) -> 
     function->SetNpx(nPoint);
     return {function, [h](double xMin, double xMax, int, bool) {
                 return HistogramIntegral(*h, xMin, xMax);
-            }};
+            },
+            h};
 }
 
 auto MakeSpectrum(const std::string& name, const TGraph& graph, int nPoint) -> impl::Spectrum {
@@ -135,7 +149,7 @@ auto MakeSpectrum(const std::string& name, const TGraph& graph, int nPoint) -> i
         }},
         xMin, xMax)};
     function->SetNpx(nPoint);
-    return {function, MakeFunctionIntegral(function)};
+    return {function, MakeFunctionIntegral(function), {}};
 }
 
 template<typename T>
@@ -166,7 +180,7 @@ auto ShootUniform(double inf, double sup) -> double {
     return Mustard::Random::Uniform<double>{inf, sup}(Mustard::Env::RandomEngine());
 }
 
-auto CustomSpectrumWeight(double physicalDensity, double sampledDensity, double integral) -> double {
+auto CustomProposalSpectrumWeight(double physicalDensity, double sampledDensity, double integral) -> double {
     return physicalDensity * integral / sampledDensity;
 }
 
@@ -188,12 +202,14 @@ PrimaryCosmicRayGenerator::PrimaryCosmicRayGenerator() :
     fIntrinsicMinEnergy{},
     fIntrinsicMaxEnergy{std::numeric_limits<double>::max()},
     fEnergySpectrumIntegral{},
-    fEnergySamplingMode{EnergySamplingMode::Normal},
-    fCustomBiasedEnergySpectrum{},
-    fDirectionSamplingMode{DirectionSamplingMode::Normal},
-    fZenithBiasExponent{2},
+    fEnergySamplingMode{EnergySamplingMode::EnergyFlux},
+    fEnergyFluxSpectrum{},
+    fEnergyFluxIntegral{},
+    fCustomEnergyProposalSpectrum{},
+    fDirectionSamplingMode{DirectionSamplingMode::ZenithPower},
+    fZenithPowerExponent{2},
     fNDirectionSpectrumPoint{10000},
-    fCustomBiasedDirectionSpectrum{},
+    fCustomDirectionProposalSpectrum{},
     fMessengerRegister{this} {
     Particle("proton");
     SetupEnergySpectrum(MakeSpectrum("EnergySpectrum", "x^-2.7", 3_GeV, 10_TeV, fNEnergySpectrumPoint));
@@ -280,11 +296,11 @@ auto PrimaryCosmicRayGenerator::DirectionSamplingMode(enum DirectionSamplingMode
     fDirectionSamplingMode = mode;
 }
 
-auto PrimaryCosmicRayGenerator::ZenithBiasExponent(double n) -> void {
+auto PrimaryCosmicRayGenerator::ZenithPowerExponent(double n) -> void {
     if (not(std::isfinite(n) and n >= 0)) {
-        Mustard::Throw<std::runtime_error>(fmt::format("Zenith bias exponent must be finite and non-negative, but n = {}.", n));
+        Mustard::Throw<std::runtime_error>(fmt::format("Zenith power exponent must be finite and non-negative, but n = {}.", n));
     }
-    fZenithBiasExponent = n;
+    fZenithPowerExponent = n;
 }
 
 auto PrimaryCosmicRayGenerator::NDirectionSpectrumPoint(int n) -> void {
@@ -294,53 +310,53 @@ auto PrimaryCosmicRayGenerator::NDirectionSpectrumPoint(int n) -> void {
     fNDirectionSpectrumPoint = n;
 }
 
-auto PrimaryCosmicRayGenerator::CustomBiasedEnergySpectrum(const std::string& formula) -> void {
-    fCustomBiasedEnergySpectrum = MakeSpectrum("CustomBiasedEnergySpectrum", formula, 0., 1., fEnergySpectrum->GetNpx());
-    fCustomBiasedEnergyIntegral = {};
+auto PrimaryCosmicRayGenerator::CustomEnergyProposalSpectrum(const std::string& formula) -> void {
+    fCustomEnergyProposalSpectrum = MakeSpectrum("CustomEnergyProposalSpectrum", formula, 0., 1., fEnergySpectrum->GetNpx());
+    fCustomEnergyProposalIntegral = {};
 }
 
-auto PrimaryCosmicRayGenerator::CustomBiasedEnergySpectrum(const TH1& histogram) -> void {
-    fCustomBiasedEnergySpectrum = MakeSpectrum("CustomBiasedEnergySpectrum", histogram, fEnergySpectrum->GetNpx());
-    fCustomBiasedEnergyIntegral = {};
-}
-
-template<>
-auto PrimaryCosmicRayGenerator::CustomBiasedEnergySpectrum<TGraph>(const TGraph& graph) -> void {
-    fCustomBiasedEnergySpectrum = MakeSpectrum("CustomBiasedEnergySpectrum", graph, fEnergySpectrum->GetNpx());
-    fCustomBiasedEnergyIntegral = {};
-}
-
-template<typename T>
-auto PrimaryCosmicRayGenerator::CustomBiasedEnergySpectrum(const std::string& fileName, const std::string& name) -> void {
-    fCustomBiasedEnergySpectrum = LoadSpectrum<T>("CustomBiasedEnergySpectrum", fileName, name, fEnergySpectrum->GetNpx());
-    fCustomBiasedEnergyIntegral = {};
-}
-template auto PrimaryCosmicRayGenerator::CustomBiasedEnergySpectrum<TH1>(const std::string& fileName, const std::string& name) -> void;
-template auto PrimaryCosmicRayGenerator::CustomBiasedEnergySpectrum<TGraph>(const std::string& fileName, const std::string& name) -> void;
-
-auto PrimaryCosmicRayGenerator::CustomBiasedDirectionSpectrum(const std::string& formula) -> void {
-    fCustomBiasedDirectionSpectrum = MakeSpectrum("CustomBiasedDirectionSpectrum", formula, 0., 1., fNDirectionSpectrumPoint);
-    fCustomBiasedDirectionIntegral = {};
-}
-
-auto PrimaryCosmicRayGenerator::CustomBiasedDirectionSpectrum(const TH1& histogram) -> void {
-    fCustomBiasedDirectionSpectrum = MakeSpectrum("CustomBiasedDirectionSpectrum", histogram, fNDirectionSpectrumPoint);
-    fCustomBiasedDirectionIntegral = {};
+auto PrimaryCosmicRayGenerator::CustomEnergyProposalSpectrum(const TH1& histogram) -> void {
+    fCustomEnergyProposalSpectrum = MakeSpectrum("CustomEnergyProposalSpectrum", histogram, fEnergySpectrum->GetNpx());
+    fCustomEnergyProposalIntegral = {};
 }
 
 template<>
-auto PrimaryCosmicRayGenerator::CustomBiasedDirectionSpectrum<TGraph>(const TGraph& graph) -> void {
-    fCustomBiasedDirectionSpectrum = MakeSpectrum("CustomBiasedDirectionSpectrum", graph, fNDirectionSpectrumPoint);
-    fCustomBiasedDirectionIntegral = {};
+auto PrimaryCosmicRayGenerator::CustomEnergyProposalSpectrum<TGraph>(const TGraph& graph) -> void {
+    fCustomEnergyProposalSpectrum = MakeSpectrum("CustomEnergyProposalSpectrum", graph, fEnergySpectrum->GetNpx());
+    fCustomEnergyProposalIntegral = {};
 }
 
 template<typename T>
-auto PrimaryCosmicRayGenerator::CustomBiasedDirectionSpectrum(const std::string& fileName, const std::string& name) -> void {
-    fCustomBiasedDirectionSpectrum = LoadSpectrum<T>("CustomBiasedDirectionSpectrum", fileName, name, fNDirectionSpectrumPoint);
-    fCustomBiasedDirectionIntegral = {};
+auto PrimaryCosmicRayGenerator::CustomEnergyProposalSpectrum(const std::string& fileName, const std::string& name) -> void {
+    fCustomEnergyProposalSpectrum = LoadSpectrum<T>("CustomEnergyProposalSpectrum", fileName, name, fEnergySpectrum->GetNpx());
+    fCustomEnergyProposalIntegral = {};
 }
-template auto PrimaryCosmicRayGenerator::CustomBiasedDirectionSpectrum<TH1>(const std::string& fileName, const std::string& name) -> void;
-template auto PrimaryCosmicRayGenerator::CustomBiasedDirectionSpectrum<TGraph>(const std::string& fileName, const std::string& name) -> void;
+template auto PrimaryCosmicRayGenerator::CustomEnergyProposalSpectrum<TH1>(const std::string& fileName, const std::string& name) -> void;
+template auto PrimaryCosmicRayGenerator::CustomEnergyProposalSpectrum<TGraph>(const std::string& fileName, const std::string& name) -> void;
+
+auto PrimaryCosmicRayGenerator::CustomDirectionProposalSpectrum(const std::string& formula) -> void {
+    fCustomDirectionProposalSpectrum = MakeSpectrum("CustomDirectionProposalSpectrum", formula, 0., 1., fNDirectionSpectrumPoint);
+    fCustomDirectionProposalIntegral = {};
+}
+
+auto PrimaryCosmicRayGenerator::CustomDirectionProposalSpectrum(const TH1& histogram) -> void {
+    fCustomDirectionProposalSpectrum = MakeSpectrum("CustomDirectionProposalSpectrum", histogram, fNDirectionSpectrumPoint);
+    fCustomDirectionProposalIntegral = {};
+}
+
+template<>
+auto PrimaryCosmicRayGenerator::CustomDirectionProposalSpectrum<TGraph>(const TGraph& graph) -> void {
+    fCustomDirectionProposalSpectrum = MakeSpectrum("CustomDirectionProposalSpectrum", graph, fNDirectionSpectrumPoint);
+    fCustomDirectionProposalIntegral = {};
+}
+
+template<typename T>
+auto PrimaryCosmicRayGenerator::CustomDirectionProposalSpectrum(const std::string& fileName, const std::string& name) -> void {
+    fCustomDirectionProposalSpectrum = LoadSpectrum<T>("CustomDirectionProposalSpectrum", fileName, name, fNDirectionSpectrumPoint);
+    fCustomDirectionProposalIntegral = {};
+}
+template auto PrimaryCosmicRayGenerator::CustomDirectionProposalSpectrum<TH1>(const std::string& fileName, const std::string& name) -> void;
+template auto PrimaryCosmicRayGenerator::CustomDirectionProposalSpectrum<TGraph>(const std::string& fileName, const std::string& name) -> void;
 
 auto PrimaryCosmicRayGenerator::GeneratePrimaryVertex(G4Event* event) -> void {
     try {
@@ -394,6 +410,27 @@ auto PrimaryCosmicRayGenerator::SetupEnergySpectrum(impl::Spectrum spectrum) -> 
     fIntrinsicMaxEnergy = spectrum->GetXmax();
     fEnergySpectrum = std::move(spectrum);
     fEnergySpectrumIntegral = {};
+    fEnergyFluxSpectrum = {};
+    fEnergyFluxIntegral = {};
+}
+
+auto PrimaryCosmicRayGenerator::MakeEnergyFluxSpectrum() -> impl::Spectrum {
+    const auto f{fEnergySpectrum.function};
+    auto function{std::make_shared<TF1>(
+        "EnergyFluxSpectrum",
+        std::function{[f](const double* x, const double*) {
+            return x[0] * (*f)(x[0]);
+        }},
+        fEnergySpectrum->GetXmin(), fEnergySpectrum->GetXmax())};
+    function->SetNpx(fEnergySpectrum->GetNpx());
+    if (fEnergySpectrum.histogram) {
+        const auto h{fEnergySpectrum.histogram};
+        return {function, [h](double xMin, double xMax, int, bool) {
+                    return HistogramFirstMoment(*h, xMin, xMax);
+                },
+                {}};
+    }
+    return {function, MakeFunctionIntegral(function), {}};
 }
 
 auto PrimaryCosmicRayGenerator::SpectrumIntegral(impl::Spectrum& spectrum, double xMin, double xMax, int nPoint, bool logGrid, SpectrumIntegralCache& cache) -> double {
@@ -419,7 +456,7 @@ auto PrimaryCosmicRayGenerator::SampleEnergy() -> std::pair<double, double> {
     const auto option{"LOG"};
     auto& rootRandomEngine{Mustard::Env::MonteCarloEnv::Instance().ROOTRandomEngine()};
     switch (fEnergySamplingMode) {
-    case EnergySamplingMode::Normal: {
+    case EnergySamplingMode::Direct: {
         const auto integral{SpectrumIntegral(fEnergySpectrum, eMin, eMax, fEnergySpectrum->GetNpx(), true, fEnergySpectrumIntegral)};
         const auto ek{fEnergySpectrum->GetRandom(&rootRandomEngine, option)};
         if (not std::isfinite(ek)) {
@@ -428,31 +465,47 @@ auto PrimaryCosmicRayGenerator::SampleEnergy() -> std::pair<double, double> {
         EnergySpectrumValue(*fEnergySpectrum, ek);
         return {ek, integral};
     }
-    case EnergySamplingMode::UniformBiased: {
-        const auto ek{ShootUniform(eMin, eMax)};
+    case EnergySamplingMode::EnergyFlux: {
+        if (not fEnergyFluxSpectrum) [[unlikely]] {
+            fEnergyFluxSpectrum = MakeEnergyFluxSpectrum();
+        }
+        const auto integral{SpectrumIntegral(fEnergyFluxSpectrum, eMin, eMax, fEnergySpectrum->GetNpx(), true, fEnergyFluxIntegral)};
+        const auto ek{fEnergyFluxSpectrum->GetRandom(&rootRandomEngine, option)};
+        if (not std::isfinite(ek)) {
+            Mustard::Throw<std::runtime_error>("Energy-flux spectrum returned a non-finite value.");
+        }
         const auto fk{EnergySpectrumValue(*fEnergySpectrum, ek)};
-        return {ek, fk * (eMax - eMin)};
+        const auto gk{ek * fk};
+        if (not(std::isfinite(gk) and gk > 0)) {
+            Mustard::Throw<std::runtime_error>(fmt::format("Energy-flux spectrum must be finite and positive, but g({}) = {}.", ek, gk));
+        }
+        return {ek, integral / ek};
     }
-    case EnergySamplingMode::LogUniformBiased: {
+    case EnergySamplingMode::LogUniform: {
         const auto ek{eMin * std::pow(eMax / eMin, ShootUniform(0., 1.))};
         const auto fk{EnergySpectrumValue(*fEnergySpectrum, ek)};
         return {ek, fk * ek * std::log(eMax / eMin)};
     }
-    case EnergySamplingMode::CustomBiased: {
-        if (not fCustomBiasedEnergySpectrum) {
-            Mustard::Throw<std::runtime_error>("CustomBiased energy sampling requires a custom energy spectrum.");
+    case EnergySamplingMode::Uniform: {
+        const auto ek{ShootUniform(eMin, eMax)};
+        const auto fk{EnergySpectrumValue(*fEnergySpectrum, ek)};
+        return {ek, fk * (eMax - eMin)};
+    }
+    case EnergySamplingMode::Custom: {
+        if (not fCustomEnergyProposalSpectrum) {
+            Mustard::Throw<std::runtime_error>("Custom energy sampling requires a custom proposal spectrum.");
         }
-        const auto integral{SpectrumIntegral(fCustomBiasedEnergySpectrum, eMin, eMax, fEnergySpectrum->GetNpx(), true, fCustomBiasedEnergyIntegral)};
-        const auto ek{fCustomBiasedEnergySpectrum->GetRandom(&rootRandomEngine, option)};
+        const auto integral{SpectrumIntegral(fCustomEnergyProposalSpectrum, eMin, eMax, fEnergySpectrum->GetNpx(), true, fCustomEnergyProposalIntegral)};
+        const auto ek{fCustomEnergyProposalSpectrum->GetRandom(&rootRandomEngine, option)};
         if (not std::isfinite(ek)) {
-            Mustard::Throw<std::runtime_error>("CustomBiased energy spectrum returned a non-finite value.");
+            Mustard::Throw<std::runtime_error>("Custom energy proposal spectrum returned a non-finite value.");
         }
-        const auto g{(*fCustomBiasedEnergySpectrum)(ek)};
+        const auto g{(*fCustomEnergyProposalSpectrum)(ek)};
         if (not(std::isfinite(g) and g > 0)) {
-            Mustard::Throw<std::runtime_error>(fmt::format("CustomBiased energy spectrum must be finite and positive, but g({}) = {}.", ek, g));
+            Mustard::Throw<std::runtime_error>(fmt::format("Custom energy proposal spectrum must be finite and positive, but g({}) = {}.", ek, g));
         }
         const auto fk{EnergySpectrumValue(*fEnergySpectrum, ek)};
-        return {ek, CustomSpectrumWeight(fk, g, integral)};
+        return {ek, CustomProposalSpectrumWeight(fk, g, integral)};
     }
     }
     muc::unreachable();
@@ -465,33 +518,33 @@ auto PrimaryCosmicRayGenerator::SampleDirection(double minCosTheta) -> std::pair
     double cosTheta{};
     double weight{1};
     switch (fDirectionSamplingMode) {
-    case DirectionSamplingMode::Normal: {
+    case DirectionSamplingMode::Direct: {
         const auto minCosThetaSquared{muc::pow(minCosTheta, 2)};
         const auto acceptance{1 - minCosThetaSquared};
         cosTheta = std::sqrt(ShootUniform(minCosThetaSquared, 1.));
         weight = acceptance;
     } break;
-    case DirectionSamplingMode::ZenithPowerBiased: {
-        const auto n{fZenithBiasExponent};
+    case DirectionSamplingMode::ZenithPower: {
+        const auto n{fZenithPowerExponent};
         const auto uMinPow{std::pow(minCosTheta, n + 1)};
         cosTheta = std::pow(uMinPow + ShootUniform(0., 1.) * (1 - uMinPow), 1. / (n + 1));
         weight = 2. / (n + 1) * (1 - uMinPow) * std::pow(cosTheta, 1 - n);
     } break;
-    case DirectionSamplingMode::CustomBiased: {
-        if (not fCustomBiasedDirectionSpectrum) {
-            Mustard::Throw<std::runtime_error>("CustomBiased direction sampling requires a custom direction spectrum.");
+    case DirectionSamplingMode::Custom: {
+        if (not fCustomDirectionProposalSpectrum) {
+            Mustard::Throw<std::runtime_error>("Custom direction sampling requires a custom proposal spectrum.");
         }
-        const auto integral{SpectrumIntegral(fCustomBiasedDirectionSpectrum, minCosTheta, 1., fNDirectionSpectrumPoint, false, fCustomBiasedDirectionIntegral)};
-        cosTheta = fCustomBiasedDirectionSpectrum->GetRandom(&rootRandomEngine);
+        const auto integral{SpectrumIntegral(fCustomDirectionProposalSpectrum, minCosTheta, 1., fNDirectionSpectrumPoint, false, fCustomDirectionProposalIntegral)};
+        cosTheta = fCustomDirectionProposalSpectrum->GetRandom(&rootRandomEngine);
         if (not std::isfinite(cosTheta)) {
-            Mustard::Throw<std::runtime_error>("CustomBiased direction spectrum returned a non-finite value.");
+            Mustard::Throw<std::runtime_error>("Custom direction proposal spectrum returned a non-finite value.");
         }
         cosTheta = std::min(std::max(cosTheta, minCosTheta), 1.);
-        const auto biased{(*fCustomBiasedDirectionSpectrum)(cosTheta)};
-        if (not(std::isfinite(biased) and biased > 0)) {
-            Mustard::Throw<std::runtime_error>(fmt::format("CustomBiased direction spectrum must be finite and positive, but g({}) = {}.", cosTheta, biased));
+        const auto g{(*fCustomDirectionProposalSpectrum)(cosTheta)};
+        if (not(std::isfinite(g) and g > 0)) {
+            Mustard::Throw<std::runtime_error>(fmt::format("Custom direction proposal spectrum must be finite and positive, but g({}) = {}.", cosTheta, g));
         }
-        weight = CustomSpectrumWeight(2 * cosTheta, biased, integral);
+        weight = CustomProposalSpectrumWeight(2 * cosTheta, g, integral);
     } break;
     default: {
         muc::unreachable();

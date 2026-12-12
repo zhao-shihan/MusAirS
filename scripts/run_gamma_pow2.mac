@@ -14,7 +14,7 @@
 /MusAirS/PCR/Energy/Spectrum/Formula         x^-2
 /MusAirS/PCR/Energy/Min                      2 GeV
 /MusAirS/PCR/Energy/Max                      10 TeV
-/MusAirS/PCR/Energy/Sampling/Mode            LogUniformBiased
+/MusAirS/PCR/Energy/Sampling/Mode            EnergyFlux
 
 /MusAirS/Analysis/SavePrimaryVertexData no
 

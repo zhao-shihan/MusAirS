@@ -43,6 +43,7 @@ namespace impl {
 struct Spectrum {
     std::shared_ptr<TF1> function;
     std::function<double(double, double, int, bool)> integral;
+    std::shared_ptr<TH1> histogram;
 
     auto operator->() -> TF1* { return function.get(); }
     auto operator->() const -> const TF1* { return function.get(); }
@@ -56,15 +57,16 @@ struct Spectrum {
 class PrimaryCosmicRayGenerator : public G4VPrimaryGenerator {
 public:
     enum struct EnergySamplingMode {
-        Normal,
-        UniformBiased,
-        LogUniformBiased,
-        CustomBiased
+        Direct,
+        EnergyFlux,
+        LogUniform,
+        Uniform,
+        Custom
     };
     enum struct DirectionSamplingMode {
-        Normal,
-        ZenithPowerBiased,
-        CustomBiased
+        Direct,
+        ZenithPower,
+        Custom
     };
 
 public:
@@ -84,20 +86,20 @@ public:
     auto MaxEnergy(double val) -> void;
     auto EnergySamplingMode(enum EnergySamplingMode mode) -> void;
     auto DirectionSamplingMode(enum DirectionSamplingMode mode) -> void;
-    auto ZenithBiasExponent(double n) -> void;
+    auto ZenithPowerExponent(double n) -> void;
     auto NDirectionSpectrumPoint(int n) -> void;
 
-    auto CustomBiasedEnergySpectrum(const std::string& formula) -> void;
-    auto CustomBiasedEnergySpectrum(const TH1& histogram) -> void;
-    auto CustomBiasedEnergySpectrum(const std::same_as<TGraph> auto& graph) -> void;
+    auto CustomEnergyProposalSpectrum(const std::string& formula) -> void;
+    auto CustomEnergyProposalSpectrum(const TH1& histogram) -> void;
+    auto CustomEnergyProposalSpectrum(const std::same_as<TGraph> auto& graph) -> void;
     template<typename T>
-    auto CustomBiasedEnergySpectrum(const std::string& fileName, const std::string& name) -> void;
+    auto CustomEnergyProposalSpectrum(const std::string& fileName, const std::string& name) -> void;
 
-    auto CustomBiasedDirectionSpectrum(const std::string& formula) -> void;
-    auto CustomBiasedDirectionSpectrum(const TH1& histogram) -> void;
-    auto CustomBiasedDirectionSpectrum(const std::same_as<TGraph> auto& graph) -> void;
+    auto CustomDirectionProposalSpectrum(const std::string& formula) -> void;
+    auto CustomDirectionProposalSpectrum(const TH1& histogram) -> void;
+    auto CustomDirectionProposalSpectrum(const std::same_as<TGraph> auto& graph) -> void;
     template<typename T>
-    auto CustomBiasedDirectionSpectrum(const std::string& fileName, const std::string& name) -> void;
+    auto CustomDirectionProposalSpectrum(const std::string& fileName, const std::string& name) -> void;
 
     virtual auto GeneratePrimaryVertex(G4Event* event) -> void override;
 
@@ -117,6 +119,7 @@ private:
     auto SetupEnergySpectrum(impl::Spectrum spectrum) -> void;
     auto SpectrumIntegral(impl::Spectrum& spectrum, double xMin, double xMax, int nPoint, bool logGrid, SpectrumIntegralCache& cache) -> double;
 
+    auto MakeEnergyFluxSpectrum() -> impl::Spectrum;
     auto SampleEnergy() -> std::pair<double, double>;
     auto SampleDirection(double minCosTheta) -> std::pair<G4ThreeVector, double>;
 
@@ -129,14 +132,16 @@ private:
     double fIntrinsicMaxEnergy;
     SpectrumIntegralCache fEnergySpectrumIntegral;
     enum EnergySamplingMode fEnergySamplingMode;
-    impl::Spectrum fCustomBiasedEnergySpectrum;
-    SpectrumIntegralCache fCustomBiasedEnergyIntegral;
+    impl::Spectrum fEnergyFluxSpectrum;
+    SpectrumIntegralCache fEnergyFluxIntegral;
+    impl::Spectrum fCustomEnergyProposalSpectrum;
+    SpectrumIntegralCache fCustomEnergyProposalIntegral;
 
     enum DirectionSamplingMode fDirectionSamplingMode;
-    double fZenithBiasExponent;
+    double fZenithPowerExponent;
     int fNDirectionSpectrumPoint;
-    impl::Spectrum fCustomBiasedDirectionSpectrum;
-    SpectrumIntegralCache fCustomBiasedDirectionIntegral;
+    impl::Spectrum fCustomDirectionProposalSpectrum;
+    SpectrumIntegralCache fCustomDirectionProposalIntegral;
 
     PrimaryCosmicRayGeneratorMessenger::Register<PrimaryCosmicRayGenerator> fMessengerRegister;
 };
