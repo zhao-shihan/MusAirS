@@ -22,33 +22,32 @@
 
 #include <memory>
 
-class G4UIcmdWithADoubleAndUnit;
 class G4UIcmdWithoutParameter;
 class G4UIdirectory;
 
 namespace MusAirS {
 
 inline namespace Action {
-class SteppingAction;
+class PrimaryGeneratorAction;
 } // namespace Action
 
 inline namespace Messenger {
 
-class PhysicsMessenger final : public Mustard::Geant4X::SingletonMessenger<PhysicsMessenger,
-                                                                           SteppingAction> {
+class GeneratorMessenger final : public Mustard::Geant4X::SingletonMessenger<GeneratorMessenger,
+                                                                             PrimaryGeneratorAction> {
     friend Mustard::Env::SingletonFactory;
 
 private:
-    PhysicsMessenger();
-    ~PhysicsMessenger();
+    GeneratorMessenger();
+    ~GeneratorMessenger();
 
 public:
     auto SetNewValue(G4UIcommand* command, G4String value) -> void override;
 
 private:
     std::unique_ptr<G4UIdirectory> fDirectory;
-    std::unique_ptr<G4UIcmdWithoutParameter> fRestoreDefaultProductionCut;
-    std::unique_ptr<G4UIcmdWithADoubleAndUnit> fTrackingCut;
+    std::unique_ptr<G4UIcmdWithoutParameter> fSwitchToPCR;
+    std::unique_ptr<G4UIcmdWithoutParameter> fSwitchToGPSX;
 };
 
 } // namespace Messenger

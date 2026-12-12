@@ -20,8 +20,8 @@
 
 #include "MusAirS/Data/PrimaryVertex.h++"
 #include "MusAirS/Generator/PrimaryCosmicRayGenerator.h++"
-#include "MusAirS/Messenger/ActionMessenger.h++"
 #include "MusAirS/Messenger/AnalysisMessenger.h++"
+#include "MusAirS/Messenger/GeneratorMessenger.h++"
 
 #include "Mustard/Data/Object/Tuple.h++"
 #include "Mustard/Env/ObjectRegistry/PassiveSingleton.h++"
@@ -62,7 +62,7 @@ private:
     bool fSavePrimaryVertexData;
     PrimaryVertexDataType fPrimaryVertexData;
 
-    ActionMessenger::Register<PrimaryGeneratorAction> fActionMessengerRegister;
+    GeneratorMessenger::Register<PrimaryGeneratorAction> fGeneratorMessengerRegister;
     AnalysisMessenger::Register<PrimaryGeneratorAction> fAnalysisMessengerRegister;
 };
 

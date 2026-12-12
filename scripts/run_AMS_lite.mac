@@ -28,11 +28,11 @@
 
 /run/initialize
 
-/MusAirS/Action/SwitchToPCR
+/MusAirS/Generator/SwitchToPCR
 /MusAirS/PCR/Energy/Sampling/Mode            EnergyFlux
 /MusAirS/PCR/Direction/Sampling/Mode         ZenithPower
 
-/MusAirS/Action/KillEMShower yes
+/MusAirS/Cut/KillEMShower yes
 /MusAirS/Analysis/SavePrimaryVertexData no
 
 #############################################################################

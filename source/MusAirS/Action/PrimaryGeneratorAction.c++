@@ -31,7 +31,7 @@ PrimaryGeneratorAction::PrimaryGeneratorAction() :
     fGenerator{&fAvailableGenerator.pcr},
     fSavePrimaryVertexData{false},
     fPrimaryVertexData{},
-    fActionMessengerRegister{this},
+    fGeneratorMessengerRegister{this},
     fAnalysisMessengerRegister{this} {}
 
 auto PrimaryGeneratorAction::GeneratePrimaries(G4Event* event) -> void {

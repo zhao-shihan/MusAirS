@@ -23,34 +23,31 @@
 #include <memory>
 
 class G4UIcmdWithABool;
+class G4UIcmdWithADoubleAndUnit;
 class G4UIcmdWithoutParameter;
 class G4UIdirectory;
 
 namespace MusAirS {
 
-inline namespace Action {
-class PrimaryGeneratorAction;
-class StackingAction;
-} // namespace Action
+class Cut;
 
 inline namespace Messenger {
 
-class ActionMessenger final : public Mustard::Geant4X::SingletonMessenger<ActionMessenger,
-                                                                          PrimaryGeneratorAction,
-                                                                          StackingAction> {
+class CutMessenger final : public Mustard::Geant4X::SingletonMessenger<CutMessenger,
+                                                                       Cut> {
     friend Mustard::Env::SingletonFactory;
 
 private:
-    ActionMessenger();
-    ~ActionMessenger();
+    CutMessenger();
+    ~CutMessenger();
 
 public:
     auto SetNewValue(G4UIcommand* command, G4String value) -> void override;
 
 private:
     std::unique_ptr<G4UIdirectory> fDirectory;
-    std::unique_ptr<G4UIcmdWithoutParameter> fSwitchToPCR;
-    std::unique_ptr<G4UIcmdWithoutParameter> fSwitchToGPSX;
+    std::unique_ptr<G4UIcmdWithoutParameter> fRestoreDefaultProductionCut;
+    std::unique_ptr<G4UIcmdWithADoubleAndUnit> fTrackingCut;
     std::unique_ptr<G4UIcmdWithABool> fKillEMShower;
     std::unique_ptr<G4UIcmdWithABool> fKillNeutrino;
     std::unique_ptr<G4UIcmdWithABool> fKillChargedPion;

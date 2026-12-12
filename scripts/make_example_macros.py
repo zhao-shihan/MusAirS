@@ -6,7 +6,7 @@ and three detector configurations:
 
     spectra                configurations
     AMS  AMS-02 histograms  full       no suppression
-    GSF  GSF 2026 graphs    lite       KillEMShower yes (1 pc EM cuts)
+    GSF  GSF 2026 graphs    lite       KillEMShower yes (maximum EM cuts)
     p    p spectrum x^-2.7  wo_pipm    lite + KillChargedPion yes
 
 so the generated files, in this directory, are
@@ -22,7 +22,7 @@ The generator is one data table plus one template:
     spectrum command and minimum energy) or the single formula run;
   * `CONFIGURATIONS` holds the only configuration-dependent initialization
     commands (the particle-killing switches; `KillEMShower yes` also sets the
-    EM production cuts to 1 pc, so no explicit /run/setCutForAGivenParticle
+    EM production range cuts to the maximum, so no explicit /run/setCutForAGivenParticle
     line is needed);
   * `render()` assembles header + common initialization + spectrum commands +
     configuration commands + runs, so the nine macros differ only in those
@@ -87,7 +87,7 @@ COMMON_INIT_HEAD = (
     "",
     "/run/initialize",
     "",
-    "/MusAirS/Action/SwitchToPCR",
+    "/MusAirS/Generator/SwitchToPCR",
 )
 SAMPLING_COMMANDS = (
     "/MusAirS/PCR/Energy/Sampling/Mode            EnergyFlux",
@@ -174,13 +174,13 @@ SPECTRA = {
 
 # The three detector configurations: the particle-killing switches in the
 # initialization section.  `KillEMShower yes` sets the e+/e-/gamma production
-# cuts to 1 pc as well, so no explicit cut command is needed.
+# range cuts to the maximum as well, so no explicit cut command is needed.
 CONFIGURATIONS = {
     "full": (),
-    "lite": ("/MusAirS/Action/KillEMShower yes",),
+    "lite": ("/MusAirS/Cut/KillEMShower yes",),
     "wo_pipm": (
-        "/MusAirS/Action/KillEMShower yes",
-        "/MusAirS/Action/KillChargedPion yes",
+        "/MusAirS/Cut/KillEMShower yes",
+        "/MusAirS/Cut/KillChargedPion yes",
     ),
 }
 

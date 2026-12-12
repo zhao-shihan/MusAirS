@@ -28,7 +28,7 @@
 
 /run/initialize
 
-/MusAirS/Action/SwitchToPCR
+/MusAirS/Generator/SwitchToPCR
 /MusAirS/PCR/Energy/Sampling/Mode            EnergyFlux
 /MusAirS/PCR/Direction/Sampling/Mode         ZenithPower
 

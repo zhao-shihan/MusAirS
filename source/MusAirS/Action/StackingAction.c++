@@ -17,7 +17,7 @@
 // MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
 #include "MusAirS/Action/StackingAction.h++"
-#include "MusAirS/Action/SteppingAction.h++"
+#include "MusAirS/Cut.h++"
 
 #include "G4ParticleDefinition.hh"
 #include "G4Track.hh"
@@ -28,11 +28,7 @@ namespace MusAirS::inline Action {
 
 StackingAction::StackingAction() :
     PassiveSingleton{this},
-    G4UserStackingAction{},
-    fKillEMShower{false},
-    fKillNeutrino{true},
-    fKillChargedPion{false},
-    fActionMessengerRegister{this} {}
+    G4UserStackingAction{} {}
 
 auto StackingAction::ClassifyNewTrack(const G4Track* track) -> G4ClassificationOfNewTrack {
     const auto pdgID{track->GetParticleDefinition()->GetPDGEncoding()};
@@ -43,11 +39,12 @@ auto StackingAction::ClassifyNewTrack(const G4Track* track) -> G4ClassificationO
            nuTau = 16,
            pi = 211 };
     const auto absPDGID{muc::abs(pdgID)};
+    const auto& cut{Cut::Instance()};
     auto mustKill{false};
-    mustKill = mustKill or (fKillEMShower and (absPDGID == gamma or absPDGID == e));
-    mustKill = mustKill or (fKillNeutrino and (absPDGID == nuE or absPDGID == nuMu or absPDGID == nuTau));
-    mustKill = mustKill or (fKillChargedPion and absPDGID == pi);
-    mustKill = mustKill or (track->GetParticleDefinition()->GetPDGStable() and track->GetKineticEnergy() < SteppingAction::Instance().TrackingCut());
+    mustKill = mustKill or (cut.KillEMShower() and (absPDGID == gamma or absPDGID == e));
+    mustKill = mustKill or (cut.KillNeutrino() and (absPDGID == nuE or absPDGID == nuMu or absPDGID == nuTau));
+    mustKill = mustKill or (cut.KillChargedPion() and absPDGID == pi);
+    mustKill = mustKill or (track->GetParticleDefinition()->GetPDGStable() and track->GetKineticEnergy() < cut.TrackingCut());
     if (mustKill) {
         return fKill;
     }

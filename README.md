@@ -151,18 +151,18 @@ It accepts a [Geant4 reference physics list](https://geant4-userdoc.web.cern.ch/
 
 The rest of the physics configuration is set by the program itself, so that every run uses it even if the macro says nothing about it.
 
-- The default production cuts are **340 m** for e-, **360 m** for e+, **2.5 km** for gamma and **1 m** for the proton, i.e. 98.8 MeV, 99.8 MeV, 25 MeV and 100 MeV in 1 atm air. The proton cut is the kinetic-energy threshold of the recoiling nucleus in an elastic scatter, and Geant4's linear range-to-energy convention gives 1 m = 100 MeV. The gamma range cut is limited by Geant4's range table and cannot be increased further. For gamma and e± the same range cuts correspond to lower energies at altitude because the air is thinner; the proton converter is linear and stays at 100 MeV. Restore these values with `/MusAirS/Physics/RestoreDefaultProductionCut`.
-- Stable particles with kinetic energy below **100 MeV** are killed at production and after each step; set the threshold with `/MusAirS/Physics/TrackingCut` (`0 MeV` disables it). Primaries are included. Unstable particles (muons, pions, neutrons) are not affected, so their decays are preserved.
-- The reference-list neutron tracking cut of 10 us is replaced by **10 ms** and a **300 MeV** kinetic-energy limit. The default cut would stop neutrons long before the first interaction of a primary from 100 km, about 280 us; 300 MeV is the pion-production threshold below which a neutron cannot feed the muon component.
+- The default production cuts are **340 m** for e-, **360 m** for e+, **2.5 km** for gamma and **1 m** for the proton, i.e. 98.8 MeV, 99.8 MeV, 25 MeV and 100 MeV in 1 atm air. The proton cut is the kinetic-energy threshold of the recoiling nucleus in an elastic scatter, and Geant4's linear range-to-energy convention gives 1 m = 100 MeV. The gamma energy threshold is limited by Geant4's range table; a larger range does not lower it. For gamma and e± the same range cuts correspond to lower energies at altitude because the air is thinner; the proton converter is linear and stays at 100 MeV. Restore these values with `/MusAirS/Cut/RestoreDefaultProductionCut`.
+- Stable particles with kinetic energy below **100 MeV** are killed at production and after each step; set the threshold with `/MusAirS/Cut/TrackingCut` (`0 MeV` disables it). Primaries are included. Unstable particles (muons, pions) are not cut, so their decays are preserved; the neutron kinetic-energy limit follows this value (see below).
+- The reference-list neutron tracking cut of 10 us is replaced by a **10 ms** time limit; its kinetic-energy limit is the same as `/MusAirS/Cut/TrackingCut` (**100 MeV** by default). The default time cut would stop neutrons long before the first interaction of a primary from 100 km, about 280 us. `TrackingCut 0 MeV` disables both kinetic-energy cuts; the 10 ms time limit remains. Changing the tracking cut updates the neutron process in place; no physics table is rebuilt.
 - The hadronic and electromagnetic tables are extended to **1 PeV**.
 - The gamma to muon pair, positron to muon pair, muon to muon pair, positron to hadrons processes of `G4EmExtraPhysics` are enabled in `main`. These extra processes can be switched off with Geant4 commands before `/run/initialize`.
 - Spin-dependent decay is enabled for muons, and the more complete hadron decay tables and the meson decay-with-spin extension are registered.
 
-The `/MusAirS/Action/KillEMShower`, `/MusAirS/Action/KillNeutrino` and `/MusAirS/Action/KillChargedPion` switches discard the corresponding particles right after production. `KillEMShower yes` also sets the gamma, e- and e+ cuts to 1 pc (the proton cut stays at 1 m) and kills the electromagnetic shower; `no` restores the default 340 m, 360 m and 2.5 km EM cuts (the proton cut is not touched) and prints a warning. The `lite` and `wo_pipm` example macros use `yes`, which is suitable when only muons from pion and kaon decay are of interest; a 1 pc range cut saturates at 9.55 GeV, so only secondaries above that energy are produced. All remaining particles are transported, and those that reach the ground are recorded.
+The `/MusAirS/Cut/KillEMShower`, `/MusAirS/Cut/KillNeutrino` and `/MusAirS/Cut/KillChargedPion` switches discard the corresponding particles right after production. `KillEMShower yes` also sets the gamma, e- and e+ cuts to the maximum range cut (the proton cut stays at 1 m) and kills the electromagnetic shower; `no` restores the default 340 m, 360 m and 2.5 km EM cuts (the proton cut is not touched) and prints a warning. The `lite` and `wo_pipm` example macros use `yes`, which is suitable when only muons from pion and kaon decay are of interest; the maximum range cut saturates at 9.55 GeV, so only secondaries above that energy are produced. All remaining particles are transported, and those that reach the ground are recorded.
 
 ## Run macro
 
-Example Geant4 macros are in the `scripts/` directory. `scripts/run_GSF_full.mac` is the recommended complete example and uses the GSF 2026 graphs; `scripts/run_AMS_full.mac` uses the AMS-02 histograms; the `full`, `lite` and `wo_pipm` variants of the GSF, AMS-02 and p x^-2.7 spectra are generated by `scripts/make_example_macros.py`, and the `lite` and `wo_pipm` variants use `KillEMShower yes` to lower the electromagnetic cuts.
+Example Geant4 macros are in the `scripts/` directory. `scripts/run_GSF_full.mac` is the recommended complete example and uses the GSF 2026 graphs; `scripts/run_AMS_full.mac` uses the AMS-02 histograms; the `full`, `lite` and `wo_pipm` variants of the GSF, AMS-02 and p x^-2.7 spectra are generated by `scripts/make_example_macros.py`, and the `lite` and `wo_pipm` variants use `KillEMShower yes` to raise the electromagnetic range cuts to the maximum and suppress the electromagnetic shower.
 
 For more, refer to the [Geant4 Book For Application Developers](https://geant4-userdoc.web.cern.ch/UsersGuides/ForApplicationDeveloper/html/index.html). [General Particle Source](https://geant4-userdoc.web.cern.ch/UsersGuides/ForApplicationDeveloper/html/GettingStarted/generalParticleSource.html) would especially be helpful.
 
@@ -205,7 +205,7 @@ MusAirS has two primary generators. The built-in primary cosmic ray generator is
 
 ### Primary cosmic ray generator
 
-The built-in primary cosmic ray generator is the default. `/MusAirS/Action/SwitchToPCR` selects it if GPS is used.
+The built-in primary cosmic ray generator is the default. `/MusAirS/Generator/SwitchToPCR` selects it if GPS is used.
 
 It accepts any particle of the Geant4 particle table, and takes the kinetic energy spectrum either from a formula, from a histogram in a ROOT file, or from a graph in a ROOT file:
 
@@ -339,7 +339,7 @@ The unit system is the Geant4 one (MeV, mm, ns). Spectrum formulas take the kine
 The Geant4 [General Particle Source](https://geant4-userdoc.web.cern.ch/UsersGuides/ForApplicationDeveloper/html/GettingStarted/generalParticleSource.html) (GPS) is selected with
 
 ```sh
-/MusAirS/Action/SwitchToGPSX
+/MusAirS/Generator/SwitchToGPSX
 ```
 
 For example, the following macro lines generate protons from 100 km above sea level with a downward cosine-law angular distribution and an $E^{-2.7}$ kinetic energy spectrum from 3 GeV to 10 TeV:
@@ -366,9 +366,9 @@ The saved vertices are useful for debugging.
 
 Neutrinos are killed at production by default, since modelling their interactions would require a complete model of the Earth. To track them, and record their ground hits, use
 ```sh
-/MusAirS/Action/KillNeutrino no
+/MusAirS/Cut/KillNeutrino no
 ```
-Note that the default `/MusAirS/Physics/TrackingCut 100 MeV` also discards neutrinos below 100 MeV; set it to `0 MeV` to transport them.
+Note that the default `/MusAirS/Cut/TrackingCut 100 MeV` also discards neutrinos below 100 MeV; set it to `0 MeV` to transport them.
 
 ## Interpret the result
 

@@ -19,8 +19,8 @@
 #include "MusAirS/Action/ActionInitialization.h++"
 #include "MusAirS/Action/DetectorConstruction.h++"
 #include "MusAirS/Analysis.h++"
+#include "MusAirS/Cut.h++"
 #include "MusAirS/DefaultMacro.h++"
-#include "MusAirS/ProductionCut.h++"
 #include "MusAirS/Version.h++"
 
 #include "Mustard/CLI/Geant4CLI.h++"
@@ -41,14 +41,11 @@
 #include "G4EmStandardPhysics_option1.hh"
 #include "G4GeometryManager.hh"
 #include "G4HadronicParameters.hh"
-#include "G4NeutronTrackingCut.hh"
 #include "G4SpinDecayPhysics.hh"
 
 #include "muc/utility"
 
 #include "fmt/color.h"
-
-#include <algorithm>
 
 auto main(int argc, char* argv[]) -> int {
     // Use default Geant4 CLI and extends it with detector description interface
@@ -74,6 +71,14 @@ auto main(int argc, char* argv[]) -> int {
     // Mutually exclusive random seeds are distributed to all processes upon each BeamOn.
     class : public Mustard::Geant4X::MPIRunManager {
     public:
+        auto Initialize() -> void override {
+            Mustard::Geant4X::MPIRunManager::Initialize();
+            // Some reference lists (e.g. FTFP_BERT_HP) override SetCuts() and
+            // reset the cuts to the default; re-apply the MusAirS defaults
+            // after their SetCuts().
+            MusAirS::Cut::Instance().ApplyDefaultCut();
+        }
+
         // Mute the physics-table build G4cout below the informative verbosity level. This also
         // mutes UserRunAction::BeginOfRunAction, which currently writes nothing to G4cout.
         auto RunInitialization() -> void override {
@@ -90,15 +95,6 @@ auto main(int argc, char* argv[]) -> int {
     physicsList->RegisterPhysics(new Mustard::Geant4X::MesonDecayMakeSpinPhysics{muc::to_underlying(env.VerboseLevel())});
     // PDG hadron decay tables.
     physicsList->RegisterPhysics(new Mustard::Geant4X::PDGHadronDecayPhysics{muc::to_underlying(env.VerboseLevel())});
-    // The default 10 us neutron tracking cut would kill every neutron in an air shower; use 10 ms instead
-    if (const auto neutronTrackingCut{const_cast<G4NeutronTrackingCut*>(dynamic_cast<const G4NeutronTrackingCut*>(
-            physicsList->GetPhysics("neutronTrackingCut")))}) [[likely]] {
-        neutronTrackingCut->SetTimeLimit(10_ms);
-        neutronTrackingCut->SetKineticEnergyLimit(300_MeV);
-    } else {
-        Mustard::Geant4X::MasterException<JustWarning>(
-            "The physics list has no 'neutronTrackingCut'; the neutron tracking cut is not replaced.");
-    }
     // Enable the extra processes of G4EmExtraPhysics.
     if (const auto emExtra{const_cast<G4EmExtraPhysics*>(dynamic_cast<const G4EmExtraPhysics*>(
             physicsList->GetPhysics("G4GammaLeptoNuclearPhys")))}) [[likely]] {
@@ -115,8 +111,9 @@ auto main(int argc, char* argv[]) -> int {
     G4EmParameters::Instance()->SetMaxEnergy(1_PeV);
     // Register Physics list
     runManager.SetUserInitialization(physicsList);
-    // Default production cuts: gamma 2.5 km, e- 340 m, e+ 360 m, proton 1 m.
-    MusAirS::SetDefaultProductionCut();
+    // Default cuts: production (e- 340 m, e+ 360 m, gamma 2.5 km, ERN 1 m),
+    // tracking (100 MeV) and neutron (10 ms).
+    MusAirS::Cut::Instance().ApplyDefaultCut();
 
     // Register detector construction
     runManager.SetUserInitialization(new MusAirS::DetectorConstruction{env.VerboseLevelReach<'I'>()});

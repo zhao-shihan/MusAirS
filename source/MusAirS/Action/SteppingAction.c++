@@ -18,9 +18,9 @@
 
 #include "MusAirS/Action/SteppingAction.h++"
 #include "MusAirS/Analysis.h++"
+#include "MusAirS/Cut.h++"
 
 #include "Mustard/Geant4X/Management/Exception.h++"
-#include "Mustard/Utility/LiteralUnit.h++"
 
 #include "G4Event.hh"
 #include "G4EventManager.hh"
@@ -38,14 +38,11 @@
 
 namespace MusAirS::inline Action {
 
-using namespace Mustard::LiteralUnit::Energy;
-
 SteppingAction::SteppingAction() :
     PassiveSingleton{this},
     G4UserSteppingAction{},
-    fTrackingCut{100_MeV},
-    fGroundPhysicalVolume{},
-    fPhysicsMessengerRegister{this} {}
+    fCut{&Cut::Instance()},
+    fGroundPhysicalVolume{} {}
 
 auto SteppingAction::UserSteppingAction(const G4Step* step) -> void {
     const auto track{step->GetTrack()};
@@ -60,7 +57,8 @@ auto SteppingAction::UserSteppingAction(const G4Step* step) -> void {
     }
 
     // Kill stable particles below the tracking cut.
-    if (track->GetParticleDefinition()->GetPDGStable() and track->GetKineticEnergy() < fTrackingCut) {
+    if (track->GetParticleDefinition()->GetPDGStable() and
+        track->GetKineticEnergy() < fCut->TrackingCut()) {
         track->SetTrackStatus(fStopAndKill);
         return;
     }

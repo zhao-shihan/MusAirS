@@ -9,7 +9,7 @@
 
 /run/initialize
 
-/MusAirS/Action/SwitchToPCR
+/MusAirS/Generator/SwitchToPCR
 /MusAirS/PCR/Particle                        gamma
 /MusAirS/PCR/Energy/Spectrum/Formula         x^-2
 /MusAirS/PCR/Energy/Min                      2 GeV

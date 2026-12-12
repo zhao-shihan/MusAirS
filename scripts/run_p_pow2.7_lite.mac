@@ -9,7 +9,7 @@
 
 /run/initialize
 
-/MusAirS/Action/SwitchToPCR
+/MusAirS/Generator/SwitchToPCR
 /MusAirS/PCR/Particle                        proton
 /MusAirS/PCR/Energy/Spectrum/Formula         x^-2.7
 /MusAirS/PCR/Energy/Min                      12.4 GeV  # vertical geomagnetic cutoff at Zhaoqing (13.3 GV)
@@ -17,7 +17,7 @@
 /MusAirS/PCR/Energy/Sampling/Mode            EnergyFlux
 /MusAirS/PCR/Direction/Sampling/Mode         ZenithPower
 
-/MusAirS/Action/KillEMShower yes
+/MusAirS/Cut/KillEMShower yes
 /MusAirS/Analysis/SavePrimaryVertexData no
 
 #############################################################################
