@@ -20,6 +20,8 @@
 #include "MusAirS/Detector/Description/Earth.h++"
 #include "MusAirS/Detector/Description/World.h++"
 
+#include "Mustard/Utility/LiteralUnit.h++"
+
 #include "G4Box.hh"
 #include "G4GeometryTolerance.hh"
 #include "G4LogicalVolume.hh"
@@ -33,7 +35,8 @@ auto Earth::Construct(bool checkOverlaps) -> void {
     const auto& earth{Description::Earth::Instance()};
     const auto& world{Description::World::Instance()};
 
-    const auto halfThickness{1e3 * G4GeometryTolerance::GetInstance()->GetSurfaceTolerance()};
+    using namespace Mustard::LiteralUnit::Length;
+    const auto halfThickness{1e3 * G4GeometryTolerance::GetInstance()->GetSurfaceTolerance() + 50_m};
     const auto solid{Make<G4Box>(
         earth.Name(),
         world.Width() / 2,

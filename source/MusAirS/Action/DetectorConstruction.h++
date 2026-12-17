@@ -44,8 +44,10 @@ class DetectorConstruction final : public Mustard::Env::PassiveSingleton<Detecto
 public:
     DetectorConstruction(bool checkOverlap);
 
-    auto MinDriverStep(double val) -> void { fMinDriverStep = val; }
     auto DeltaChord(double val) -> void { fDeltaChord = val; }
+    auto DeltaIntersection(double val) -> void { fDeltaIntersection = val; }
+    auto DeltaOneStep(double val) -> void { fDeltaOneStep = val; }
+    auto MinDriverStep(double val) -> void { fMinDriverStep = val; }
 
     auto Construct() -> G4VPhysicalVolume* override;
 
@@ -59,8 +61,10 @@ public:
 private:
     bool fCheckOverlap;
 
-    double fMinDriverStep;
     double fDeltaChord;
+    double fDeltaIntersection;
+    double fDeltaOneStep;
+    double fMinDriverStep;
 
     std::unique_ptr<Mustard::Detector::Definition::DefinitionBase> fWorld;
 

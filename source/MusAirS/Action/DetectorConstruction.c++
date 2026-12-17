@@ -49,8 +49,10 @@ DetectorConstruction::DetectorConstruction(bool checkOverlap) :
     PassiveSingleton{this},
     G4VUserDetectorConstruction{},
     fCheckOverlap{checkOverlap},
-    fMinDriverStep{1_cm},
     fDeltaChord{1_m},
+    fDeltaIntersection{1_cm},
+    fDeltaOneStep{0.1_mm},
+    fMinDriverStep{1_cm},
     fWorld{},
     fNumericMessengerRegister{this} {
     DetectorMessenger::EnsureInstantiation();
@@ -80,7 +82,10 @@ auto DetectorConstruction::Construct() -> G4VPhysicalVolume* {
     const auto driver{new Driver{fMinDriverStep, stepper, 12}}; // clang-format on
     const auto chordFinder{new G4ChordFinder{driver}};
     chordFinder->SetDeltaChord(fDeltaChord);
-    fWorld->RegisterField(std::make_unique<G4FieldManager>(field, chordFinder), false);
+    auto fieldManager{std::make_unique<G4FieldManager>(field, chordFinder)};
+    fieldManager->SetDeltaIntersection(fDeltaIntersection);
+    fieldManager->SetDeltaOneStep(fDeltaOneStep);
+    fWorld->RegisterField(std::move(fieldManager), false);
 
     return fWorld->PhysicalVolume();
 }

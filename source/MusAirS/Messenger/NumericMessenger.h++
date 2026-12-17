@@ -46,8 +46,10 @@ public:
 
 private:
     std::unique_ptr<G4UIdirectory> fDirectory;
-    std::unique_ptr<G4UIcmdWithADoubleAndUnit> fMinDriverStep;
     std::unique_ptr<G4UIcmdWithADoubleAndUnit> fDeltaChord;
+    std::unique_ptr<G4UIcmdWithADoubleAndUnit> fDeltaIntersection;
+    std::unique_ptr<G4UIcmdWithADoubleAndUnit> fDeltaOneStep;
+    std::unique_ptr<G4UIcmdWithADoubleAndUnit> fMinDriverStep;
 };
 
 } // namespace Messenger
