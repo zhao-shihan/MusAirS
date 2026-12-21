@@ -17,7 +17,7 @@ Simulation of cosmic ray air shower.
   - [Coordinate convention](#coordinate-convention)
     - [Coordinate system](#coordinate-system)
     - [Angular Coordinate (in result)](#angular-coordinate-in-result)
-  - [Choose an alternative physics list](#choose-an-alternative-physics-list)
+  - [Choose a physics list](#choose-a-physics-list)
     - [Physics configuration](#physics-configuration)
   - [Run macro](#run-macro)
   - [Geometry and field](#geometry-and-field)
@@ -43,14 +43,16 @@ Simulation of cosmic ray air shower.
 
 ### Dependencies
 
-MusAirS requires [Mustard](https://github.com/zhao-shihan/Mustard) and its [dependencies](https://github.com/zhao-shihan/Mustard?tab=readme-ov-file#required-dependencies):
+MusAirS requires [Mustard](https://github.com/zhao-shihan/Mustard) 0.26.1220 or later and its [dependencies](https://github.com/zhao-shihan/Mustard?tab=readme-ov-file#required-dependencies):
 
 - ROOT ≥ 6.36.00 (components `Core Imt MathCore Hist Tree ROOTDataFrame ROOTNTuple RIO`),
-- Geant4 ≥ 11.1.0 (components `ui_all gdml vis_all`),
+- Geant4 ≥ 11.2.0 (components `ui_all gdml vis_all`),
 - MPI ≥ 4.1,
 - CMake ≥ 3.25, Ninja (or GNU Make), and GCC ≥ 13, Clang ≥ 19, IntelLLVM ≥ 2025 or MSVC ≥ 19.50.
 
 MusAirS finds Mustard with CPM. An installed Mustard is used when `find_package` finds one; otherwise CPM downloads it into the source cache `.cache/cpm`. The first configure needs network, and later configures reuse the cache.
+
+CRMC support is enabled by default on Linux. CRMC is the generator framework; MusAirS currently provides the EPOS.LHC-R model on top of it. The model-independent G4 integration is in `source/MusAirS/Physics/CRMC/`, and the EPOS-specific code is in `source/MusAirS/Physics/CRMC/EPOSLHCR/`, so other CRMC models, such as QGSJET, can be added as sibling modules later. CPM first tries an installed, patched CRMC v2.2.1 (`find_package`, for example with `CMAKE_PREFIX_PATH`), and otherwise downloads CRMC v2.2.1 and builds its static libraries. The EPOS.LHC-R tables are installed by MusAirS when CRMC is built from source; an installed CRMC supplies its own `share/crmc` and `etc/crmc.param`. CRMC is Linux-only: on other platforms configure fails unless `-DMUSAIRS_USE_CRMC=OFF` is passed. A Fortran compiler is required when CRMC is built from source or an installed static CRMC is used; an installed shared CRMC does not need one.
 
 ### How to build (GNU/Linux)
 
@@ -68,6 +70,9 @@ Useful build options:
 | `MUSAIRS_ENABLE_IPO`                               | `ON`          | LTO/IPO in Release, for the MusAirS target               |
 | `MUSAIRS_USE_SHARED_MSVC_RT`                       | `ON`          | MSVC runtime library, shared (`.dll`) or static (`.lib`) |
 | `MUSAIRS_WERROR`                                   | `OFF`         | treat MusAirS compilation warnings as errors             |
+| `MUSAIRS_USE_CRMC`                                 | `ON`          | enable CRMC support (Linux only)                         |
+| `MUSAIRS_CRMC_HEPEVT_SIZE`                         | `10000`       | HEPEVT capacity when CRMC is built from source           |
+| `MUSAIRS_CRMC_STRICT_ENERGY_CHECK`                 | `OFF`         | extra CRMC model final-state energy diagnostic warnings  |
 
 An in-tree Mustard inherits the `MUSAIRS_UNITY_BUILD`, `MUSAIRS_FULL_UNITY_BUILD` and `MUSAIRS_USE_SHARED_MSVC_RT` values and is built with `MUSTARD_USE_FFTW=OFF`; its other options keep their defaults.
 
@@ -87,7 +92,7 @@ Useful runtime options (provided by Mustard's CLI):
 | `--lite`                                           | do not print the Mustard banner                                                                                                                                                       |
 | `--rng <engine>`                                   | random engine, one of `xoshiro256**`, `xoshiro256++`, `xoshiro256+`, `xoshiro512**`, `xoshiro512++`, `xoshiro512+`, `mt1993764`, `mt1993732` and `splitmix64`; default `xoshiro512**` |
 | `--seed <int64>`                                   | seed; `0` means a random device, otherwise deterministic (a predefined deterministic seed is used by default)                                                                         |
-| `--physics-list <list>`                            | Geant4 reference physics list                                                                                                                                                         |
+| `--physics-list <list>`                            | Geant4 reference or registered physics list                                                                                                                                           |
 | `--import-dd`, `--export-dd`, `--emport-dd <file>` | detector description import/export/emport before `/run/initialize`                                                                                                                    |
 | `--mustard-version`, `--mustard-version-short`     | print the Mustard version                                                                                                                                                             |
 
@@ -139,24 +144,30 @@ In a parallel run each MPI process writes its own output file inside a directory
 
 $\hat{\boldsymbol{p}}$ is the momentum direction at the end of the track (at the ground surface for the hitting track). Both angles describe the arrival direction, opposite to $\hat{\boldsymbol{p}}$; `Zenith` is the cosine of the arrival zenith angle.
 
-## Choose an alternative physics list
+## Choose a physics list
 
-MusAirS uses FTFP_BERT as the default physics list. Change it with `--physics-list`:
+With CRMC support enabled, the default physics list is `EPOS.LHC-R_FTFP_BERT`. It uses EPOS.LHC-R for high-energy hadronic inelastic interactions of nucleons, pions, kaons, and positive nuclei, and caps the reference high-energy string model at the upper transition edge. Projectiles that EPOS.LHC-R does not support, including photons, leptons, hyperons, charmed and bottom hadrons, and anti-nuclei, keep their reference models. Change the list with `--physics-list`, for example:
 ```sh
-MusAirS --physics-list QGSP_BERT
+MusAirS --physics-list EPOS.LHC-R-noHadResc_FTFP_BERT
 ```
-It accepts a [Geant4 reference physics list](https://geant4-userdoc.web.cern.ch/UsersGuides/PhysicsListGuide/html/reference_PL/index.html) name as its argument. The electromagnetic part is replaced by `EM Opt1`, so electromagnetic suffixes have no effect.
+The registered EPOS.LHC-R lists are `EPOS.LHC-R_` and `EPOS.LHC-R-noHadResc_` followed by one of `FTFP_BERT`, `QGSP_BERT`, `FTFQGSP_BERT`, `FTFP_INCLXX` and `QGSP_INCLXX`. The `noHadResc` variants disable EPOS.LHC-R hadronic rescattering. Any [Geant4 reference physics list](https://geant4-userdoc.web.cern.ch/UsersGuides/PhysicsListGuide/html/reference_PL/index.html) is also accepted. Without CRMC support the default is `FTFP_BERT`. The electromagnetic part is replaced by `EM Opt1`, so electromagnetic suffixes have no effect.
+
+The EPOS.LHC-R/high-energy string transition range defaults to 300-500 GeV. It can be changed with unit-bearing Geant4 commands before `/run/initialize` (PreInit) or in the Idle state. After the model groups are registered, the setters reject values that overlap lower-energy models in a group or reach the upper limit of the replaced high-energy model. A PreInit setting is applied before that registration and can cause affected groups to be skipped:
+```text
+/MusAirS/Physics/CRMC/EPOSLHCR/TransitionMin 300 GeV
+/MusAirS/Physics/CRMC/EPOSLHCR/TransitionMax 500 GeV
+```
 
 ### Physics configuration
 
-The rest of the physics configuration is set by the program itself, so that every run uses it even if the macro says nothing about it.
+The common physics configuration is part of the MusAirS physics-list mixin, so every MusAirS physics list starts with it; the same configuration is also applied to reference lists selected through `--physics-list`. It is set by the program itself even if the macro says nothing about it.
 
 - The default production cuts are **340 m** for e-, **360 m** for e+, **2.5 km** for gamma and **1 m** for the proton, i.e. 98.8 MeV, 99.8 MeV, 25 MeV and 100 MeV in 1 atm air. The proton cut is the kinetic-energy threshold of the recoiling nucleus in an elastic scatter, and Geant4's linear range-to-energy convention gives 1 m = 100 MeV. The gamma energy threshold is limited by Geant4's range table; a larger range does not lower it. For gamma and e± the same range cuts correspond to lower energies at altitude because the air is thinner; the proton converter is linear and stays at 100 MeV. Restore these values with `/MusAirS/Cut/RestoreDefaultProductionCut`.
 - Stable particles with kinetic energy below **100 MeV** are killed at production and after each step; set the threshold with `/MusAirS/Cut/TrackingCut` (`0 MeV` disables it). Primaries are included. Unstable particles (muons, pions) are not cut, so their decays are preserved; the neutron kinetic-energy limit follows this value (see below).
 - The reference-list neutron tracking cut of 10 us is replaced by a **10 ms** time limit; its kinetic-energy limit is the same as `/MusAirS/Cut/TrackingCut` (**100 MeV** by default). The default time cut would stop neutrons long before the first interaction of a primary from 100 km, about 280 us. `TrackingCut 0 MeV` disables both kinetic-energy cuts; the 10 ms time limit remains. Changing the tracking cut updates the neutron process in place; no physics table is rebuilt.
 - The hadronic and electromagnetic tables are extended to **1 PeV**.
-- The gamma to muon pair, positron to muon pair, muon to muon pair, positron to hadrons processes of `G4EmExtraPhysics` are enabled in `main`. These extra processes can be switched off with Geant4 commands before `/run/initialize`.
-- Spin-dependent decay is enabled for muons, and the more complete hadron decay tables and the meson decay-with-spin extension are registered.
+- The gamma to muon pair, positron to muon pair, muon to muon pair and positron to hadrons processes of `G4EmExtraPhysics` are enabled by the MusAirS physics-list configuration. These extra processes can be switched off with Geant4 commands before `/run/initialize`.
+- Spin-dependent decay is enabled for muons, and the more complete hadron decay tables and the hadron decay-with-spin extension are registered.
 
 The `/MusAirS/Cut/KillEMShower`, `/MusAirS/Cut/KillNeutrino` and `/MusAirS/Cut/KillChargedPion` switches discard the corresponding particles right after production. `KillEMShower yes` also sets the gamma, e- and e+ cuts to the maximum range cut (the proton cut stays at 1 m) and kills the electromagnetic shower; `no` restores the default 340 m, 360 m and 2.5 km EM cuts (the proton cut is not touched) and prints a warning. The `lite` and `wo_pipm` example macros use `yes`, which is suitable when only muons from pion and kaon decay are of interest; the maximum range cut saturates at 9.55 GeV, so only secondaries above that energy are produced. All remaining particles are transported, and those that reach the ground are recorded.
 
@@ -284,13 +295,13 @@ The spectrum is sampled with one of five modes, selected by
 
 With $f(E)$ the physical spectrum and $g(E)$ the proposal distribution, the energy weight is $w_E(E)=f(E)/g(E)$. Direction sampling adds a weight $w_\Omega(\Omega)$, so the stored event weight is $w_E(E)\,w_\Omega(\Omega)$; in the default `ZenithPower` direction mode ($n=2$) $w_\Omega(\Omega)=\frac{2}{3}(1-u_{\min}^3)\cos^{-1}\theta$. The weights are stored so that every distribution can be reweighted afterwards.
 
-| Mode                | $g(E)$                               | $w_E(E)$                                 | Use                                                                |
-| ------------------- | ------------------------------------ | ---------------------------------------- | ------------------------------------------------------------------ |
-| `Direct`            | $f(E)/I_f$                           | $I_f$                                    | reference, best for the lowest decade, cheapest per event          |
-| `EnergyFlux`        | $E f(E)/I_{Ef}$                      | $I_{Ef}/E$                               | default for production, equal expected signal per event            |
-| `LogUniform`        | $1/[E\ln(E_{\max}/E_{\min})]$        | $f(E)E\ln(E_{\max}/E_{\min})$            | equal statistics per decade of energy                              |
-| `Uniform`           | $1/(E_{\max}-E_{\min})$              | $f(E)(E_{\max}-E_{\min})$                | exploring a wide range quickly                                     |
-| `Custom`            | $g_{\text{user}}(E)/I_{\text{user}}$ | $f(E)I_{\text{user}}/g_{\text{user}}(E)$ | shaping the sample toward the observable of interest               |
+| Mode         | $g(E)$                               | $w_E(E)$                                 | Use                                                       |
+| ------------ | ------------------------------------ | ---------------------------------------- | --------------------------------------------------------- |
+| `Direct`     | $f(E)/I_f$                           | $I_f$                                    | reference, best for the lowest decade, cheapest per event |
+| `EnergyFlux` | $E f(E)/I_{Ef}$                      | $I_{Ef}/E$                               | default for production, equal expected signal per event   |
+| `LogUniform` | $1/[E\ln(E_{\max}/E_{\min})]$        | $f(E)E\ln(E_{\max}/E_{\min})$            | equal statistics per decade of energy                     |
+| `Uniform`    | $1/(E_{\max}-E_{\min})$              | $f(E)(E_{\max}-E_{\min})$                | exploring a wide range quickly                            |
+| `Custom`     | $g_{\text{user}}(E)/I_{\text{user}}$ | $f(E)I_{\text{user}}/g_{\text{user}}(E)$ | shaping the sample toward the observable of interest      |
 
 `EnergyFlux` samples the differential energy flux $E f(E)$, with $I_{Ef}=\int E f(E)\,\mathrm{d}E$ over the sampled range. Its weight is $w_E=I_{Ef}/E$. A shower's mean ground signal — call it $N(E)$ — grows roughly linearly with energy, so this weight gives every event the same expected signal; the effective sample size per event is maximal, up to shower fluctuations. This is the importance-sampling optimum $g\propto fN$ for a total-signal measurement. Because a high-energy shower also costs more to simulate, the CPU-optimal distribution is steeper, close to $f\sqrt E$; `EnergyFlux` is still far more efficient than `LogUniform`, whose weight spans $E^{1-\gamma}$ over the range.
 
@@ -320,11 +331,11 @@ The `ZenithPower` exponent, the `Custom` proposal distribution, and its sampling
 
 Let $f(\Omega)=\cos\theta/\pi$ be the physical angular distribution over the full downward hemisphere and $g(\Omega)$ the proposal distribution; let $u_{\min}=\cos\theta_{\max}$. The world accepts the fraction $1-u_{\min}^2$ of $f(\Omega)$, and the direction weight includes that acceptance. The modes sample $g(\Omega)$ and assign
 
-| Mode                | $g(\Omega)$                           | $w_\Omega(\Omega)$                                                        |
-| ------------------- | ------------------------------------- | ------------------------------------------------------------------------- |
-| `Direct`            | $\propto \cos\theta$                  | $1-u_{\min}^2$                                                            |
-| `ZenithPower`       | $\propto \cos^n\theta$                | $\frac{2}{n+1}(1-u_{\min}^{n+1})\cos^{1-n}\theta$                         |
-| `Custom`            | $\propto g_{\text{user}}(\cos\theta)$ | $\frac{2\cos\theta\,I_{\text{user},\Omega}}{g_{\text{user}}(\cos\theta)}$ |
+| Mode          | $g(\Omega)$                           | $w_\Omega(\Omega)$                                                        |
+| ------------- | ------------------------------------- | ------------------------------------------------------------------------- |
+| `Direct`      | $\propto \cos\theta$                  | $1-u_{\min}^2$                                                            |
+| `ZenithPower` | $\propto \cos^n\theta$                | $\frac{2}{n+1}(1-u_{\min}^{n+1})\cos^{1-n}\theta$                         |
+| `Custom`      | $\propto g_{\text{user}}(\cos\theta)$ | $\frac{2\cos\theta\,I_{\text{user},\Omega}}{g_{\text{user}}(\cos\theta)}$ |
 
 Here $g_{\text{user}}(\cos\theta)$ is the user-supplied distribution, and for `Custom` $I_{\text{user},\Omega}=\int_{u_{\min}}^{1} g_{\text{user}}(u)\,\mathrm{d}u$. The `ZenithPower` exponent must be finite and non-negative; the default is $n=2$, so the `Power` command can be omitted for that value. $n=1$ reproduces `Direct`, and $n=0$ gives a uniform distribution in $\cos\theta$ (uniform solid angle). The physical $f(\Omega)$ is normalized over the full downward hemisphere; each mode's weight has expectation $1-u_{\min}^2$ over the accepted cone, and $g_{\text{user}}(\cos\theta)$ must have a finite positive integral and positive values over the sampled range.
 

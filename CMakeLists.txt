@@ -43,12 +43,25 @@ list(APPEND CMAKE_MODULE_PATH ${MUSAIRS_CMAKE_MODULE_PATH})
 include(CMakeDependentOption)
 
 # Options (ON/OFF)
+option(MUSAIRS_CRMC_STRICT_ENERGY_CHECK "Enable extra CRMC model final-state energy diagnostics." OFF)
 option(MUSAIRS_ENABLE_IPO "Build MusAirS with interprocedural optimization (LTO in Release)." ON)
 option(MUSAIRS_FULL_UNITY_BUILD "Build MusAirS with unity build technique COMPLETELY." OFF)
 option(MUSAIRS_SHOW_EVEN_MORE_COMPILER_WARNINGS "Add compiler flag to show even more compiler warnings (GCC: -Weffc++, Clang: -Weverything, MSVC: /Wall)." OFF)
+option(MUSAIRS_USE_CRMC "Enable CRMC support (Linux only)." ON)
 option(MUSAIRS_USE_SHARED_MSVC_RT "Select the MSVC runtime library for use (MSVC only). ON for shared (.dll), OFF for static (.lib)." ON)
 option(MUSAIRS_WERROR "Treat MusAirS compilation warnings as errors." OFF)
+set(MUSAIRS_CRMC_HEPEVT_SIZE 10000 CACHE STRING "HEPEVT capacity when CRMC is built from source.")
 cmake_dependent_option(MUSAIRS_UNITY_BUILD "Build MusAirS with unity build technique." OFF "NOT MUSAIRS_FULL_UNITY_BUILD" ON)
+
+# =============================================================================
+# Check system
+# =============================================================================
+
+if(MUSAIRS_USE_CRMC AND NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    message(FATAL_ERROR
+        "CRMC support is only available on Linux. "
+        "Configure with -DMUSAIRS_USE_CRMC=OFF to build MusAirS without it.")
+endif()
 
 # =============================================================================
 # Check compiler
@@ -107,6 +120,8 @@ message(STATUS "MusAirS install path: ${CMAKE_INSTALL_PREFIX} (add -DCMAKE_INSTA
 # Compile configs and dependencies
 # =============================================================================
 
+include(GNUInstallDirs)
+
 # Global compile configs, before finding dependencies.
 include(MusAirSGlobalCompileConfig)
 # Dependencies are built in-tree but never installed, so they must be static.
@@ -130,12 +145,27 @@ configure_file(
 
 # Add sources and declare the target executable.
 file(GLOB_RECURSE MUSAIRS_SRC CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/source/MusAirS/*.c++)
+set(MUSAIRS_CRMC_PHYSICS_DIR ${PROJECT_SOURCE_DIR}/source/MusAirS/Physics/CRMC)
+file(GLOB_RECURSE MUSAIRS_CRMC_SRC CONFIGURE_DEPENDS ${MUSAIRS_CRMC_PHYSICS_DIR}/*.c++)
+if(NOT MUSAIRS_USE_CRMC)
+    list(REMOVE_ITEM MUSAIRS_SRC ${MUSAIRS_CRMC_SRC})
+endif()
 add_executable(MusAirS ${MUSAIRS_SRC})
 add_executable(MusAirS::MusAirS ALIAS MusAirS)
 target_include_directories(MusAirS PRIVATE ${PROJECT_SOURCE_DIR}/source)
 target_link_libraries(MusAirS PRIVATE Mustard::Mustard)
+if(MUSAIRS_USE_CRMC)
+    target_link_libraries(MusAirS PRIVATE ${MUSAIRS_CRMC_LINK_LIBRARIES})
+    if(MUSAIRS_CRMC_INCLUDE_DIRECTORIES)
+        target_include_directories(MusAirS SYSTEM PRIVATE ${MUSAIRS_CRMC_INCLUDE_DIRECTORIES})
+    endif()
+    target_compile_definitions(MusAirS PRIVATE ${MUSAIRS_CRMC_COMPILE_DEFINITIONS})
+endif()
 target_compile_options(MusAirS PRIVATE ${MUSAIRS_PRIVATE_COMPILE_OPTIONS})
-target_compile_definitions(MusAirS PRIVATE ${MUSAIRS_PRIVATE_COMPILE_DEFINITIONS})
+target_compile_definitions(MusAirS PRIVATE
+    ${MUSAIRS_PRIVATE_COMPILE_DEFINITIONS}
+    MUSAIRS_USE_CRMC=$<BOOL:${MUSAIRS_USE_CRMC}>
+    MUSAIRS_CRMC_STRICT_ENERGY_CHECK=$<BOOL:${MUSAIRS_CRMC_STRICT_ENERGY_CHECK}>)
 set_target_properties(MusAirS PROPERTIES
     CXX_STANDARD_REQUIRED ON
     CXX_EXTENSIONS OFF)
@@ -161,6 +191,42 @@ if(MUSAIRS_ENABLE_IPO AND MUSAIRS_ENABLE_IPO_SUPPORTED)
     set_property(TARGET MusAirS PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
 endif()
 
+# EPOS.LHC-R data for a source-built CRMC.
+if(MUSAIRS_USE_CRMC AND MUSAIRS_CRMC_FROM_SOURCE)
+    set(MUSAIRS_CRMC_BUILD_DATA_DIR ${CMAKE_BINARY_DIR}/share/MusAirS/crmc)
+    set(MUSAIRS_CRMC_EPOSLHCR_TABLES
+        epos.inics epos.inics.nf epos.inidi epos.iniev epos.inirj
+        epos.inirj.nf epos.initl idt.dt idresi.dt idky5.dt tables.dat)
+    file(MAKE_DIRECTORY ${MUSAIRS_CRMC_BUILD_DATA_DIR})
+    set(MUSAIRS_CRMC_BUILD_DATA_FILES "")
+    foreach(table IN LISTS MUSAIRS_CRMC_EPOSLHCR_TABLES)
+        configure_file(
+            ${MUSAIRS_CRMC_SOURCE_DIR}/tabs/${table}
+            ${MUSAIRS_CRMC_BUILD_DATA_DIR}/${table}
+            COPYONLY)
+        list(APPEND MUSAIRS_CRMC_BUILD_DATA_FILES ${MUSAIRS_CRMC_BUILD_DATA_DIR}/${table})
+    endforeach()
+    set(CRMC_TABDIR ${MUSAIRS_CRMC_BUILD_DATA_DIR})
+    configure_file(
+        ${MUSAIRS_CRMC_SOURCE_DIR}/src/crmc.param.in
+        ${MUSAIRS_CRMC_BUILD_DATA_DIR}/crmc.param
+        @ONLY)
+    unset(CRMC_TABDIR)
+
+    file(RELATIVE_PATH MUSAIRS_CRMC_BUILD_PARAM_RELATIVE
+        "${CMAKE_CURRENT_BINARY_DIR}"
+        "${MUSAIRS_CRMC_BUILD_DATA_DIR}/crmc.param")
+    file(RELATIVE_PATH MUSAIRS_CRMC_INSTALL_PARAM_RELATIVE
+        "${CMAKE_INSTALL_FULL_BINDIR}"
+        "${CMAKE_INSTALL_FULL_DATAROOTDIR}/MusAirS/crmc/crmc.param")
+    target_compile_definitions(MusAirS PRIVATE
+        "MUSAIRS_CRMC_BUILD_PARAM_RELATIVE=\"${MUSAIRS_CRMC_BUILD_PARAM_RELATIVE}\""
+        "MUSAIRS_CRMC_INSTALL_PARAM_RELATIVE=\"${MUSAIRS_CRMC_INSTALL_PARAM_RELATIVE}\"")
+elseif(MUSAIRS_USE_CRMC)
+    # System CRMC: the installed share/crmc and etc/crmc.param are used directly.
+    message(STATUS "MusAirS will use the installed CRMC data at ${CRMC_DATA_DIR}.")
+endif()
+
 # Copy the whole scripts directory to the build directory at build time, so a
 # newly added macro, script or data file is picked up without re-configuring.
 # The macros and the primary-spectrum builder land at the build root; the
@@ -180,3 +246,12 @@ install(DIRECTORY ${PROJECT_SOURCE_DIR}/scripts/
     DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/MusAirS)
 install(FILES ${PROJECT_SOURCE_DIR}/COPYING DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/MusAirS)
 install(FILES ${PROJECT_SOURCE_DIR}/README.md DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/MusAirS)
+if(MUSAIRS_USE_CRMC AND MUSAIRS_CRMC_FROM_SOURCE)
+    install(FILES ${MUSAIRS_CRMC_BUILD_DATA_FILES}
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/MusAirS/crmc)
+    install(CODE "
+        file(READ \"${MUSAIRS_CRMC_SOURCE_DIR}/src/crmc.param.in\" _musairs_crmc_param)
+        string(REPLACE \"@CRMC_TABDIR@\" \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_DATAROOTDIR}/MusAirS/crmc\" _musairs_crmc_param \"\${_musairs_crmc_param}\")
+        file(WRITE \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_DATAROOTDIR}/MusAirS/crmc/crmc.param\" \"\${_musairs_crmc_param}\")
+    ")
+endif()

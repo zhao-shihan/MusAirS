@@ -1,0 +1,623 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 0f06c4e..cf14fe4 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -16,6 +16,7 @@ CRMC_OPTION (CRMC_STATIC "Build with static library" OFF)   #if ON should not co
+ OPTION (CRMC_PROG       "Build standalone CRMC program" ON) # standard CRMC installation (crmc program)
+ OPTION (CRMC_GEANT4     "Build with geant4 interface"   OFF)  # crmc-geant4 interface 
+ OPTION (CRMC_GEANT4PHYS "Build with geant4 interface"   OFF)  # crmc geant4 physics list (requires geant4 to be installed)
++OPTION (CRMC_INSTALL    "Install CRMC targets and data" ON)
+ 
+ CRMC_OPTION (CRMC_ENABLE_ROOT "Build with ROOT support" OFF)   # not encouraged (switch off HepMC2) ! Please use HepMC
+ 
+@@ -55,8 +56,8 @@ if (CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+   set (CMAKE_INSTALL_PREFIX $ENV{PWD} CACHE PATH "default install path" FORCE )
+ endif()
+ 
+-MESSAGE (STATUS "source  ${CMAKE_SOURCE_DIR}")
+-MESSAGE (STATUS "build   ${CMAKE_BINARY_DIR}")
++MESSAGE (STATUS "source  ${PROJECT_SOURCE_DIR}")
++MESSAGE (STATUS "build   ${PROJECT_BINARY_DIR}")
+ MESSAGE (STATUS "install ${CMAKE_INSTALL_PREFIX}")
+ 
+ ## The version number. Only nummeric PLEASE!
+@@ -80,7 +81,7 @@ message("FFLAGS: ${CMAKE_FORTRAN_FLAGS}")
+ #add some warning to the compiler flags
+ FOREACH(lang C CXX Fortran)
+   IF(CMAKE_${lang}_COMPILER_ID STREQUAL GNU)
+-    ADD_COMPILE_OPTIONS(-Wunused -Wuninitialized -O0)
++    ADD_COMPILE_OPTIONS(-Wunused -Wuninitialized)
+   ENDIF()
+ ENDFOREACH()
+ 
+@@ -147,7 +148,7 @@ ENDFOREACH()
+ 
+ 
+ ## find packages
+-SET (CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/CMakeModules"
++SET (CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMakeModules"
+   CACHE PATH "Module Path" FORCE)
+ 
+ SET (CRMC_SOURCES
+@@ -164,7 +165,7 @@ SET (CRMC_HEADERS
+   src/OutputPolicyNone.h
+   src/OutputPolicyLHE.h
+   src/CRMCoptions.h
+-  ${CMAKE_BINARY_DIR}/src/CRMCinterface.h)
++  ${PROJECT_BINARY_DIR}/src/CRMCinterface.h)
+ 
+ set(CMAKE_CXX_STANDARD 14)
+ set(CMAKE_CXX_STANDARD_REQUIRED ON)
+@@ -294,24 +295,27 @@ configure_file(src/dpmjet/3.0-6/pythia6115dpm3v1.f-HEPMCTEMPLATE
+ 
+ ## configure a header file to pass some of the CMake settings to the source code
+ CONFIGURE_FILE (
+-  "${CMAKE_SOURCE_DIR}/src/CRMCconfig.h.in"
+-  "${CMAKE_BINARY_DIR}/src/CRMCconfig.h"
++  "${PROJECT_SOURCE_DIR}/src/CRMCconfig.h.in"
++  "${PROJECT_BINARY_DIR}/src/CRMCconfig.h"
+   )
+-INSTALL (FILES ${CMAKE_BINARY_DIR}/src/CRMCconfig.h DESTINATION include/crmc)
++IF (CRMC_INSTALL)
++  INSTALL (FILES ${PROJECT_BINARY_DIR}/src/CRMCconfig.h DESTINATION include/crmc)
++ENDIF (CRMC_INSTALL)
+ 
+-INCLUDE_DIRECTORIES ("${CMAKE_SOURCE_DIR}/src")
+-INCLUDE_DIRECTORIES ("${CMAKE_BINARY_DIR}/src")
+-INCLUDE_DIRECTORIES ("${CMAKE_SOURCE_DIR}/externals/tclap-1.2.4/include")
+-#INCLUDE_DIRECTORIES ("${CMAKE_SOURCE_DIR}/src/readLib/externals/compress_stream/include")
+-#INCLUDE_DIRECTORIES ("${CMAKE_SOURCE_DIR}/src/readLib/")
++INCLUDE_DIRECTORIES ("${PROJECT_SOURCE_DIR}/src")
++INCLUDE_DIRECTORIES ("${PROJECT_BINARY_DIR}/src")
++INCLUDE_DIRECTORIES ("${PROJECT_SOURCE_DIR}/externals/tclap-1.2.4/include")
++#INCLUDE_DIRECTORIES ("${PROJECT_SOURCE_DIR}/src/readLib/externals/compress_stream/include")
++#INCLUDE_DIRECTORIES ("${PROJECT_SOURCE_DIR}/src/readLib/")
+ 
+ # Set basic model source files
+ FILE(GLOB base_files
+-  ${CMAKE_SOURCE_DIR}/src/crmc-aaa.f
+-  ${CMAKE_SOURCE_DIR}/src/models.F)
++  ${PROJECT_SOURCE_DIR}/src/crmc-aaa.f
++  ${PROJECT_SOURCE_DIR}/src/models.F
++  ${PROJECT_SOURCE_DIR}/src/CRMCreseed.f)
+ 
+ IF (NOT CRMC_EXT_RNDM)
+-  LIST(APPEND base_files ${CMAKE_SOURCE_DIR}/src/crmc-rndm.f)
++  LIST(APPEND base_files ${PROJECT_SOURCE_DIR}/src/crmc-rndm.f)
+ ENDIF (NOT CRMC_EXT_RNDM)
+ 
+ # The base and EPOS library used by all EGs (contain EPOS)
+@@ -331,10 +335,12 @@ IF (CRMC_STATIC)
+ ELSE (CRMC_STATIC)
+   add_library(Crmc SHARED ${CRMC_SOURCES})
+ ENDIF (CRMC_STATIC)
+-INSTALL (TARGETS Crmc
+-  RUNTIME DESTINATION bin
+-  LIBRARY DESTINATION lib
+-  ARCHIVE DESTINATION lib/static)
++IF (CRMC_INSTALL)
++  INSTALL (TARGETS Crmc
++    RUNTIME DESTINATION bin
++    LIBRARY DESTINATION lib
++    ARCHIVE DESTINATION lib/static)
++ENDIF (CRMC_INSTALL)
+ 
+ if (HEPMC_FOUND)
+   TARGET_LINK_LIBRARIES (Crmc ${HepMC_LIBRARIES})
+@@ -392,7 +398,7 @@ IF (${dpmjet_count} GREATER 1)
+ ENDIF()
+ 
+ IF (CRMC_QGSJET01)
+-  ADD_SUBDIRECTORY ("${CMAKE_SOURCE_DIR}/src/qgsjet")
++  ADD_SUBDIRECTORY ("${PROJECT_SOURCE_DIR}/src/qgsjet")
+   LIST(APPEND TABS qgsjet.dat)
+   LIST(APPEND TABS qgsjet.ncs)
+   LIST(APPEND STATIC_LIBS Qgsjet01)
+@@ -401,42 +407,42 @@ IF (CRMC_QGSJET01)
+ ENDIF (CRMC_QGSJET01)
+ 
+ IF (CRMC_GHEISHA)
+-  ADD_SUBDIRECTORY ("${CMAKE_SOURCE_DIR}/src/gheisha")
++  ADD_SUBDIRECTORY ("${PROJECT_SOURCE_DIR}/src/gheisha")
+   LIST(APPEND STATIC_LIBS Gheisha)
+   set_property(SOURCE src/models.F APPEND PROPERTY COMPILE_DEFINITIONS __GHEISHA__)
+   MESSAGE("GHeisha enabled")
+ ENDIF (CRMC_GHEISHA)
+ 
+ IF (CRMC_PYTHIA)
+-  ADD_SUBDIRECTORY ("${CMAKE_SOURCE_DIR}/src/pythia")
++  ADD_SUBDIRECTORY ("${PROJECT_SOURCE_DIR}/src/pythia")
+   LIST(APPEND STATIC_LIBS Pythia)
+   set_property(SOURCE src/models.F APPEND PROPERTY COMPILE_DEFINITIONS __PYTHIA__)
+   MESSAGE("Pythia enabled")
+ ENDIF (CRMC_PYTHIA)
+ 
+ IF (CRMC_HIJING)
+-  ADD_SUBDIRECTORY ("${CMAKE_SOURCE_DIR}/src/hijing")
++  ADD_SUBDIRECTORY ("${PROJECT_SOURCE_DIR}/src/hijing")
+   LIST(APPEND STATIC_LIBS Hijing)
+   set_property(SOURCE src/models.F APPEND PROPERTY COMPILE_DEFINITIONS __HIJING__)
+   MESSAGE("Hijing enabled")
+ ENDIF (CRMC_HIJING)
+ 
+ IF (CRMC_SIBYLL)
+-  ADD_SUBDIRECTORY ("${CMAKE_SOURCE_DIR}/src/sibyll")
++  ADD_SUBDIRECTORY ("${PROJECT_SOURCE_DIR}/src/sibyll")
+   LIST(APPEND STATIC_LIBS Sibyll)
+   set_property(SOURCE src/models.F APPEND PROPERTY COMPILE_DEFINITIONS __SIBYLL__)
+   MESSAGE("Sibyll enabled")
+ ENDIF (CRMC_SIBYLL)
+ 
+ IF (CRMC_PHOJET)
+-  ADD_SUBDIRECTORY ("${CMAKE_SOURCE_DIR}/src/phojet")
++  ADD_SUBDIRECTORY ("${PROJECT_SOURCE_DIR}/src/phojet")
+   LIST(APPEND STATIC_LIBS Phojet)
+   set_property(SOURCE src/models.F APPEND PROPERTY COMPILE_DEFINITIONS __PHOJET__)
+   MESSAGE("PhoJet enabled")
+ ENDIF (CRMC_PHOJET)
+ 
+ IF (CRMC_DPMJET19)
+-  ADD_SUBDIRECTORY ("${CMAKE_SOURCE_DIR}/src/dpmjet/3.2019-1")
++  ADD_SUBDIRECTORY ("${PROJECT_SOURCE_DIR}/src/dpmjet/3.2019-1")
+   LIST(APPEND TABS dpmjpar.dat_higher_diff)
+   LIST(APPEND TABS dpmjpar.dat)
+   LIST(APPEND TABS CT14LL.pds)
+@@ -449,7 +455,7 @@ IF (CRMC_DPMJET19)
+   unset(CRMC_DPMJET06)
+   MESSAGE("DPMJet 3-2019 enabled")
+ ELSEIF (CRMC_DPMJET17)
+-  ADD_SUBDIRECTORY ("${CMAKE_SOURCE_DIR}/src/dpmjet/3.2017-1")
++  ADD_SUBDIRECTORY ("${PROJECT_SOURCE_DIR}/src/dpmjet/3.2017-1")
+   LIST(APPEND TABS dpmjet.dat)
+   LIST(APPEND TABS dpmjpar17.dat)
+   LIST(APPEND TABS dpmCT14LL.pds)
+@@ -461,7 +467,7 @@ ELSEIF (CRMC_DPMJET17)
+   unset(CRMC_DPMJET06)
+   MESSAGE("DPMJet 3-2017 enabled")
+ ELSEIF (CRMC_DPMJET06)
+-  ADD_SUBDIRECTORY ("${CMAKE_SOURCE_DIR}/src/dpmjet/3.0-6")
++  ADD_SUBDIRECTORY ("${PROJECT_SOURCE_DIR}/src/dpmjet/3.0-6")
+   LIST(APPEND TABS dpmjet.dat)
+   LIST(APPEND TABS phojet_fitpar.dat)
+   LIST(APPEND STATIC_LIBS Dpmjet06)
+@@ -477,7 +483,7 @@ ENDIF (CRMC_DPMJET19)
+ #put definition outside "if" because it is always in crmc.param file
+ SET (QGSJETII_TABS "03")
+ IF (CRMC_QGSJETII03)
+-  ADD_SUBDIRECTORY ("${CMAKE_SOURCE_DIR}/src/qgsjetII")
++  ADD_SUBDIRECTORY ("${PROJECT_SOURCE_DIR}/src/qgsjetII")
+   LIST(APPEND TABS qgsdat-II-03.lzma)
+   LIST(APPEND TABS sectnu-II-03)
+   LIST(APPEND STATIC_LIBS QgsjetII03)
+@@ -487,7 +493,7 @@ IF (CRMC_QGSJETII03)
+ ENDIF (CRMC_QGSJETII03)
+ 
+ IF (CRMC_QGSJETII04)
+-  ADD_SUBDIRECTORY ("${CMAKE_SOURCE_DIR}/src/qgsjetII-04")
++  ADD_SUBDIRECTORY ("${PROJECT_SOURCE_DIR}/src/qgsjetII-04")
+   LIST(APPEND TABS qgsdat-II-04.lzma)
+   LIST(APPEND TABS sectnu-II-04)
+   LIST(APPEND STATIC_LIBS QgsjetII04)
+@@ -498,7 +504,7 @@ IF (CRMC_QGSJETII04)
+ ENDIF (CRMC_QGSJETII04)
+ 
+ IF (CRMC_QGSJETIII)
+-  ADD_SUBDIRECTORY ("${CMAKE_SOURCE_DIR}/src/qgsjetIII")
++  ADD_SUBDIRECTORY ("${PROJECT_SOURCE_DIR}/src/qgsjetIII")
+   LIST(APPEND TABS qgsdat-III.lzma)
+   LIST(APPEND TABS sectnu-III)
+   LIST(APPEND STATIC_LIBS QgsjetIII)
+@@ -509,13 +515,13 @@ IF (CRMC_QGSJETIII)
+ ENDIF (CRMC_QGSJETIII)
+ 
+ get_property(HELPER SOURCE src/models.F PROPERTY COMPILE_DEFINITIONS)
+-MESSAGE("Flags for ${CMAKE_SOURCE_DIR}/src/models.F: ${HELPER}")
+-get_property(HELPER SOURCE ${CMAKE_SOURCE_DIR}/src/CRMCoptions.cc
++MESSAGE("Flags for ${PROJECT_SOURCE_DIR}/src/models.F: ${HELPER}")
++get_property(HELPER SOURCE ${PROJECT_SOURCE_DIR}/src/CRMCoptions.cc
+   PROPERTY COMPILE_DEFINITIONS)
+-MESSAGE("Flags for ${CMAKE_SOURCE_DIR}/src/CRMCoptions.cc: ${HELPER}")
++MESSAGE("Flags for ${PROJECT_SOURCE_DIR}/src/CRMCoptions.cc: ${HELPER}")
+ 
+ #include directories for headers
+-INCLUDE_DIRECTORIES ("${CMAKE_BINARY_DIR}/src")
++INCLUDE_DIRECTORIES ("${PROJECT_BINARY_DIR}/src")
+ INCLUDE_DIRECTORIES ("${Boost_INCLUDE_DIRS}")
+ 
+ if (CRMC_GEANT4 OR CRMC_GEANT4PHYS)
+@@ -531,11 +537,13 @@ endif (CRMC_GEANT4 OR CRMC_GEANT4PHYS)
+ # ========= USED IN GEANT4 interface =========
+ if (CRMC_GEANT4)  
+   ADD_LIBRARY (Crmc SHARED src/CRMCinterface.cc)
+-  INSTALL (TARGETS Crmc
+-    RUNTIME DESTINATION bin
+-    LIBRARY DESTINATION lib
+-    ARCHIVE DESTINATION lib/static
+-    )
++  IF (CRMC_INSTALL)
++    INSTALL (TARGETS Crmc
++      RUNTIME DESTINATION bin
++      LIBRARY DESTINATION lib
++      ARCHIVE DESTINATION lib/static
++      )
++  ENDIF (CRMC_INSTALL)
+ endif (CRMC_GEANT4)
+ # ========= USED IN GEANT4 interface =========
+ 
+@@ -557,44 +565,54 @@ IF (CRMC_PROG)
+   ENDIF(CRMC_STATIC)
+   TARGET_LINK_LIBRARIES (crmc ${CMAKE_DL_LIBS})
+     
+-  INSTALL (TARGETS crmc RUNTIME DESTINATION bin)
++  IF (CRMC_INSTALL)
++    INSTALL (TARGETS crmc RUNTIME DESTINATION bin)
++  ENDIF (CRMC_INSTALL)
+ ENDIF (CRMC_PROG)
+ 
+ ## installation
+ # configure the parameter file
+-#SET(CRMC_TABDIR "${CMAKE_SOURCE_DIR}/tabs")
++#SET(CRMC_TABDIR "${PROJECT_SOURCE_DIR}/tabs")
+ SET(CRMC_TABDIR "${CMAKE_INSTALL_PREFIX}/share/crmc")
+-CONFIGURE_FILE(${CMAKE_SOURCE_DIR}/src/crmc.param.in
+-  ${CMAKE_BINARY_DIR}/crmc.param @ONLY IMMEDIATE)
++CONFIGURE_FILE(${PROJECT_SOURCE_DIR}/src/crmc.param.in
++  ${PROJECT_BINARY_DIR}/crmc.param @ONLY IMMEDIATE)
+ #SET(CRMC_TABDIR "${CMAKE_INSTALL_PREFIX}/share/crmc")
+-CONFIGURE_FILE(${CMAKE_SOURCE_DIR}/src/crmc.param.in
+-  ${CMAKE_BINARY_DIR}/crmc.param.install @ONLY IMMEDIATE)
+-install(FILES ${CMAKE_BINARY_DIR}/crmc.param.install DESTINATION etc
+-  RENAME crmc.param) 
++CONFIGURE_FILE(${PROJECT_SOURCE_DIR}/src/crmc.param.in
++  ${PROJECT_BINARY_DIR}/crmc.param.install @ONLY IMMEDIATE)
++IF (CRMC_INSTALL)
++  INSTALL (FILES ${PROJECT_BINARY_DIR}/crmc.param.install DESTINATION etc
++    RENAME crmc.param)
++ENDIF (CRMC_INSTALL)
+ 
+ # install tabs
+ SET (TABSDIR "")
+ foreach(theTab ${TABS})
+-  list(APPEND TABSDIR ${CMAKE_SOURCE_DIR}/tabs/${theTab} )
++  list(APPEND TABSDIR ${PROJECT_SOURCE_DIR}/tabs/${theTab} )
+ endforeach()
+-INSTALL (FILES ${TABSDIR} DESTINATION share/crmc/)
++IF (CRMC_INSTALL)
++  INSTALL (FILES ${TABSDIR} DESTINATION share/crmc/)
++ENDIF (CRMC_INSTALL)
+ IF (CRMC_QGSJETIII)
+-  INSTALL (CODE "MESSAGE (\"unpack share/crmc/qgsdat-III.lzma\")")
+-  INSTALL (CODE "EXECUTE_PROCESS(COMMAND unlzma share/crmc/qgsdat-III.lzma)")
++  IF (CRMC_INSTALL)
++    INSTALL (CODE "MESSAGE (\"unpack share/crmc/qgsdat-III.lzma\")")
++    INSTALL (CODE "EXECUTE_PROCESS(COMMAND unlzma share/crmc/qgsdat-III.lzma)")
++  ENDIF (CRMC_INSTALL)
+ ENDIF (CRMC_QGSJETIII)
+ 
+ # install tables
+-INSTALL (FILES ${CMAKE_BINARY_DIR}/src/epos.inc
+-  src/ak.h
+-  src/epos.incems
+-  src/epos.inchy
+-  src/epos.incho
+-  src/epos.incico
+-  src/epos.incpar
+-  src/epos.incsem
+-  src/epos.incxan
+-  DESTINATION include/crmc)
+-INSTALL (FILES ${CRMC_HEADERS} DESTINATION include/crmc)
++IF (CRMC_INSTALL)
++  INSTALL (FILES ${PROJECT_BINARY_DIR}/src/epos.inc
++    src/ak.h
++    src/epos.incems
++    src/epos.inchy
++    src/epos.incho
++    src/epos.incico
++    src/epos.incpar
++    src/epos.incsem
++    src/epos.incxan
++    DESTINATION include/crmc)
++  INSTALL (FILES ${CRMC_HEADERS} DESTINATION include/crmc)
++ENDIF (CRMC_INSTALL)
+ 
+ # enable dashboard scripting
+ include (CTest)
+diff --git a/src/CRMCinterface.cc b/src/CRMCinterface.cc
+index 7de209e..1233fa5 100644
+--- a/src/CRMCinterface.cc
++++ b/src/CRMCinterface.cc
+@@ -145,3 +145,15 @@ bool CRMCinterface::init(int HEmodel)
+ #endif
+   return 1;
+ }
++
++void CRMCinterface::reseed(double seed)
++{
++#ifdef CRMC_STATIC
++  musairs_epos_reseed_(&seed);
++#else
++  if (!fLibrary) throw std::runtime_error("CRMC library is not open.");
++  typedef void (*reseed_t)(double*);
++  reseed_t reseed = reinterpret_cast<reseed_t>(find_symbol("musairs_epos_reseed_"));
++  reseed(&seed);
++#endif
++}
+diff --git a/src/CRMCinterface.h-HEPMC-TEMPLATE b/src/CRMCinterface.h-HEPMC-TEMPLATE
+index bf3e29b..aabe587 100644
+--- a/src/CRMCinterface.h-HEPMC-TEMPLATE
++++ b/src/CRMCinterface.h-HEPMC-TEMPLATE
+@@ -4,6 +4,9 @@
+ 
+ #include <CRMCconfig.h>
+ 
++#define CRMC_MUSAIRS_RESEED_API_VERSION 1
++#define CRMC_MUSAIRS_PATCH_BASE_VERSION "2.2.1"
++
+ // to exchange data between fortran and c++
+ 
+ #ifdef CRMC_STATIC
+@@ -21,6 +24,7 @@ extern "C"
+   void ainit_();
+   void eposinput_(const char*,const int&);
+   int  idtrafo_(const char*,const char*,const int&,const int&,const int&);
++  void musairs_epos_reseed_(double*);
+ }
+ #endif
+ 
+@@ -182,6 +186,8 @@ class CRMCinterface
+   ~CRMCinterface();
+   
+   bool init(int HEmodel);
++  /** Reseed the EPOS random number generators. */
++  void reseed(double seed);
+   /** Generate a single event 
+    *
+    * Parameters are 
+diff --git a/src/CRMCreseed.f b/src/CRMCreseed.f
+new file mode 100644
+index 0000000..20766fd
+--- /dev/null
++++ b/src/CRMCreseed.f
+@@ -0,0 +1,15 @@
++      subroutine musairs_epos_reseed(seed)
++      implicit none
++      double precision seed
++      include "epos.inc"
++      common/eporansto/diu0(100),iiseed(3)
++      double precision diu0
++      integer iiseed
++      iwseed = 0
++      iiseed(2) = 0
++      iiseed(3) = 0
++      seedj = seed
++      call ranfini(seedi, iseqini, 1)
++      call ranfini(seedj, iseqsim, 2)
++      return
++      end
+diff --git a/src/dpmjet/3.0-6/CMakeLists.txt b/src/dpmjet/3.0-6/CMakeLists.txt
+index cc5f7bc..2f2b317 100644
+--- a/src/dpmjet/3.0-6/CMakeLists.txt
++++ b/src/dpmjet/3.0-6/CMakeLists.txt
+@@ -12,8 +12,10 @@ ELSE (CRMC_STATIC)
+   target_link_libraries(Dpmjet06 CrmcBasic)
+ ENDIF (CRMC_STATIC)
+ 
++IF (CRMC_INSTALL)
+ INSTALL (TARGETS Dpmjet06
+         RUNTIME DESTINATION bin
+         LIBRARY DESTINATION lib
+         ARCHIVE DESTINATION lib/static
+         )
++ENDIF (CRMC_INSTALL)
+diff --git a/src/dpmjet/3.2017-1/CMakeLists.txt b/src/dpmjet/3.2017-1/CMakeLists.txt
+index dcf1b22..6927624 100644
+--- a/src/dpmjet/3.2017-1/CMakeLists.txt
++++ b/src/dpmjet/3.2017-1/CMakeLists.txt
+@@ -12,8 +12,10 @@ ELSE (CRMC_STATIC)
+   target_link_libraries(Dpmjet17 CrmcBasic)
+ ENDIF (CRMC_STATIC)
+ 
++IF (CRMC_INSTALL)
+ INSTALL (TARGETS Dpmjet17
+         RUNTIME DESTINATION bin
+         LIBRARY DESTINATION lib
+         ARCHIVE DESTINATION lib/static
+         )
++ENDIF (CRMC_INSTALL)
+diff --git a/src/dpmjet/3.2019-1/CMakeLists.txt b/src/dpmjet/3.2019-1/CMakeLists.txt
+index 11972e5..0b7a87a 100644
+--- a/src/dpmjet/3.2019-1/CMakeLists.txt
++++ b/src/dpmjet/3.2019-1/CMakeLists.txt
+@@ -25,8 +25,10 @@ target_include_directories(Dpmjet19 PUBLIC
+   PUBLIC DPMJET-19.1/include/dpmjet
+   PUBLIC DPMJET-19.1/include/flinclude )
+ 
++IF (CRMC_INSTALL)
+ INSTALL (TARGETS Dpmjet19
+         RUNTIME DESTINATION bin
+         LIBRARY DESTINATION lib
+         ARCHIVE DESTINATION lib/static
+         )
++ENDIF (CRMC_INSTALL)
+diff --git a/src/epos/CMakeLists.txt b/src/epos/CMakeLists.txt
+index e90b249..2a99163 100644
+--- a/src/epos/CMakeLists.txt
++++ b/src/epos/CMakeLists.txt
+@@ -49,15 +49,19 @@ IF (CRMC_STATIC)
+ ELSE (CRMC_STATIC)
+   add_library(CrmcBasic SHARED ${epos_files}) #always needed
+   add_library(Epos      SHARED ${base_files})
++  IF (CRMC_INSTALL)
+   INSTALL (TARGETS Epos
+     RUNTIME DESTINATION bin
+     LIBRARY DESTINATION lib
+     ARCHIVE DESTINATION lib/static
+     )
++  ENDIF (CRMC_INSTALL)
+   target_link_libraries(Epos CrmcBasic)
+ ENDIF (CRMC_STATIC)
++IF (CRMC_INSTALL)
+ INSTALL (TARGETS CrmcBasic
+   RUNTIME DESTINATION bin
+   LIBRARY DESTINATION lib
+   ARCHIVE DESTINATION lib/static)
++ENDIF (CRMC_INSTALL)
+ 
+diff --git a/src/geant4/CMakeLists.txt b/src/geant4/CMakeLists.txt
+index 67b8265..9360dfd 100644
+--- a/src/geant4/CMakeLists.txt
++++ b/src/geant4/CMakeLists.txt
+@@ -4,14 +4,18 @@ TARGET_compile_definitions (GeantCrmc PRIVATE ${Geant4_DEFINITIONS})
+ TARGET_include_directories (GeantCrmc PRIVATE ${Geant4_INCLUDE_DIRS})
+ TARGET_LINK_LIBRARIES (GeantCrmc ${Geant4_LIBRARIES})
+ 
++IF (CRMC_INSTALL)
+ INSTALL (
+   TARGETS GeantCrmc
+   RUNTIME DESTINATION bin
+   LIBRARY DESTINATION lib
+   ARCHIVE DESTINATION lib/static
+   )
++ENDIF (CRMC_INSTALL)
+ 
++IF (CRMC_INSTALL)
+ INSTALL (
+   FILES G4HadronPhysicsCRMC.hh G4HadronicInelasticModelCRMC.hh
+   DESTINATION src
+   )
++ENDIF (CRMC_INSTALL)
+diff --git a/src/gheisha/CMakeLists.txt b/src/gheisha/CMakeLists.txt
+index 2f75294..823f639 100644
+--- a/src/gheisha/CMakeLists.txt
++++ b/src/gheisha/CMakeLists.txt
+@@ -12,8 +12,10 @@ ELSE (CRMC_STATIC)
+   target_link_libraries(Gheisha CrmcBasic)
+ ENDIF (CRMC_STATIC)
+ 
++IF (CRMC_INSTALL)
+ INSTALL (TARGETS Gheisha
+         RUNTIME DESTINATION bin
+         LIBRARY DESTINATION lib
+         ARCHIVE DESTINATION lib/static
+         )
++ENDIF (CRMC_INSTALL)
+diff --git a/src/hijing/CMakeLists.txt b/src/hijing/CMakeLists.txt
+index 457ef2b..c215520 100644
+--- a/src/hijing/CMakeLists.txt
++++ b/src/hijing/CMakeLists.txt
+@@ -13,8 +13,10 @@ ELSE (CRMC_STATIC)
+   target_link_libraries(Hijing CrmcBasic)
+ ENDIF (CRMC_STATIC)
+ 
++IF (CRMC_INSTALL)
+ INSTALL (TARGETS Hijing
+         RUNTIME DESTINATION bin
+         LIBRARY DESTINATION lib
+         ARCHIVE DESTINATION lib/static
+         )
++ENDIF (CRMC_INSTALL)
+diff --git a/src/phojet/CMakeLists.txt b/src/phojet/CMakeLists.txt
+index c265f2d..a8f154f 100644
+--- a/src/phojet/CMakeLists.txt
++++ b/src/phojet/CMakeLists.txt
+@@ -14,8 +14,10 @@ ELSE (CRMC_STATIC)
+   target_link_libraries(Phojet CrmcBasic)
+ ENDIF (CRMC_STATIC)
+ 
++IF (CRMC_INSTALL)
+ INSTALL (TARGETS Phojet
+         RUNTIME DESTINATION bin
+         LIBRARY DESTINATION lib
+         ARCHIVE DESTINATION lib/static
+         )
++ENDIF (CRMC_INSTALL)
+diff --git a/src/pythia/CMakeLists.txt b/src/pythia/CMakeLists.txt
+index c9d1c39..f237214 100644
+--- a/src/pythia/CMakeLists.txt
++++ b/src/pythia/CMakeLists.txt
+@@ -12,8 +12,10 @@ ELSE (CRMC_STATIC)
+   target_link_libraries(Pythia CrmcBasic)
+ ENDIF (CRMC_STATIC)
+ 
++IF (CRMC_INSTALL)
+ INSTALL (TARGETS Pythia
+         RUNTIME DESTINATION bin
+         LIBRARY DESTINATION lib
+         ARCHIVE DESTINATION lib/static
+         )
++ENDIF (CRMC_INSTALL)
+diff --git a/src/qgsjet/CMakeLists.txt b/src/qgsjet/CMakeLists.txt
+index f992aa7..f02ffc2 100644
+--- a/src/qgsjet/CMakeLists.txt
++++ b/src/qgsjet/CMakeLists.txt
+@@ -12,8 +12,10 @@ ELSE (CRMC_STATIC)
+   target_link_libraries(Qgsjet01 CrmcBasic)
+ ENDIF (CRMC_STATIC)
+ 
++IF (CRMC_INSTALL)
+ INSTALL (TARGETS Qgsjet01
+         RUNTIME DESTINATION bin
+         LIBRARY DESTINATION lib
+         ARCHIVE DESTINATION lib/static
+         )
++ENDIF (CRMC_INSTALL)
+diff --git a/src/qgsjetII-04/CMakeLists.txt b/src/qgsjetII-04/CMakeLists.txt
+index f7f5c40..2363575 100644
+--- a/src/qgsjetII-04/CMakeLists.txt
++++ b/src/qgsjetII-04/CMakeLists.txt
+@@ -14,8 +14,10 @@ ELSE (CRMC_STATIC)
+ ENDIF (CRMC_STATIC)
+ 
+ 
++IF (CRMC_INSTALL)
+ INSTALL (TARGETS QgsjetII04
+         RUNTIME DESTINATION bin
+         LIBRARY DESTINATION lib
+         ARCHIVE DESTINATION lib/static
+         )
++ENDIF (CRMC_INSTALL)
+diff --git a/src/qgsjetII/CMakeLists.txt b/src/qgsjetII/CMakeLists.txt
+index 942ff2a..e85a095 100644
+--- a/src/qgsjetII/CMakeLists.txt
++++ b/src/qgsjetII/CMakeLists.txt
+@@ -13,8 +13,10 @@ ELSE (CRMC_STATIC)
+   target_link_libraries(QgsjetII03 CrmcBasic)
+ ENDIF (CRMC_STATIC)
+ 
++IF (CRMC_INSTALL)
+ INSTALL (TARGETS QgsjetII03
+         RUNTIME DESTINATION bin
+         LIBRARY DESTINATION lib
+         ARCHIVE DESTINATION lib/static
+         )
++ENDIF (CRMC_INSTALL)
+diff --git a/src/qgsjetIII/CMakeLists.txt b/src/qgsjetIII/CMakeLists.txt
+index fa6c919..0288b36 100644
+--- a/src/qgsjetIII/CMakeLists.txt
++++ b/src/qgsjetIII/CMakeLists.txt
+@@ -15,8 +15,10 @@ ELSE (CRMC_STATIC)
+ ENDIF (CRMC_STATIC)
+ 
+ 
++IF (CRMC_INSTALL)
+ INSTALL (TARGETS QgsjetIII
+         RUNTIME DESTINATION bin
+         LIBRARY DESTINATION lib
+         ARCHIVE DESTINATION lib/static
+         )
++ENDIF (CRMC_INSTALL)
+diff --git a/src/sibyll/CMakeLists.txt b/src/sibyll/CMakeLists.txt
+index e6d411d..3562282 100644
+--- a/src/sibyll/CMakeLists.txt
++++ b/src/sibyll/CMakeLists.txt
+@@ -12,8 +12,10 @@ ELSE (CRMC_STATIC)
+   target_link_libraries(Sibyll CrmcBasic)
+ ENDIF (CRMC_STATIC)
+ 
++IF (CRMC_INSTALL)
+ INSTALL (TARGETS Sibyll
+         RUNTIME DESTINATION bin
+         LIBRARY DESTINATION lib
+         ARCHIVE DESTINATION lib/static
+         )
++ENDIF (CRMC_INSTALL)
