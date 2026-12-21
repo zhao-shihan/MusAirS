@@ -1,0 +1,14 @@
+/control/verbose 0
+/run/verbose 0
+/process/em/UseGeneralProcess false
+/run/initialize
+/MusAirS/Cut/KillEMShower no
+/MusAirS/Cut/KillNeutrino yes
+/MusAirS/Generator/SwitchToGPSX
+/gps/particle gamma
+/gps/direction 0 0 -1
+/gps/position 0 0 100 km
+/gps/energy 1 TeV
+/Mustard/Analysis/FilePath result.root
+/Mustard/Analysis/FileMode RECREATE
+/run/beamOn 1

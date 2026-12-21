@@ -1,0 +1,159 @@
+name: Build and test (AMD64 GNU/Linux)
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - ".clang-format"
+      - ".github/workflows/build-and-test.yml"
+      - "CMakeLists.txt"
+      - "README.md"
+      - "cmake/**"
+      - "scripts/**"
+      - "source/**"
+      - "tests/**"
+  pull_request:
+    branches: ["**"]
+    paths:
+      - ".clang-format"
+      - ".github/workflows/build-and-test.yml"
+      - "CMakeLists.txt"
+      - "README.md"
+      - "cmake/**"
+      - "scripts/**"
+      - "source/**"
+      - "tests/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test (${{ matrix.compiler.name }}, ${{ matrix.image.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler:
+          - { cc: gcc, cxx: g++, name: GCC }
+          - { cc: clang, cxx: clang++, name: Clang }
+        image:
+          - { url: ghcr.io/zhao-shihan/rgb-docker:mpich, name: mpich }
+          - { url: ghcr.io/zhao-shihan/rgb-docker:openmpi, name: openmpi }
+    container:
+      image: ${{ matrix.image.url }}
+      options: --shm-size=2g
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      # CRMC requires Boost development libraries that the RGB images do not
+      # install.
+      - name: Install Boost development libraries
+        run: |
+          . /environment
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            libboost-filesystem-dev \
+            libboost-iostreams-dev \
+            libboost-program-options-dev \
+            libboost-system-dev
+
+      - name: Build
+        run: |
+          . /environment
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=${{ matrix.compiler.cc }} \
+            -DCMAKE_CXX_COMPILER=${{ matrix.compiler.cxx }} \
+            -DMUSAIRS_BUILD_TESTING=ON \
+            -DMUSAIRS_FULL_UNITY_BUILD=ON \
+            -DMUSAIRS_USE_CRMC=ON \
+            -DMUSAIRS_WERROR=ON
+          cmake --build build -j
+
+      - name: Test
+        run: |
+          . /environment
+          ctest --test-dir build --output-on-failure
+
+  build-and-test-without-crmc:
+    name: Build and test (GCC, mpich, without CRMC)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    container:
+      image: ghcr.io/zhao-shihan/rgb-docker:mpich
+      options: --shm-size=2g
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Build
+        run: |
+          . /environment
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=gcc \
+            -DCMAKE_CXX_COMPILER=g++ \
+            -DMUSAIRS_BUILD_TESTING=ON \
+            -DMUSAIRS_FULL_UNITY_BUILD=ON \
+            -DMUSAIRS_USE_CRMC=OFF \
+            -DMUSAIRS_WERROR=ON
+          cmake --build build -j
+
+      - name: Test
+        run: |
+          . /environment
+          ctest --test-dir build --output-on-failure
+
+  build-and-test-strict-energy:
+    name: Build and test (GCC, mpich, strict-energy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    container:
+      image: ghcr.io/zhao-shihan/rgb-docker:mpich
+      options: --shm-size=2g
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      # CRMC requires Boost development libraries that the RGB images do not
+      # install.
+      - name: Install Boost development libraries
+        run: |
+          . /environment
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            libboost-filesystem-dev \
+            libboost-iostreams-dev \
+            libboost-program-options-dev \
+            libboost-system-dev
+
+      - name: Build
+        run: |
+          . /environment
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=gcc \
+            -DCMAKE_CXX_COMPILER=g++ \
+            -DMUSAIRS_BUILD_TESTING=ON \
+            -DMUSAIRS_FULL_UNITY_BUILD=ON \
+            -DMUSAIRS_USE_CRMC=ON \
+            -DMUSAIRS_CRMC_STRICT_ENERGY_CHECK=ON \
+            -DMUSAIRS_WERROR=ON
+          cmake --build build -j
+
+      - name: Test
+        run: |
+          . /environment
+          ctest --test-dir build --output-on-failure

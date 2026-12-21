@@ -54,8 +54,8 @@ endif()
 # Compile options and definitions for MusAirS
 # =============================================================================
 
-set(MUSAIRS_PRIVATE_COMPILE_OPTIONS "")
-set(MUSAIRS_PRIVATE_COMPILE_DEFINITIONS "")
+set(MUSAIRS_COMPILE_OPTIONS "")
+set(MUSAIRS_COMPILE_DEFINITIONS "")
 
 # =============================================================================
 # Compile warnings for MusAirS
@@ -64,28 +64,28 @@ set(MUSAIRS_PRIVATE_COMPILE_DEFINITIONS "")
 # Mustard moved its warning flags from the public to the private
 # interface, so a consumer no longer inherits them: MusAirS must set its own.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    list(APPEND MUSAIRS_PRIVATE_COMPILE_OPTIONS -Wall -Wextra -Wduplicated-cond -Wnon-virtual-dtor -pedantic -Wundef -Wunused-macros)
+    list(APPEND MUSAIRS_COMPILE_OPTIONS -Wall -Wextra -Wduplicated-cond -Wnon-virtual-dtor -pedantic -Wundef -Wunused-macros)
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(Clang|IntelLLVM)$")
-    list(APPEND MUSAIRS_PRIVATE_COMPILE_OPTIONS -WCL4 -Wmove -Wnon-virtual-dtor -pedantic -Wundef -Wunused-macros)
+    list(APPEND MUSAIRS_COMPILE_OPTIONS -WCL4 -Wmove -Wnon-virtual-dtor -pedantic -Wundef -Wunused-macros)
 elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-    list(APPEND MUSAIRS_PRIVATE_COMPILE_OPTIONS /W4)
+    list(APPEND MUSAIRS_COMPILE_OPTIONS /W4)
 endif()
 
 if(MUSAIRS_SHOW_EVEN_MORE_COMPILER_WARNINGS)
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-        list(APPEND MUSAIRS_PRIVATE_COMPILE_OPTIONS -Weffc++)
+        list(APPEND MUSAIRS_COMPILE_OPTIONS -Weffc++)
     elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(Clang|IntelLLVM)$")
-        list(APPEND MUSAIRS_PRIVATE_COMPILE_OPTIONS -Weverything)
+        list(APPEND MUSAIRS_COMPILE_OPTIONS -Weverything)
     elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-        list(APPEND MUSAIRS_PRIVATE_COMPILE_OPTIONS /Wall)
+        list(APPEND MUSAIRS_COMPILE_OPTIONS /Wall)
     endif()
 endif()
 
 if(MUSAIRS_WERROR)
     if(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|IntelLLVM)$")
-        list(APPEND MUSAIRS_PRIVATE_COMPILE_OPTIONS -Werror)
+        list(APPEND MUSAIRS_COMPILE_OPTIONS -Werror)
     elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-        list(APPEND MUSAIRS_PRIVATE_COMPILE_OPTIONS /WX)
+        list(APPEND MUSAIRS_COMPILE_OPTIONS /WX)
     endif()
 endif()
 

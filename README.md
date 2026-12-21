@@ -2,6 +2,8 @@
 
 Simulation of cosmic ray air shower.
 
+[![Build and test (AMD64 GNU/Linux)](https://github.com/zhao-shihan/MusAirS/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/zhao-shihan/MusAirS/actions/workflows/build-and-test.yml)
+
 ![MusAirS](document/picture/proton_shower.png "A proton shower.")
 
 ## Content
@@ -14,6 +16,7 @@ Simulation of cosmic ray air shower.
     - [How to run](#how-to-run)
       - [Interactive session](#interactive-session)
       - [Batch session](#batch-session)
+    - [Testing](#testing)
   - [Coordinate convention](#coordinate-convention)
     - [Coordinate system](#coordinate-system)
     - [Angular Coordinate (in result)](#angular-coordinate-in-result)
@@ -52,7 +55,7 @@ MusAirS requires [Mustard](https://github.com/zhao-shihan/Mustard) 0.26.1220 or 
 
 MusAirS finds Mustard with CPM. An installed Mustard is used when `find_package` finds one; otherwise CPM downloads it into the source cache `.cache/cpm`. The first configure needs network, and later configures reuse the cache.
 
-CRMC support is enabled by default on Linux. CRMC is the generator framework; MusAirS currently provides the EPOS.LHC-R model on top of it. The model-independent G4 integration is in `source/MusAirS/Physics/CRMC/`, and the EPOS-specific code is in `source/MusAirS/Physics/CRMC/EPOSLHCR/`, so other CRMC models, such as QGSJET, can be added as sibling modules later. CPM first tries an installed, patched CRMC v2.2.1 (`find_package`, for example with `CMAKE_PREFIX_PATH`), and otherwise downloads CRMC v2.2.1 and builds its static libraries. The EPOS.LHC-R tables are installed by MusAirS when CRMC is built from source; an installed CRMC supplies its own `share/crmc` and `etc/crmc.param`. CRMC is Linux-only: on other platforms configure fails unless `-DMUSAIRS_USE_CRMC=OFF` is passed. A Fortran compiler is required when CRMC is built from source or an installed static CRMC is used; an installed shared CRMC does not need one.
+CRMC support is enabled by default on Linux. CRMC is the generator framework; MusAirS currently provides the EPOS.LHC-R model on top of it. The model-independent G4 integration is in `source/MusAirS/Physics/CRMC/`, and the EPOS-specific code is in `source/MusAirS/Physics/CRMC/EPOSLHCR/`, so other CRMC models, such as QGSJET, can be added as sibling modules later. CPM first tries an installed, patched CRMC v2.2.1 (`find_package`, for example with `CMAKE_PREFIX_PATH`), and otherwise downloads CRMC v2.2.1 and builds its static libraries. The EPOS.LHC-R tables are installed by MusAirS when CRMC is built from source; an installed CRMC supplies its own `share/crmc` and `etc/crmc.param`. CRMC is Linux-only: on other platforms configure fails unless `-DMUSAIRS_USE_CRMC=OFF` is passed. A Fortran compiler is required when CRMC is built from source or an installed static CRMC is used; an installed shared CRMC does not need one. The Boost development libraries (`filesystem`, `iostreams`, `program_options`, and `system`) are required when CRMC is built from source.
 
 ### How to build (GNU/Linux)
 
@@ -66,13 +69,14 @@ Useful build options:
 
 | Option                                             | Default       | Meaning                                                  |
 | -------------------------------------------------- | ------------- | -------------------------------------------------------- |
-| `MUSAIRS_UNITY_BUILD` / `MUSAIRS_FULL_UNITY_BUILD` | `OFF` / `OFF` | unity build (also forwarded to an in-tree Mustard)       |
-| `MUSAIRS_ENABLE_IPO`                               | `ON`          | LTO/IPO in Release, for the MusAirS target               |
-| `MUSAIRS_USE_SHARED_MSVC_RT`                       | `ON`          | MSVC runtime library, shared (`.dll`) or static (`.lib`) |
-| `MUSAIRS_WERROR`                                   | `OFF`         | treat MusAirS compilation warnings as errors             |
-| `MUSAIRS_USE_CRMC`                                 | `ON`          | enable CRMC support (Linux only)                         |
+| `MUSAIRS_BUILD_TESTING`                            | `OFF`         | build the MusAirS test suite                             |
 | `MUSAIRS_CRMC_HEPEVT_SIZE`                         | `10000`       | HEPEVT capacity when CRMC is built from source           |
 | `MUSAIRS_CRMC_STRICT_ENERGY_CHECK`                 | `OFF`         | extra CRMC model final-state energy diagnostic warnings  |
+| `MUSAIRS_ENABLE_IPO`                               | `ON`          | LTO/IPO in Release, for the MusAirS target               |
+| `MUSAIRS_UNITY_BUILD` / `MUSAIRS_FULL_UNITY_BUILD` | `OFF` / `OFF` | unity build (also forwarded to an in-tree Mustard)       |
+| `MUSAIRS_USE_CRMC`                                 | `ON`          | enable CRMC support (Linux only)                         |
+| `MUSAIRS_USE_SHARED_MSVC_RT`                       | `ON`          | MSVC runtime library, shared (`.dll`) or static (`.lib`) |
+| `MUSAIRS_WERROR`                                   | `OFF`         | treat MusAirS compilation warnings as errors             |
 
 An in-tree Mustard inherits the `MUSAIRS_UNITY_BUILD`, `MUSAIRS_FULL_UNITY_BUILD` and `MUSAIRS_USE_SHARED_MSVC_RT` values and is built with `MUSTARD_USE_FFTW=OFF`; its other options keep their defaults.
 
@@ -121,6 +125,17 @@ Parallel computing:
 mpiexec -n <nproc> ./MusAirS <run_macro>
 ```
 In a parallel run each MPI process writes its own output file inside a directory named after the requested file (plus a node subdirectory on a cluster), with a `_p<rank>` suffix (e.g. `MusAirS/MusAirS_p0.root`); merge or reduce the per-rank files afterwards.
+
+### Testing
+
+Configure with tests enabled and run CTest:
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMUSAIRS_BUILD_TESTING=ON
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+```
+
+The suite has unit tests for the CRMC policy/service contracts, ion identifiers, and the common physics-list configuration, plus simulation regression tests for the reference and EPOS.LHC-R lists. The unit tests build with or without CRMC; the regression tests adapt to `MUSAIRS_USE_CRMC`. The simulation regression tests require Bash.
 
 ## Coordinate convention
 

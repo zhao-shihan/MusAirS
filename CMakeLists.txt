@@ -43,6 +43,7 @@ list(APPEND CMAKE_MODULE_PATH ${MUSAIRS_CMAKE_MODULE_PATH})
 include(CMakeDependentOption)
 
 # Options (ON/OFF)
+option(MUSAIRS_BUILD_TESTING "Build MusAirS tests" OFF)
 option(MUSAIRS_CRMC_STRICT_ENERGY_CHECK "Enable extra CRMC model final-state energy diagnostics." OFF)
 option(MUSAIRS_ENABLE_IPO "Build MusAirS with interprocedural optimization (LTO in Release)." ON)
 option(MUSAIRS_FULL_UNITY_BUILD "Build MusAirS with unity build technique COMPLETELY." OFF)
@@ -143,51 +144,66 @@ configure_file(
     ${PROJECT_SOURCE_DIR}/source/MusAirS/Version.h++
     @ONLY)
 
-# Add sources and declare the target executable.
+# Add sources. The main translation unit is compiled separately in the MusAirS
+# executable; the remaining objects form MusAirSCore so tests can link the same
+# compiled application code without hard-coding individual source files.
 file(GLOB_RECURSE MUSAIRS_SRC CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/source/MusAirS/*.c++)
+set(MUSAIRS_MAIN_SRC ${PROJECT_SOURCE_DIR}/source/MusAirS/MusAirS.c++)
+list(REMOVE_ITEM MUSAIRS_SRC ${MUSAIRS_MAIN_SRC})
 set(MUSAIRS_CRMC_PHYSICS_DIR ${PROJECT_SOURCE_DIR}/source/MusAirS/Physics/CRMC)
 file(GLOB_RECURSE MUSAIRS_CRMC_SRC CONFIGURE_DEPENDS ${MUSAIRS_CRMC_PHYSICS_DIR}/*.c++)
 if(NOT MUSAIRS_USE_CRMC)
     list(REMOVE_ITEM MUSAIRS_SRC ${MUSAIRS_CRMC_SRC})
 endif()
-add_executable(MusAirS ${MUSAIRS_SRC})
+
+add_library(MusAirSCore OBJECT ${MUSAIRS_SRC})
+add_library(MusAirS::Core ALIAS MusAirSCore)
+add_executable(MusAirS ${MUSAIRS_MAIN_SRC})
 add_executable(MusAirS::MusAirS ALIAS MusAirS)
-target_include_directories(MusAirS PRIVATE ${PROJECT_SOURCE_DIR}/source)
-target_link_libraries(MusAirS PRIVATE Mustard::Mustard)
+target_include_directories(MusAirSCore PUBLIC ${PROJECT_SOURCE_DIR}/source)
+target_link_libraries(MusAirSCore PUBLIC Mustard::Mustard)
 if(MUSAIRS_USE_CRMC)
-    target_link_libraries(MusAirS PRIVATE ${MUSAIRS_CRMC_LINK_LIBRARIES})
+    target_link_libraries(MusAirSCore PUBLIC ${MUSAIRS_CRMC_LINK_LIBRARIES})
     if(MUSAIRS_CRMC_INCLUDE_DIRECTORIES)
-        target_include_directories(MusAirS SYSTEM PRIVATE ${MUSAIRS_CRMC_INCLUDE_DIRECTORIES})
+        target_include_directories(MusAirSCore SYSTEM PRIVATE ${MUSAIRS_CRMC_INCLUDE_DIRECTORIES})
     endif()
-    target_compile_definitions(MusAirS PRIVATE ${MUSAIRS_CRMC_COMPILE_DEFINITIONS})
+    target_compile_definitions(MusAirSCore PRIVATE ${MUSAIRS_CRMC_COMPILE_DEFINITIONS})
 endif()
-target_compile_options(MusAirS PRIVATE ${MUSAIRS_PRIVATE_COMPILE_OPTIONS})
-target_compile_definitions(MusAirS PRIVATE
-    ${MUSAIRS_PRIVATE_COMPILE_DEFINITIONS}
+target_compile_options(MusAirSCore PUBLIC ${MUSAIRS_COMPILE_OPTIONS})
+target_compile_definitions(MusAirSCore PUBLIC
+    ${MUSAIRS_COMPILE_DEFINITIONS}
     MUSAIRS_USE_CRMC=$<BOOL:${MUSAIRS_USE_CRMC}>
     MUSAIRS_CRMC_STRICT_ENERGY_CHECK=$<BOOL:${MUSAIRS_CRMC_STRICT_ENERGY_CHECK}>)
-set_target_properties(MusAirS PROPERTIES
+set_target_properties(MusAirSCore PROPERTIES
     CXX_STANDARD_REQUIRED ON
     CXX_EXTENSIONS OFF)
 
-# Unity build: apply it to the MusAirS target only. An in-tree Mustard gets the
-# same setting through MUSTARD_UNITY_BUILD / MUSTARD_FULL_UNITY_BUILD (forwarded
-# in MusAirSLookForPackage). Setting CMAKE_UNITY_BUILD globally here would also
-# enable unity build for the Mustard targets.
-set_target_properties(MusAirS PROPERTIES UNITY_BUILD ${MUSAIRS_UNITY_BUILD})
+# Unity build: apply it to the application core only. An in-tree Mustard gets
+# the same setting through MUSTARD_UNITY_BUILD / MUSTARD_FULL_UNITY_BUILD
+# (forwarded in MusAirSLookForPackage). Setting CMAKE_UNITY_BUILD globally here
+# would also enable unity build for the Mustard targets.
+set_target_properties(MusAirSCore PROPERTIES UNITY_BUILD ${MUSAIRS_UNITY_BUILD})
 if(MUSAIRS_UNITY_BUILD)
     if(MUSAIRS_FULL_UNITY_BUILD)
-        set_target_properties(MusAirS PROPERTIES UNITY_BUILD_BATCH_SIZE 0)
+        set_target_properties(MusAirSCore PROPERTIES UNITY_BUILD_BATCH_SIZE 0)
         message(STATUS "Unity build enabled for MusAirS (batch size: unlimited)")
     else()
-        set_target_properties(MusAirS PROPERTIES UNITY_BUILD_BATCH_SIZE 8)
+        set_target_properties(MusAirSCore PROPERTIES UNITY_BUILD_BATCH_SIZE 8)
         message(STATUS "Unity build enabled for MusAirS (batch size: 8)")
     endif()
 endif()
 
-# IPO/LTO: same reasoning as for unity build, scope it to the MusAirS target so
-# that an in-tree Mustard keeps its own MUSTARD_ENABLE_IPO policy.
+# The executable only contains main; its usage requirements (include paths,
+# Mustard, CRMC, and feature definitions) come from the core object library.
+target_link_libraries(MusAirS PRIVATE MusAirSCore)
+set_target_properties(MusAirS PROPERTIES
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF)
+
+# IPO/LTO: same reasoning as for unity build, scope it to the MusAirS core and
+# executable so an in-tree Mustard keeps its own MUSTARD_ENABLE_IPO policy.
 if(MUSAIRS_ENABLE_IPO AND MUSAIRS_ENABLE_IPO_SUPPORTED)
+    set_property(TARGET MusAirSCore PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
     set_property(TARGET MusAirS PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
 endif()
 
@@ -219,7 +235,7 @@ if(MUSAIRS_USE_CRMC AND MUSAIRS_CRMC_FROM_SOURCE)
     file(RELATIVE_PATH MUSAIRS_CRMC_INSTALL_PARAM_RELATIVE
         "${CMAKE_INSTALL_FULL_BINDIR}"
         "${CMAKE_INSTALL_FULL_DATAROOTDIR}/MusAirS/crmc/crmc.param")
-    target_compile_definitions(MusAirS PRIVATE
+    target_compile_definitions(MusAirSCore PRIVATE
         "MUSAIRS_CRMC_BUILD_PARAM_RELATIVE=\"${MUSAIRS_CRMC_BUILD_PARAM_RELATIVE}\""
         "MUSAIRS_CRMC_INSTALL_PARAM_RELATIVE=\"${MUSAIRS_CRMC_INSTALL_PARAM_RELATIVE}\"")
 elseif(MUSAIRS_USE_CRMC)
@@ -235,6 +251,11 @@ endif()
 add_custom_target(MusAirSCopyScripts ALL
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/scripts ${CMAKE_CURRENT_BINARY_DIR}
     COMMENT "Copying MusAirS scripts to the build directory")
+
+if(MUSAIRS_BUILD_TESTING)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
 
 # =============================================================================
 # Install
