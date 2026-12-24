@@ -1,10 +1,8 @@
 /control/verbose 0
 /run/verbose 0
 /run/initialize
-/MusAirS/Physics/CRMC/EPOSLHCR/TransitionMin 1 GeV
-/MusAirS/Physics/CRMC/EPOSLHCR/TransitionMax 1e6 GeV
-/MusAirS/Physics/CRMC/EPOSLHCR/TransitionMin 10 GeV
-/MusAirS/Physics/CRMC/EPOSLHCR/TransitionMax 600 GeV
+/MusAirS/Physics/CRMC/EPOS.LHC-R/TransitionMin 100 GeV
+/MusAirS/Physics/CRMC/EPOS.LHC-R/TransitionMax 600 GeV
 /MusAirS/Cut/KillEMShower yes
 /MusAirS/Cut/KillNeutrino yes
 /MusAirS/Generator/SwitchToGPSX

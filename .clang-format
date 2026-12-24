@@ -101,6 +101,9 @@ IncludeCategories:
   - Regex: '"MusAirS/.*\.h.*"'
     Priority: 0
     CaseSensitive: true
+  - Regex: '"MusAirSCRMC/.*\.h.*"'
+    Priority: 0
+    CaseSensitive: true
   # CLHEP
   - Regex: '"CLHEP/.*"'
     Priority: 2

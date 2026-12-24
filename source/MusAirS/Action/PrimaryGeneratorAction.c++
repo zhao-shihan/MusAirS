@@ -44,8 +44,8 @@ auto PrimaryGeneratorAction::GeneratePrimaries(G4Event* event) -> void {
 auto PrimaryGeneratorAction::UpdatePrimaryVertexData(const G4Event& event) -> void {
     fPrimaryVertexData.clear();
     fPrimaryVertexData.reserve(event.GetNumberOfPrimaryVertex());
-    for (const auto* pv{event.GetPrimaryVertex()}; pv; pv = pv->GetNext()) {
-        for (const auto* pp{pv->GetPrimary()}; pp; pp = pp->GetNext()) {
+    for (auto pv{event.GetPrimaryVertex()}; pv != nullptr; pv = pv->GetNext()) {
+        for (auto pp{pv->GetPrimary()}; pp != nullptr; pp = pp->GetNext()) {
             auto& v{fPrimaryVertexData.emplace_back()};
             F<"EvtID">(v) = event.GetEventID();
             F<"PDGID">(v) = pp->GetPDGcode();

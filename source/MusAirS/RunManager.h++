@@ -25,8 +25,8 @@ namespace MusAirS {
 /// @brief MusAirS run manager.
 ///
 /// Reapplies the MusAirS cuts after the reference physics list has set its own
-/// cuts, and reseeds the selected CRMC model once per run when its service is
-/// active.
+/// cuts, and mutes the physics-table build output below the informative
+/// verbosity level.
 class RunManager : public Mustard::Geant4X::MPIRunManager {
 public:
     auto Initialize() -> void override;

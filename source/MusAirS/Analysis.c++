@@ -124,7 +124,7 @@ auto Analysis::TrackAt(int trackID) -> Mustard::Data::Tuple<Data::TrackRecord>* 
 auto Analysis::FillTrack(Mustard::Data::Tuple<Data::Track>& track, int trackID, int eventID) -> void {
     const auto& record{*TrackAt(trackID)};
     const auto parTrkID{F<"ParTrkID">(record)};
-    const auto* parent{parTrkID == -1 ? nullptr : TrackAt(parTrkID)};
+    const auto parent{parTrkID == -1 ? nullptr : TrackAt(parTrkID)};
     const auto& trackingAction{TrackingAction::Instance()};
 
     F<"EvtID">(track) = eventID;

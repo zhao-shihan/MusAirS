@@ -19,10 +19,6 @@
 #include "MusAirS/Cut.h++"
 #include "MusAirS/RunManager.h++"
 
-#if MUSAIRS_USE_CRMC
-#    include "MusAirS/Physics/CRMC/ReseedHook.h++"
-#endif
-
 #include "Mustard/Env/BasicEnv.h++"
 #include "Mustard/Geant4X/Utility/ScopedG4coutSilencer.h++"
 
@@ -35,14 +31,8 @@ auto RunManager::Initialize() -> void {
     Cut::Instance().ApplyDefaultCut();
 }
 
-// Mute the physics-table build G4cout below the informative verbosity level.
-// This also mutes UserRunAction::BeginOfRunAction, which currently writes
-// nothing to G4cout.
 auto RunManager::RunInitialization() -> void {
     Mustard::Geant4X::ScopedG4coutSilencer silencer{not Mustard::Env::VerboseLevelReach<'I'>()};
-#if MUSAIRS_USE_CRMC
-    CRMC::ReseedHook::Run();
-#endif
     Mustard::Geant4X::MPIRunManager::RunInitialization();
 }
 

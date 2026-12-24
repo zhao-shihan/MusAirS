@@ -23,6 +23,7 @@
 #include "G4LogicalVolume.hh"
 #include "G4NistManager.hh"
 #include "G4PVPlacement.hh"
+#include "G4PhysicalConstants.hh"
 #include "G4Transform3D.hh"
 
 namespace MusAirS::Detector::Definition {
@@ -37,7 +38,8 @@ auto World::Construct(bool checkOverlaps) -> void {
         world.MaxHeight())};
     const auto logic{Make<G4LogicalVolume>(
         solid,
-        G4NistManager::Instance()->FindOrBuildMaterial("G4_Galactic"),
+        G4NistManager::Instance()->BuildMaterialWithNewDensity(
+            "WorldMaterial", "G4_AIR", universe_mean_density),
         world.Name())};
     Make<G4PVPlacement>(
         G4Transform3D{},

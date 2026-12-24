@@ -39,7 +39,6 @@ Cut::Cut() :
     fNeutronTrackingTime{fgDefaultNeutronTrackingTimeCut},
     fKillEMShower{false},
     fKillNeutrino{true},
-    fKillChargedPion{false},
     fCutMessengerRegister{this} {}
 
 auto Cut::ApplyDefaultCut() -> void {

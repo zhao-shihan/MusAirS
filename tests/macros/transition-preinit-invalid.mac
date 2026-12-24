@@ -1,0 +1,4 @@
+/control/verbose 0
+/run/verbose 0
+/MusAirS/Physics/CRMC/EPOS.LHC-R/TransitionMin 50 GeV
+/run/initialize

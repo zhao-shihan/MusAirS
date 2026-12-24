@@ -3,10 +3,10 @@
 // Construction of the primary cosmic-ray spectra used by MusAirS.
 //
 // This macro builds the primary cosmic-ray spectra and writes them to
-// primary_cosmic_ray.root, from where PrimaryCosmicRayGenerator reads them:
+// primary-cosmic-ray.root, from where PrimaryCosmicRayGenerator reads them:
 //
-//     /MusAirS/PCR/Energy/Spectrum/Histogram primary_cosmic_ray.root AMS_Proton
-//     /MusAirS/PCR/Energy/Spectrum/Graph     primary_cosmic_ray.root GSF_Proton
+//     /MusAirS/PCR/Energy/Spectrum/Histogram primary-cosmic-ray.root AMS_Proton
+//     /MusAirS/PCR/Energy/Spectrum/Graph     primary-cosmic-ray.root GSF_Proton
 //
 // Two independent sets are stored:
 //
@@ -30,7 +30,7 @@
 //        package default Solar Cycle 24 modulation.  The total He is the
 //        package's A = 4.003 nuclei.dat species and its split uses the AMS
 //        3He/4He ratio.  Only central values are stored.  This is the set used
-//        by the recommended complete example run_GSF_full.mac.
+//        by the recommended complete example run-GSF-full.mac.
 //
 // The GSF deuteron is a sub-leading species of the hydrogen group: its lowest
 // kinetic-energy points are a model extrapolation of the D/p ratio law.  The
@@ -44,10 +44,10 @@
 // dPhi/dE_k in m^-2 s^-1 sr^-1 MeV^-1.  A histogram bin integral is the flux
 // in that kinetic-energy interval; a graph is interpolated between its points.
 //
-// The numerical input is committed in code/scripts/data/ (one header row, then
+// The numerical input is committed in data/primary-cosmic-ray/ (one header row, then
 // numeric rows) and copied next to this macro by CMakeLists.txt; the column
-// formats are documented in code/README.md and in the docstring of
-// code/scripts/make_gsf_spectrum_table.py.  Build the file from the build
+// formats are documented in README.md and in the docstring of
+// scripts/make-gsf-spectrum-table.py.  Build the file from the build
 // directory with
 //
 //     root -l -b -q create_primary_cosmic_ray.cxx
@@ -55,7 +55,7 @@
 // The GSF tables are regenerated with
 //
 //     pip install globalsplinefit==2.1.0
-//     python3 code/scripts/make_gsf_spectrum_table.py
+//     python3 scripts/make-gsf-spectrum-table.py
 //
 // this macro needs neither Python nor globalsplinefit at build or run time.
 //
@@ -83,16 +83,17 @@ constexpr auto kHelium4Mass{3.7273794066};
 constexpr auto kHelium3Mass{2.8083916074};
 
 // Data files; relative to the working directory.  CMakeLists.txt copies
-// code/scripts/data/ to the build directory.
-constexpr auto kZ1FluxFile{"data/ams_z1_flux.csv"};
-constexpr auto kZ2FluxFile{"data/ams_z2_flux.csv"};
-constexpr auto kDeuteronToProtonRatioFile{"data/ams_dp_ratio.csv"};
-constexpr auto kHelium3ToHelium4RatioFile{"data/ams_he3_he4_ratio.csv"};
-constexpr auto kGSFProtonFile{"data/gsf_p.csv"};
-constexpr auto kGSFDeuteronFile{"data/gsf_d.csv"};
-constexpr auto kGSFHeliumFile{"data/gsf_he.csv"};
-constexpr auto kGSFHelium4File{"data/gsf_he4.csv"};
-constexpr auto kGSFHelium3File{"data/gsf_he3.csv"};
+// data/ to the build directory.
+constexpr auto kZ1FluxFile{"data/primary-cosmic-ray/ams-z1-flux.csv"};
+constexpr auto kZ2FluxFile{"data/primary-cosmic-ray/ams-z2-flux.csv"};
+constexpr auto kDeuteronToProtonRatioFile{"data/primary-cosmic-ray/ams-dp-ratio.csv"};
+constexpr auto kHelium3ToHelium4RatioFile{"data/primary-cosmic-ray/ams-he3-he4-ratio.csv"};
+constexpr auto kGSFProtonFile{"data/primary-cosmic-ray/gsf-p.csv"};
+constexpr auto kGSFDeuteronFile{"data/primary-cosmic-ray/gsf-d.csv"};
+constexpr auto kGSFHeliumFile{"data/primary-cosmic-ray/gsf-he.csv"};
+constexpr auto kGSFHelium4File{"data/primary-cosmic-ray/gsf-he4.csv"};
+constexpr auto kGSFHelium3File{"data/primary-cosmic-ray/gsf-he3.csv"};
+constexpr auto kOutputFile{"primary-cosmic-ray.root"};
 
 // -----------------------------------------------------------------------------
 // Small CSV helpers
@@ -126,10 +127,10 @@ auto OpenDataFile(const char* path) -> std::ifstream {
     if (not file) {
         std::printf(
             "create_primary_cosmic_ray: cannot open the data file %s\n"
-            "  The data files are committed in code/scripts/data/ and are copied to the\n"
+            "  The data files are committed in data/primary-cosmic-ray/ and are copied to the\n"
             "  build directory by CMakeLists.txt.  The GSF table is regenerated with\n"
             "      pip install globalsplinefit==2.1.0\n"
-            "      python3 code/scripts/make_gsf_spectrum_table.py\n",
+            "      python3 scripts/make-gsf-spectrum-table.py\n",
             path);
     }
     return file;
@@ -138,7 +139,7 @@ auto OpenDataFile(const char* path) -> std::ifstream {
 // Read a CSV table with one header row and numeric data rows: the first
 // non-empty line is the column header and is skipped, every other non-empty
 // line is a row of `columns` comma-separated numbers.  The column order and
-// units are documented in code/README.md.  Returns an empty
+// units are documented in README.md.  Returns an empty
 // vector on error.
 auto ReadNumericTable(const char* path, std::size_t columns) -> std::vector<std::vector<double>> {
     auto file{OpenDataFile(path)};
@@ -286,7 +287,7 @@ auto FindBin(const std::vector<Bin>& table, double rigidityMin, double rigidityM
 // D/p in the given rigidity bin: measured up to 21.1 GV, continued above, and
 // frozen below 1.92 GV where deuterons are not measured.
 auto DeuteronToProton(const AMSTables& tables, double rigidityMin, double rigidityMax) -> double {
-    if (const auto* bin{FindBin(tables.deuteronToProtonRatio, rigidityMin, rigidityMax)}) {
+    if (const auto bin{FindBin(tables.deuteronToProtonRatio, rigidityMin, rigidityMax)}) {
         return bin->ratio;
     }
     if (std::sqrt(rigidityMin * rigidityMax) < tables.deuteronToProtonRatio.front().rigidityMin) {
@@ -297,7 +298,7 @@ auto DeuteronToProton(const AMSTables& tables, double rigidityMin, double rigidi
 
 // 3He/4He in the given rigidity bin: measured up to 21.1 GV, continued above.
 auto Helium3ToHelium4(const AMSTables& tables, double rigidityMin, double rigidityMax) -> double {
-    if (const auto* bin{FindBin(tables.helium3ToHelium4Ratio, rigidityMin, rigidityMax)}) {
+    if (const auto bin{FindBin(tables.helium3ToHelium4Ratio, rigidityMin, rigidityMax)}) {
         return bin->ratio;
     }
     const auto rigidity{std::sqrt(rigidityMin * rigidityMax)};
@@ -322,7 +323,7 @@ auto MakeHistogram(const char* name, const char* title, const std::vector<Specie
     }
     edges[bins.size()] = KineticEnergy(bins.back().rigidityMax, charge, mass);
 
-    auto* histogram{new TH1D(name, title, static_cast<int>(bins.size()), edges.data())};
+    auto histogram{new TH1D(name, title, static_cast<int>(bins.size()), edges.data())};
     histogram->GetXaxis()->SetTitle("E_{k} [MeV]");
     histogram->GetYaxis()->SetTitle("d#Phi/dE_{k} [m^{-2} s^{-1} sr^{-1} MeV^{-1}]");
     for (std::size_t i = 0; i < bins.size(); ++i) {
@@ -402,7 +403,7 @@ auto MakeGSFSpectrum(const char* path, const char* species,
 // Make the TGraph read by PrimaryCosmicRayGenerator: x in MeV, y per MeV.
 auto MakeGSFGraph(const char* name, const char* title, const std::vector<double>& energy,
                   const std::vector<double>& value) -> TGraph* {
-    auto* graph{new TGraph(static_cast<int>(energy.size()), energy.data(), value.data())};
+    auto graph{new TGraph(static_cast<int>(energy.size()), energy.data(), value.data())};
     graph->SetName(name);
     graph->SetTitle(title);
     graph->GetXaxis()->SetTitle("E_{k} [MeV]");
@@ -473,9 +474,9 @@ auto create_primary_cosmic_ray() -> int {
         }
     }
 
-    TFile file{"primary_cosmic_ray.root", "NEW"};
+    TFile file{kOutputFile, "NEW"};
     if (file.IsZombie()) {
-        std::printf("create_primary_cosmic_ray: cannot create primary_cosmic_ray.root (does the file already exist?)\n");
+        std::printf("create_primary_cosmic_ray: cannot create %s (does the file already exist?)\n", kOutputFile);
         return 1;
     }
 
@@ -523,7 +524,7 @@ auto create_primary_cosmic_ray() -> int {
     };
 
     // GSF 2026 set: five central-value graphs.  The four species graphs are
-    // used by run_GSF_full.mac; GSF_Helium is the total helium graph kept for
+    // used by run-GSF-full.mac; GSF_Helium is the total helium graph kept for
     // reference.
     const std::array<TGraph*, 5> GSFGraphs{
         MakeGSFGraph("GSF_Proton", "Proton flux, GSF 2026 (1 GeV-100 TeV total kinetic energy)",
@@ -538,7 +539,7 @@ auto create_primary_cosmic_ray() -> int {
                      gsfHelium3.energy, gsfHelium3.flux),
     };
 
-    for (auto* histogram : histograms) {
+    for (auto histogram : histograms) {
         histogram->Write();
         std::printf("%-14s %3d bins  %10.4g - %10.4g MeV  integral %11.4g m^-2 s^-1 sr^-1\n",
                     histogram->GetName(),
@@ -549,7 +550,7 @@ auto create_primary_cosmic_ray() -> int {
     }
 
     std::printf("\nGSF 2026 set (globalsplinefit 2.1.0, data set 2026.1, Solar Cycle 24 average)\n");
-    for (auto* graph : GSFGraphs) {
+    for (auto graph : GSFGraphs) {
         graph->Write();
     }
     const auto printGraph{[](const TGraph& graph) {
@@ -557,7 +558,7 @@ auto create_primary_cosmic_ray() -> int {
                     graph.GetName(), graph.GetN(),
                     graph.GetX()[0], graph.GetX()[graph.GetN() - 1]);
     }};
-    for (const auto* graph : GSFGraphs) {
+    for (const auto graph : GSFGraphs) {
         printGraph(*graph);
     }
 

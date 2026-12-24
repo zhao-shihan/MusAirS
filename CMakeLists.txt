@@ -30,19 +30,17 @@ project(MusAirS
     LANGUAGES CXX)
 
 # =============================================================================
-# Dirs
+# Directories, options and installation path
 # =============================================================================
 
 set(MUSAIRS_CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
 list(APPEND CMAKE_MODULE_PATH ${MUSAIRS_CMAKE_MODULE_PATH})
-
-# =============================================================================
-# Options
-# =============================================================================
+set(MUSAIRS_SCRIPTS_DIR ${PROJECT_SOURCE_DIR}/scripts)
+set(MUSAIRS_DATA_DIR ${PROJECT_SOURCE_DIR}/data)
 
 include(CMakeDependentOption)
+include(GNUInstallDirs)
 
-# Options (ON/OFF)
 option(MUSAIRS_BUILD_TESTING "Build MusAirS tests" OFF)
 option(MUSAIRS_CRMC_STRICT_ENERGY_CHECK "Enable extra CRMC model final-state energy diagnostics." OFF)
 option(MUSAIRS_ENABLE_IPO "Build MusAirS with interprocedural optimization (LTO in Release)." ON)
@@ -54,22 +52,26 @@ option(MUSAIRS_WERROR "Treat MusAirS compilation warnings as errors." OFF)
 set(MUSAIRS_CRMC_HEPEVT_SIZE 10000 CACHE STRING "HEPEVT capacity when CRMC is built from source.")
 cmake_dependent_option(MUSAIRS_UNITY_BUILD "Build MusAirS with unity build technique." OFF "NOT MUSAIRS_FULL_UNITY_BUILD" ON)
 
-# =============================================================================
-# Check system
-# =============================================================================
-
 if(MUSAIRS_USE_CRMC AND NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
     message(FATAL_ERROR
         "CRMC support is only available on Linux. "
         "Configure with -DMUSAIRS_USE_CRMC=OFF to build MusAirS without it.")
 endif()
 
+if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+    set_property(CACHE CMAKE_INSTALL_PREFIX PROPERTY VALUE ${PROJECT_SOURCE_DIR}/install)
+    # An in-tree Mustard (and some of its dependencies) also redirects the
+    # default install prefix to its own source tree. Clear this variable so that
+    # only MusAirS chooses the default prefix.
+    set(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT FALSE)
+endif()
+message(STATUS "MusAirS install path: ${CMAKE_INSTALL_PREFIX} (add -DCMAKE_INSTALL_PREFIX=<install_path> to the CMake command if you wish to change it)")
+
 # =============================================================================
-# Check compiler
+# Compiler check
 # =============================================================================
 
 # Keep in sync with Mustard (MUSTARD_MINIMUM_*_VERSION in Mustard's CMakeLists.txt).
-# MusAirS must not be built with a compiler Mustard rejects.
 set(MUSAIRS_MINIMUM_GCC_VERSION 13)
 set(MUSAIRS_MINIMUM_CLANG_VERSION 19)
 set(MUSAIRS_MINIMUM_INTELLLVM_VERSION 2025)
@@ -93,7 +95,6 @@ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
         set(MUSAIRS_COMPILER_OKAY FALSE)
     endif()
 endif()
-
 if(NOT MUSAIRS_COMPILER_OKAY)
     message(FATAL_ERROR
         "MusAirS cannot be built with ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}.\n"
@@ -105,152 +106,159 @@ if(NOT MUSAIRS_COMPILER_OKAY)
 endif()
 
 # =============================================================================
-# Installation path
+# Dependencies and common target settings
 # =============================================================================
-
-if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
-    set_property(CACHE CMAKE_INSTALL_PREFIX PROPERTY VALUE ${PROJECT_SOURCE_DIR}/install)
-    # An in-tree Mustard (and some of its dependencies) also redirects the
-    # default install prefix to its own source tree. Clear this variable so that
-    # only MusAirS chooses the default prefix.
-    set(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT FALSE)
-endif()
-message(STATUS "MusAirS install path: ${CMAKE_INSTALL_PREFIX} (add -DCMAKE_INSTALL_PREFIX=<install_path> to the CMake command if you wish to change it)")
-
-# =============================================================================
-# Compile configs and dependencies
-# =============================================================================
-
-include(GNUInstallDirs)
 
 # Global compile configs, before finding dependencies.
 include(MusAirSGlobalCompileConfig)
 # Dependencies are built in-tree but never installed, so they must be static.
 set(BUILD_SHARED_LIBS OFF)
-# Find Mustard with CPM (an installed Mustard is preferred). ROOT, Geant4, MPI,
-# Eigen, fmt, ... are all found by Mustard and propagated through the
-# Mustard::Mustard usage requirements.
+# Find Mustard with CPM and CRMC with FindCRMC/CPM; Mustard propagates ROOT,
+# Geant4, MPI, Eigen, fmt, ...
 include(MusAirSLookForPackage)
 # Compile configs for MusAirS itself, after dependencies are available.
 include(MusAirSCompileConfig)
 
+# Common usage requirements for every MusAirS target. Keeping them on one
+# interface target avoids repeating compile options, features and feature macros
+# on the application, CRMC library, generator and tests.
+add_library(MusAirSOptions INTERFACE)
+target_compile_features(MusAirSOptions INTERFACE cxx_std_20)
+target_include_directories(MusAirSOptions INTERFACE ${PROJECT_SOURCE_DIR}/source)
+target_compile_options(MusAirSOptions INTERFACE ${MUSAIRS_COMPILE_OPTIONS})
+target_compile_definitions(MusAirSOptions INTERFACE
+    ${MUSAIRS_COMPILE_DEFINITIONS}
+    MUSAIRS_USE_CRMC=$<BOOL:${MUSAIRS_USE_CRMC}>
+    MUSAIRS_CRMC_STRICT_ENERGY_CHECK=$<BOOL:${MUSAIRS_CRMC_STRICT_ENERGY_CHECK}>)
+
+# Apply C++20 mode, unity build and IPO to one target. Mustard's targets keep
+# their own build settings; only MusAirS targets call this function.
+function(musairs_apply_build_settings target)
+    set_target_properties(${target} PROPERTIES
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF)
+    if(MUSAIRS_UNITY_BUILD)
+        set_target_properties(${target} PROPERTIES UNITY_BUILD ON)
+        if(MUSAIRS_FULL_UNITY_BUILD)
+            set_target_properties(${target} PROPERTIES UNITY_BUILD_BATCH_SIZE 0)
+        else()
+            set_target_properties(${target} PROPERTIES UNITY_BUILD_BATCH_SIZE 8)
+        endif()
+    endif()
+    if(MUSAIRS_ENABLE_IPO AND MUSAIRS_ENABLE_IPO_SUPPORTED)
+        set_property(TARGET ${target} PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+    endif()
+endfunction()
+
+if(MUSAIRS_UNITY_BUILD)
+    if(MUSAIRS_FULL_UNITY_BUILD)
+        message(STATUS "Unity build enabled for MusAirS (batch size: unlimited)")
+    else()
+        message(STATUS "Unity build enabled for MusAirS (batch size: 8)")
+    endif()
+endif()
+
 # =============================================================================
-# Let's dive in...
+# Version header
 # =============================================================================
 
-# Generate the version header (same convention as Mustard's Version.inl).
 configure_file(
     ${PROJECT_SOURCE_DIR}/source/MusAirS/Version.h++.in
     ${PROJECT_SOURCE_DIR}/source/MusAirS/Version.h++
     @ONLY)
 
-# Add sources. The main translation unit is compiled separately in the MusAirS
-# executable; the remaining objects form MusAirSCore so tests can link the same
-# compiled application code without hard-coding individual source files.
-file(GLOB_RECURSE MUSAIRS_SRC CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/source/MusAirS/*.c++)
-set(MUSAIRS_MAIN_SRC ${PROJECT_SOURCE_DIR}/source/MusAirS/MusAirS.c++)
-list(REMOVE_ITEM MUSAIRS_SRC ${MUSAIRS_MAIN_SRC})
-set(MUSAIRS_CRMC_PHYSICS_DIR ${PROJECT_SOURCE_DIR}/source/MusAirS/Physics/CRMC)
-file(GLOB_RECURSE MUSAIRS_CRMC_SRC CONFIGURE_DEPENDS ${MUSAIRS_CRMC_PHYSICS_DIR}/*.c++)
-if(NOT MUSAIRS_USE_CRMC)
-    list(REMOVE_ITEM MUSAIRS_SRC ${MUSAIRS_CRMC_SRC})
+# =============================================================================
+# MusAirSCRMC library
+# =============================================================================
+
+# Base sources are always built (the table and projectile helpers are used by
+# the no-CRMC tests). EPOS.LHC-R configuration, service and physics-list
+# sources are built only when CRMC is enabled.
+file(GLOB MUSAIRS_CRMC_LIB_SRC CONFIGURE_DEPENDS
+    ${PROJECT_SOURCE_DIR}/source/MusAirSCRMC/*.c++)
+if(MUSAIRS_USE_CRMC)
+    file(GLOB MUSAIRS_CRMC_EPOSLHCR_SRC CONFIGURE_DEPENDS
+        ${PROJECT_SOURCE_DIR}/source/MusAirSCRMC/EPOSLHCR/*.c++)
+    list(APPEND MUSAIRS_CRMC_LIB_SRC ${MUSAIRS_CRMC_EPOSLHCR_SRC})
 endif()
 
-add_library(MusAirSCore OBJECT ${MUSAIRS_SRC})
+add_library(MusAirSCRMC STATIC ${MUSAIRS_CRMC_LIB_SRC})
+add_library(MusAirS::CRMC ALIAS MusAirSCRMC)
+target_link_libraries(MusAirSCRMC PUBLIC MusAirSOptions Mustard::Mustard)
+if(MUSAIRS_USE_CRMC)
+    target_link_libraries(MusAirSCRMC PUBLIC ${MUSAIRS_CRMC_LINK_LIBRARIES})
+    if(MUSAIRS_CRMC_INCLUDE_DIRECTORIES)
+        target_include_directories(MusAirSCRMC SYSTEM PRIVATE ${MUSAIRS_CRMC_INCLUDE_DIRECTORIES})
+    endif()
+    target_compile_definitions(MusAirSCRMC PUBLIC "MUSAIRS_CRMC_VERSION=\"${MUSAIRS_CRMC_VERSION}\"")
+endif()
+musairs_apply_build_settings(MusAirSCRMC)
+
+# =============================================================================
+# MusAirS application
+# =============================================================================
+
+# The main translation unit is compiled separately; the remaining application
+# sources form MusAirSCore so tests share the same compiled application code.
+file(GLOB_RECURSE MUSAIRS_APP_SRC CONFIGURE_DEPENDS
+    ${PROJECT_SOURCE_DIR}/source/MusAirS/*.c++)
+set(MUSAIRS_MAIN_SRC ${PROJECT_SOURCE_DIR}/source/MusAirS/MusAirS.c++)
+list(REMOVE_ITEM MUSAIRS_APP_SRC ${MUSAIRS_MAIN_SRC})
+
+add_library(MusAirSCore OBJECT ${MUSAIRS_APP_SRC})
 add_library(MusAirS::Core ALIAS MusAirSCore)
+target_link_libraries(MusAirSCore PUBLIC MusAirSOptions)
+if(MUSAIRS_USE_CRMC)
+    # EPOS.LHC-R physics lists and their G4 registration live in the CRMC static
+    # library. The whole archive keeps those registration objects in the app
+    # and test binaries; the offline generator links the archive normally.
+    target_link_libraries(MusAirSCore PUBLIC "$<LINK_LIBRARY:WHOLE_ARCHIVE,MusAirS::CRMC>")
+else()
+    target_link_libraries(MusAirSCore PUBLIC MusAirS::CRMC)
+endif()
+musairs_apply_build_settings(MusAirSCore)
+
 add_executable(MusAirS ${MUSAIRS_MAIN_SRC})
 add_executable(MusAirS::MusAirS ALIAS MusAirS)
-target_include_directories(MusAirSCore PUBLIC ${PROJECT_SOURCE_DIR}/source)
-target_link_libraries(MusAirSCore PUBLIC Mustard::Mustard)
-if(MUSAIRS_USE_CRMC)
-    target_link_libraries(MusAirSCore PUBLIC ${MUSAIRS_CRMC_LINK_LIBRARIES})
-    if(MUSAIRS_CRMC_INCLUDE_DIRECTORIES)
-        target_include_directories(MusAirSCore SYSTEM PRIVATE ${MUSAIRS_CRMC_INCLUDE_DIRECTORIES})
-    endif()
-    target_compile_definitions(MusAirSCore PRIVATE ${MUSAIRS_CRMC_COMPILE_DEFINITIONS})
-endif()
-target_compile_options(MusAirSCore PUBLIC ${MUSAIRS_COMPILE_OPTIONS})
-target_compile_definitions(MusAirSCore PUBLIC
-    ${MUSAIRS_COMPILE_DEFINITIONS}
-    MUSAIRS_USE_CRMC=$<BOOL:${MUSAIRS_USE_CRMC}>
-    MUSAIRS_CRMC_STRICT_ENERGY_CHECK=$<BOOL:${MUSAIRS_CRMC_STRICT_ENERGY_CHECK}>)
-set_target_properties(MusAirSCore PROPERTIES
-    CXX_STANDARD_REQUIRED ON
-    CXX_EXTENSIONS OFF)
-
-# Unity build: apply it to the application core only. An in-tree Mustard gets
-# the same setting through MUSTARD_UNITY_BUILD / MUSTARD_FULL_UNITY_BUILD
-# (forwarded in MusAirSLookForPackage). Setting CMAKE_UNITY_BUILD globally here
-# would also enable unity build for the Mustard targets.
-set_target_properties(MusAirSCore PROPERTIES UNITY_BUILD ${MUSAIRS_UNITY_BUILD})
-if(MUSAIRS_UNITY_BUILD)
-    if(MUSAIRS_FULL_UNITY_BUILD)
-        set_target_properties(MusAirSCore PROPERTIES UNITY_BUILD_BATCH_SIZE 0)
-        message(STATUS "Unity build enabled for MusAirS (batch size: unlimited)")
-    else()
-        set_target_properties(MusAirSCore PROPERTIES UNITY_BUILD_BATCH_SIZE 8)
-        message(STATUS "Unity build enabled for MusAirS (batch size: 8)")
-    endif()
-endif()
-
-# The executable only contains main; its usage requirements (include paths,
-# Mustard, CRMC, and feature definitions) come from the core object library.
 target_link_libraries(MusAirS PRIVATE MusAirSCore)
-set_target_properties(MusAirS PROPERTIES
-    CXX_STANDARD_REQUIRED ON
-    CXX_EXTENSIONS OFF)
+musairs_apply_build_settings(MusAirS)
 
-# IPO/LTO: same reasoning as for unity build, scope it to the MusAirS core and
-# executable so an in-tree Mustard keeps its own MUSTARD_ENABLE_IPO policy.
-if(MUSAIRS_ENABLE_IPO AND MUSAIRS_ENABLE_IPO_SUPPORTED)
-    set_property(TARGET MusAirSCore PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
-    set_property(TARGET MusAirS PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+# =============================================================================
+# Offline cross-section table generator
+# =============================================================================
+
+if(MUSAIRS_USE_CRMC)
+    file(GLOB MUSAIRS_GENERATOR_SRC CONFIGURE_DEPENDS
+        ${PROJECT_SOURCE_DIR}/source/MusAirSGenCRMCXSTable/*.c++)
+    add_executable(MusAirSGenCRMCXSTable ${MUSAIRS_GENERATOR_SRC})
+    add_executable(MusAirS::GenCRMCXSTable ALIAS MusAirSGenCRMCXSTable)
+    target_link_libraries(MusAirSGenCRMCXSTable PRIVATE MusAirS::CRMC)
+    musairs_apply_build_settings(MusAirSGenCRMCXSTable)
 endif()
 
-# EPOS.LHC-R data for a source-built CRMC.
-if(MUSAIRS_USE_CRMC AND MUSAIRS_CRMC_FROM_SOURCE)
-    set(MUSAIRS_CRMC_BUILD_DATA_DIR ${CMAKE_BINARY_DIR}/share/MusAirS/crmc)
-    set(MUSAIRS_CRMC_EPOSLHCR_TABLES
-        epos.inics epos.inics.nf epos.inidi epos.iniev epos.inirj
-        epos.inirj.nf epos.initl idt.dt idresi.dt idky5.dt tables.dat)
-    file(MAKE_DIRECTORY ${MUSAIRS_CRMC_BUILD_DATA_DIR})
-    set(MUSAIRS_CRMC_BUILD_DATA_FILES "")
-    foreach(table IN LISTS MUSAIRS_CRMC_EPOSLHCR_TABLES)
-        configure_file(
-            ${MUSAIRS_CRMC_SOURCE_DIR}/tabs/${table}
-            ${MUSAIRS_CRMC_BUILD_DATA_DIR}/${table}
-            COPYONLY)
-        list(APPEND MUSAIRS_CRMC_BUILD_DATA_FILES ${MUSAIRS_CRMC_BUILD_DATA_DIR}/${table})
-    endforeach()
-    set(CRMC_TABDIR ${MUSAIRS_CRMC_BUILD_DATA_DIR})
-    configure_file(
-        ${MUSAIRS_CRMC_SOURCE_DIR}/src/crmc.param.in
-        ${MUSAIRS_CRMC_BUILD_DATA_DIR}/crmc.param
-        @ONLY)
-    unset(CRMC_TABDIR)
+# =============================================================================
+# CRMC model runtime: data, environment scripts and model-specific install rules
+# =============================================================================
 
-    file(RELATIVE_PATH MUSAIRS_CRMC_BUILD_PARAM_RELATIVE
-        "${CMAKE_CURRENT_BINARY_DIR}"
-        "${MUSAIRS_CRMC_BUILD_DATA_DIR}/crmc.param")
-    file(RELATIVE_PATH MUSAIRS_CRMC_INSTALL_PARAM_RELATIVE
-        "${CMAKE_INSTALL_FULL_BINDIR}"
-        "${CMAKE_INSTALL_FULL_DATAROOTDIR}/MusAirS/crmc/crmc.param")
-    target_compile_definitions(MusAirSCore PRIVATE
-        "MUSAIRS_CRMC_BUILD_PARAM_RELATIVE=\"${MUSAIRS_CRMC_BUILD_PARAM_RELATIVE}\""
-        "MUSAIRS_CRMC_INSTALL_PARAM_RELATIVE=\"${MUSAIRS_CRMC_INSTALL_PARAM_RELATIVE}\"")
-elseif(MUSAIRS_USE_CRMC)
-    # System CRMC: the installed share/crmc and etc/crmc.param are used directly.
-    message(STATUS "MusAirS will use the installed CRMC data at ${CRMC_DATA_DIR}.")
+if(MUSAIRS_USE_CRMC)
+    include(MusAirSCRMCEPOSLHCRRuntime)
 endif()
 
-# Copy the whole scripts directory to the build directory at build time, so a
-# newly added macro, script or data file is picked up without re-configuring.
-# The macros and the primary-spectrum builder land at the build root; the
-# numerical tables land in data/, relative to the build directory, where the
-# builder reads them.
-add_custom_target(MusAirSCopyScripts ALL
-    COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/scripts ${CMAKE_CURRENT_BINARY_DIR}
-    COMMENT "Copying MusAirS scripts to the build directory")
+# =============================================================================
+# Runtime resources
+# =============================================================================
+
+# Copy the scripts (macros, builder, Python tools) and data/ to the build root
+# at build time, so the build tree mirrors the installed layout and a newly
+# added file is picked up without re-configuring.
+add_custom_target(MusAirSCopyResources ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${MUSAIRS_SCRIPTS_DIR} ${CMAKE_BINARY_DIR}
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${MUSAIRS_DATA_DIR} ${CMAKE_BINARY_DIR}/data
+    COMMENT "Copying MusAirS scripts and data to the build directory")
+
+# =============================================================================
+# Tests
+# =============================================================================
 
 if(MUSAIRS_BUILD_TESTING)
     enable_testing()
@@ -261,18 +269,17 @@ endif()
 # Install
 # =============================================================================
 
-include(GNUInstallDirs)
 install(TARGETS MusAirS RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(DIRECTORY ${PROJECT_SOURCE_DIR}/scripts/
+install(DIRECTORY ${MUSAIRS_SCRIPTS_DIR}/
     DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/MusAirS)
+if(MUSAIRS_USE_CRMC)
+    install(TARGETS MusAirSGenCRMCXSTable RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(DIRECTORY ${MUSAIRS_DATA_DIR}/
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/MusAirS/data)
+else()
+    install(DIRECTORY ${MUSAIRS_DATA_DIR}/
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/MusAirS/data
+        PATTERN "crmc" EXCLUDE)
+endif()
 install(FILES ${PROJECT_SOURCE_DIR}/COPYING DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/MusAirS)
 install(FILES ${PROJECT_SOURCE_DIR}/README.md DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/MusAirS)
-if(MUSAIRS_USE_CRMC AND MUSAIRS_CRMC_FROM_SOURCE)
-    install(FILES ${MUSAIRS_CRMC_BUILD_DATA_FILES}
-        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/MusAirS/crmc)
-    install(CODE "
-        file(READ \"${MUSAIRS_CRMC_SOURCE_DIR}/src/crmc.param.in\" _musairs_crmc_param)
-        string(REPLACE \"@CRMC_TABDIR@\" \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_DATAROOTDIR}/MusAirS/crmc\" _musairs_crmc_param \"\${_musairs_crmc_param}\")
-        file(WRITE \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_DATAROOTDIR}/MusAirS/crmc/crmc.param\" \"\${_musairs_crmc_param}\")
-    ")
-endif()

@@ -14,12 +14,12 @@
 # You should have received a copy of the GNU General Public License along with
 # MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
-# Find an installed, patched CRMC of the required version. CPMFindPackage uses this module first
-# and builds CRMC from source if the module does not find a usable package. The
-# installed CRMCinterface.h is the source of truth for the static/shared mode,
-# so a prefix must contain the headers and libraries of one mode only. CRMC's
-# own version fields are not sufficient because the patch release still reports the older patch version,
-# hence the additional patch markers.
+# Find an installed, patched CRMC of the required version. CPMFindPackage uses
+# this module first and builds CRMC from source if no usable package is found.
+# The installed CRMCinterface.h is the source of truth for the static/shared
+# mode, so a prefix must contain headers and libraries of one mode only. CRMC's
+# own version fields are not bumped for the patched release, hence the patch
+# base version and reseed interface markers.
 
 include(FindPackageHandleStandardArgs)
 
@@ -96,7 +96,6 @@ if(CRMC_STATIC)
     set(CRMC_BOOST_LIBRARIES
         Boost::filesystem Boost::iostreams Boost::system Boost::program_options)
 endif()
-
 
 add_library(CRMC::Crmc UNKNOWN IMPORTED)
 set_target_properties(CRMC::Crmc PROPERTIES

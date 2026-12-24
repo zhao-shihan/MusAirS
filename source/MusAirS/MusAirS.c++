@@ -22,17 +22,21 @@
 #include "MusAirS/CLI/PhysicsListModule.h++"
 #include "MusAirS/Cut.h++"
 #include "MusAirS/DefaultMacro.h++"
+#include "MusAirS/Physics/PhysicsListConfigurator.h++"
 #include "MusAirS/RunManager.h++"
 #include "MusAirS/Version.h++"
 
 #include "Mustard/CLI/Geant4CLI.h++"
 #include "Mustard/CLI/Module/DetectorDescriptionModule.h++"
+#include "Mustard/Env/BasicEnv.h++"
 #include "Mustard/Env/Geant4Env.h++"
 #include "Mustard/Geant4X/Interface/MPIExecutive.h++"
 #include "Mustard/IO/Print.h++"
 #include "Mustard/Utility/LiteralUnit.h++"
 
 #include "G4GeometryManager.hh"
+
+#include "muc/utility"
 
 #include "fmt/color.h"
 
@@ -60,6 +64,8 @@ auto main(int argc, char* argv[]) -> int {
     MusAirS::RunManager runManager;
     // Physics list
     const auto physicsList{cli.PhysicsList()};
+    MusAirS::PhysicsListConfigurator::Apply(
+        *physicsList, muc::to_underlying(Mustard::Env::BasicEnv::Instance().VerboseLevel()));
     runManager.SetUserInitialization(physicsList);
     // Construct Cut and its messenger before the UI session. RunManager applies
     // the default cuts after a reference list's own SetCuts().

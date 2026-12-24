@@ -33,8 +33,7 @@ CutMessenger::CutMessenger() :
     fRestoreDefaultProductionCut{},
     fTrackingCut{},
     fKillEMShower{},
-    fKillNeutrino{},
-    fKillChargedPion{} {
+    fKillNeutrino{} {
 
     fDirectory = std::make_unique<G4UIdirectory>("/MusAirS/Cut/");
     fDirectory->SetGuidance("MusAirS cut controller.");
@@ -61,11 +60,6 @@ CutMessenger::CutMessenger() :
     fKillNeutrino->SetGuidance("Kill neutrinos at production if set. Otherwise they are transported and their ground hits are recorded.");
     fKillNeutrino->SetParameterName("bool", false);
     fKillNeutrino->AvailableForStates(G4State_PreInit, G4State_Idle);
-
-    fKillChargedPion = std::make_unique<G4UIcmdWithABool>("/MusAirS/Cut/KillChargedPion", this);
-    fKillChargedPion->SetGuidance("Charged pions will be killed at production if set.");
-    fKillChargedPion->SetParameterName("bool", false);
-    fKillChargedPion->AvailableForStates(G4State_PreInit, G4State_Idle);
 }
 
 CutMessenger::~CutMessenger() = default;
@@ -87,10 +81,6 @@ auto CutMessenger::SetNewValue(G4UIcommand* command, G4String value) -> void {
     } else if (command == fKillNeutrino.get()) {
         Deliver<Cut>([&](auto&& r) {
             r.KillNeutrino(fKillNeutrino->GetNewBoolValue(value));
-        });
-    } else if (command == fKillChargedPion.get()) {
-        Deliver<Cut>([&](auto&& r) {
-            r.KillChargedPion(fKillChargedPion->GetNewBoolValue(value));
         });
     }
 }

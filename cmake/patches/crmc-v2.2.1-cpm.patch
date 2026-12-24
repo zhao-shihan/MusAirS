@@ -343,7 +343,7 @@ index 7de209e..1233fa5 100644
 +#endif
 +}
 diff --git a/src/CRMCinterface.h-HEPMC-TEMPLATE b/src/CRMCinterface.h-HEPMC-TEMPLATE
-index bf3e29b..aabe587 100644
+index bf3e29b..0889c53 100644
 --- a/src/CRMCinterface.h-HEPMC-TEMPLATE
 +++ b/src/CRMCinterface.h-HEPMC-TEMPLATE
 @@ -4,6 +4,9 @@
@@ -394,6 +394,30 @@ index 0000000..20766fd
 +      call ranfini(seedj, iseqsim, 2)
 +      return
 +      end
+diff --git a/src/crmc-aaa.f b/src/crmc-aaa.f
+index a97b10d..680cc87 100644
+--- a/src/crmc-aaa.f
++++ b/src/crmc-aaa.f
+@@ -256,10 +256,18 @@ c     Input values
+ c     Calculations of energy of the center-of-mass in the detector frame
+       call idmass(1120,m2)      !target mass = proton
+       m1=m2                     !projectile mass
++      if(abs(ipart).eq.111)call idmass(110,m1)
+       if(abs(ipart).eq.211)call idmass(120,m1)
+-      if(abs(itarg).eq.211)call idmass(120,m2) !if pion as targ or proj
++      if(abs(ipart).eq.130.or.abs(ipart).eq.310
++     +   .or.abs(ipart).eq.311)call idmass(230,m1)
+       if(abs(ipart).eq.321)call idmass(130,m1)
++      if(abs(ipart).eq.2112)call idmass(1220,m1)
++      if(abs(itarg).eq.111)call idmass(110,m2)
++      if(abs(itarg).eq.211)call idmass(120,m2) !if pion as targ or proj
++      if(abs(itarg).eq.130.or.abs(itarg).eq.310
++     +   .or.abs(itarg).eq.311)call idmass(230,m2)
+       if(abs(itarg).eq.321)call idmass(130,m2) !if kaon as targ or proj
++      if(abs(itarg).eq.2112)call idmass(1220,m2)
+ 
+       e1=dsqrt(dble(m1)**2+pproj**2)
+       e2=dsqrt(dble(m2)**2+ptarg**2)
 diff --git a/src/dpmjet/3.0-6/CMakeLists.txt b/src/dpmjet/3.0-6/CMakeLists.txt
 index cc5f7bc..2f2b317 100644
 --- a/src/dpmjet/3.0-6/CMakeLists.txt

@@ -50,7 +50,6 @@ private:
     std::unique_ptr<G4UIcmdWithADoubleAndUnit> fTrackingCut;
     std::unique_ptr<G4UIcmdWithABool> fKillEMShower;
     std::unique_ptr<G4UIcmdWithABool> fKillNeutrino;
-    std::unique_ptr<G4UIcmdWithABool> fKillChargedPion;
 };
 
 } // namespace Messenger

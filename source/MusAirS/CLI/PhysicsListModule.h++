@@ -30,9 +30,8 @@ namespace MusAirS::CLI {
 /// @brief CLI module for selecting a Geant4 physics list.
 ///
 /// Registers --physics-list and resolves both standard reference lists and
-/// physics lists registered in Geant4's registry, such as the MusAirS EPOS.LHC-R
-/// lists. The selected list is configured with the common MusAirS physics
-/// configuration.
+/// physics lists registered in Geant4's registry. The main program applies the
+/// common MusAirS physics configuration to the selected list.
 class PhysicsListModule : public Mustard::CLI::ModuleBase {
 public:
     /// @brief Construct the module and register --physics-list.
@@ -46,7 +45,7 @@ public:
     /// G4RunManager.
     ///
     /// @return Owning pointer to the constructed physics list.
-    /// @throws std::runtime_error if the selected name cannot be instantiated.
+    /// @throws std::runtime_error if the selected one cannot be created.
     auto PhysicsList() -> gsl::owner<G4VModularPhysicsList*>;
 
 private:

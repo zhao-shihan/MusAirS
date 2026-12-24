@@ -17,7 +17,6 @@
 // MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
 #include "MusAirS/CLI/PhysicsListModule.h++"
-#include "MusAirS/Physics/PhysicsListConfigurator.h++"
 
 #include "Mustard/Env/BasicEnv.h++"
 #include "Mustard/IO/PrettyLog.h++"
@@ -30,19 +29,23 @@
 #include "fmt/format.h"
 
 #include <stdexcept>
+#include <string>
 
 namespace MusAirS::CLI {
 
 PhysicsListModule::PhysicsListModule(gsl::not_null<Mustard::CLI::CLI<>*> cli) :
     ModuleBase{cli},
     fPhysicsList{} {
+    // EPOS.LHC-R is currently the only CRMC model; this project default is
+    // independent of the CRMC interface itself.
+#if MUSAIRS_USE_CRMC
+    constexpr auto defaultPhysicsListName{"EPOS.LHC-R_FTFP_BERT"};
+#else
+    constexpr auto defaultPhysicsListName{"FTFP_BERT"};
+#endif
     TheCLI()
         ->add_argument("--physics-list")
-#if MUSAIRS_USE_CRMC
-        .default_value("EPOS.LHC-R_FTFP_BERT")
-#else
-        .default_value("FTFP_BERT")
-#endif
+        .default_value(std::string{defaultPhysicsListName})
         .required()
         .help("Set the Geant4 physics list used in the simulation.");
 }
@@ -58,15 +61,7 @@ auto PhysicsListModule::PhysicsList() -> gsl::owner<G4VModularPhysicsList*> {
     g4alt::G4PhysListFactory physicsListFactory{verbose};
 
     if (not physicsListFactory.IsReferencePhysList(physicsList)) {
-#if not MUSAIRS_USE_CRMC
-        if (physicsList.starts_with("EPOS.LHC-R")) {
-            Mustard::Throw<std::runtime_error>(fmt::format(
-                "Physics list '{}' requires CRMC support, which is disabled in this build.",
-                physicsList));
-        }
-#endif
-        Mustard::Throw<std::runtime_error>(fmt::format(
-            "'{}' is not a registered physics list.", physicsList));
+        Mustard::Throw<std::runtime_error>(fmt::format("'{}' is not a registered physics list.", physicsList));
     }
 
     const auto physicsListObject{physicsListFactory.GetReferencePhysList(physicsList)};
@@ -74,7 +69,6 @@ auto PhysicsListModule::PhysicsList() -> gsl::owner<G4VModularPhysicsList*> {
         Mustard::Throw<std::runtime_error>(fmt::format("Failed to create physics list '{}'.", physicsList));
     }
     fPhysicsList = physicsListObject;
-    PhysicsListConfigurator::Apply(*fPhysicsList, verbose);
     return fPhysicsList;
 }
 

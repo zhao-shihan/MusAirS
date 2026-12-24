@@ -55,8 +55,6 @@ public:
     auto KillEMShower(bool val) -> void;
     auto KillNeutrino() const -> auto { return fKillNeutrino; }
     auto KillNeutrino(bool val) -> void { fKillNeutrino = val; }
-    auto KillChargedPion() const -> auto { return fKillChargedPion; }
-    auto KillChargedPion(bool val) -> void { fKillChargedPion = val; }
 
 private:
     auto ApplyNeutronTrackingCut() -> void;
@@ -70,7 +68,6 @@ private:
     double fNeutronTrackingTime;
     bool fKillEMShower;
     bool fKillNeutrino;
-    bool fKillChargedPion;
 
     CutMessenger::Register<Cut> fCutMessengerRegister;
 

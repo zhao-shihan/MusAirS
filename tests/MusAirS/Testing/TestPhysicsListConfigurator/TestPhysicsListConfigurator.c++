@@ -23,8 +23,7 @@
 #include "Mustard/CLI/BasicCLI.h++"
 #include "Mustard/Env/BasicEnv.h++"
 #include "Mustard/IO/Print.h++"
-
-#include "CLHEP/Units/SystemOfUnits.h"
+#include "Mustard/Utility/LiteralUnit.h++"
 
 #include "G4EmParameters.hh"
 #include "G4HadronicParameters.hh"
@@ -41,11 +40,12 @@ TestPhysicsListConfigurator::TestPhysicsListConfigurator() :
 auto TestPhysicsListConfigurator::Main(int argc, char* argv[]) const -> int {
     Mustard::CLI::BasicCLI<> cli;
     Mustard::Env::BasicEnv env{argc, argv, cli};
+    using namespace Mustard::LiteralUnit;
 
     FTFP_BERT physicsList{0};
-    MusAirS::PhysicsListConfigurator::Apply(physicsList, 0);
+    PhysicsListConfigurator::Apply(physicsList, 0);
     // Reapplying the configuration must not duplicate or lose constructors.
-    MusAirS::PhysicsListConfigurator::Apply(physicsList, 0);
+    PhysicsListConfigurator::Apply(physicsList, 0);
 
     if (physicsList.GetPhysics("G4EmStandard_opt1") == nullptr) {
         Mustard::PrintLn("Expected the EM Opt1 physics constructor.");
@@ -70,7 +70,7 @@ auto TestPhysicsListConfigurator::Main(int argc, char* argv[]) const -> int {
     // G4EmExtraPhysics has no public getters for the conversion switches set
     // by PhysicsListConfigurator::Apply, so those values are not asserted here.
 
-    constexpr auto expectedMaxEnergy{1e6 * CLHEP::GeV};
+    constexpr auto expectedMaxEnergy{1'000'000_GeV};
     if (std::abs(G4HadronicParameters::Instance()->GetMaxEnergy() - expectedMaxEnergy) > 1e-6 * CLHEP::GeV) {
         Mustard::PrintLn("Unexpected hadronic maximum energy.");
         return EXIT_FAILURE;

@@ -22,28 +22,39 @@ add_executable(MusAirSTest
     ${MUSAIRS_TEST_SRC})
 target_include_directories(MusAirSTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(MusAirSTest PRIVATE MusAirS::Core)
-target_compile_features(MusAirSTest PRIVATE cxx_std_20)
-set_target_properties(MusAirSTest PROPERTIES
-    CXX_STANDARD_REQUIRED ON
-    CXX_EXTENSIONS OFF)
+musairs_apply_build_settings(MusAirSTest)
 
-# MusAirSTest links the application core object library. With IPO enabled the
-# core contains LTO objects, so the test executable must use IPO for its link
-# step as well.
-if(MUSAIRS_ENABLE_IPO AND MUSAIRS_ENABLE_IPO_SUPPORTED)
-    set_property(TARGET MusAirSTest PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
-endif()
-
-add_test(NAME MusAirS.TestIonID COMMAND MusAirSTest TestIonID)
-add_test(NAME MusAirS.TestEPOSLHCRPolicy COMMAND MusAirSTest TestEPOSLHCRPolicy)
-add_test(NAME MusAirS.TestCRMCConcept COMMAND MusAirSTest TestCRMCConcept)
+add_test(NAME MusAirS.TestNuclide COMMAND MusAirSTest TestNuclide)
+add_test(NAME MusAirS.TestProjectile COMMAND MusAirSTest TestProjectile)
+add_test(NAME MusAirS.TestEPOSLHCRConfiguration COMMAND MusAirSTest TestEPOSLHCRConfiguration)
 add_test(NAME MusAirS.TestPhysicsListConfigurator COMMAND MusAirSTest TestPhysicsListConfigurator)
+add_test(NAME MusAirS.TestCrossSectionTable COMMAND MusAirSTest TestCrossSectionTable)
+if(MUSAIRS_USE_CRMC)
+    add_test(NAME MusAirS.TestEPOSLHCRCrossSection
+        COMMAND bash ${MUSAIRS_TEST_ENV_WRAPPER} $<TARGET_FILE:MusAirSTest> TestEPOSLHCRCrossSection)
+endif()
+if(MPIEXEC_EXECUTABLE)
+    add_test(NAME MusAirS.TestCrossSectionTableMPI
+        COMMAND
+            ${MPIEXEC_EXECUTABLE}
+            ${MPIEXEC_NUMPROC_FLAG} 2
+            ${MPIEXEC_PREFLAGS}
+            $<TARGET_FILE:MusAirSTest> TestCrossSectionTable
+            ${MPIEXEC_POSTFLAGS})
+    set_tests_properties(MusAirS.TestCrossSectionTableMPI PROPERTIES
+        ENVIRONMENT "OMPI_ALLOW_RUN_AS_ROOT=1;OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1;OMPI_MCA_rmaps_base_oversubscribe=1"
+        TIMEOUT 120)
+endif()
 set_tests_properties(
-    MusAirS.TestIonID
-    MusAirS.TestEPOSLHCRPolicy
-    MusAirS.TestCRMCConcept
+    MusAirS.TestNuclide
+    MusAirS.TestProjectile
+    MusAirS.TestEPOSLHCRConfiguration
     MusAirS.TestPhysicsListConfigurator
+    MusAirS.TestCrossSectionTable
     PROPERTIES TIMEOUT 120)
+if(MUSAIRS_USE_CRMC)
+    set_tests_properties(MusAirS.TestEPOSLHCRCrossSection PROPERTIES TIMEOUT 240)
+endif()
 
 if(UNIX)
     add_test(NAME MusAirS.Regression

@@ -14,14 +14,14 @@
 # You should have received a copy of the GNU General Public License along with
 # MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
-# This module finds Mustard with CPM.cmake. CPMFindPackage first tries an
-# installed Mustard (find_package), and otherwise downloads the pinned git tag
+# This module finds Mustard and CRMC with CPM.cmake. CPMFindPackage first tries
+# an installed package (find_package), and otherwise downloads the pinned tag
 # into the CPM source cache (.cache/cpm by default), so later configures do not
 # need the network. ROOT, Geant4, MPI, Eigen, fmt, ... are found by Mustard and
-# propagated through the Mustard::Mustard usage requirements.
+# propagated through Mustard::Mustard.
 
 # Avoid reusing packages registered in the CMake user package registry (e.g. a
-# build-tree Mustard left behind by a previous configure of some other project).
+# build-tree Mustard left behind by a previous configure of another project).
 set(CMAKE_FIND_PACKAGE_NO_PACKAGE_REGISTRY ON)
 
 # CPM.cmake, for package management (same version as Mustard).
@@ -36,8 +36,8 @@ include(CPM)
 # Mustard
 # =============================================================================
 
-# Mustard. OPTIONS only configure an in-tree build of Mustard; they are ignored
-# when an installed Mustard is found, whose configuration is already fixed.
+# OPTIONS only configure an in-tree build of Mustard; they are ignored when an
+# installed Mustard is found, whose configuration is already fixed.
 set(MUSAIRS_MUSTARD_MINIMUM_REQUIRED 0.26.1220)
 CPMFindPackage(
     NAME Mustard
@@ -52,90 +52,95 @@ CPMFindPackage(
 # Mustard's own Geant4 requirement is only 11.0, so check the version here.
 find_package(Geant4 11.2 CONFIG REQUIRED)
 
+if(NOT MUSAIRS_USE_CRMC)
+    return()
+endif()
+
 # =============================================================================
 # CRMC
 # =============================================================================
 
-# Keep CRMC last. Its CMakeLists.txt installs its own module path; the parent
-# module path is restored immediately after the package is resolved.
-if(MUSAIRS_USE_CRMC)
-    set(_musairs_cmake_module_path "${CMAKE_MODULE_PATH}")
-    list(REMOVE_ITEM _musairs_cmake_module_path "${MUSAIRS_CMAKE_MODULE_PATH}")
-    set(MUSAIRS_CRMC_MINIMUM_REQUIRED 2.2.1)
-    CPMFindPackage(
-        NAME CRMC
-        VERSION ${MUSAIRS_CRMC_MINIMUM_REQUIRED}
-        GIT_REPOSITORY https://gitlab.iap.kit.edu/AirShowerPhysics/crmc.git
-        GIT_TAG v${MUSAIRS_CRMC_MINIMUM_REQUIRED}
-        PATCHES ${PROJECT_SOURCE_DIR}/cmake/patches/crmc-v${MUSAIRS_CRMC_MINIMUM_REQUIRED}-cpm.patch
-        OPTIONS
-            "CRMC_STATIC ON"
-            "CRMC_PROG OFF"
-            "CRMC_INSTALL OFF"
-            "CRMC_ENABLE_HepMC OFF"
-            "CRMC_ENABLE_HepMC3 OFF"
-            "CRMC_ENABLE_Rivet OFF"
-            "HepMC_HEPEVT_SIZE ${MUSAIRS_CRMC_HEPEVT_SIZE}"
-            "BUILD_TESTING OFF"
-            "CMAKE_DISABLE_FIND_PACKAGE_Fastjet ON"
-        EXCLUDE_FROM_ALL ON)
+# Keep CRMC last: its CMakeLists.txt installs its own module path, which is
+# restored immediately after the package is resolved.
+set(_musairs_cmake_module_path "${CMAKE_MODULE_PATH}")
+list(REMOVE_ITEM _musairs_cmake_module_path "${MUSAIRS_CMAKE_MODULE_PATH}")
+set(MUSAIRS_CRMC_MINIMUM_REQUIRED 2.2.1)
+CPMFindPackage(
+    NAME CRMC
+    VERSION ${MUSAIRS_CRMC_MINIMUM_REQUIRED}
+    GIT_REPOSITORY https://gitlab.iap.kit.edu/AirShowerPhysics/crmc.git
+    GIT_TAG v${MUSAIRS_CRMC_MINIMUM_REQUIRED}
+    PATCHES ${MUSAIRS_CMAKE_MODULE_PATH}/patches/crmc-v${MUSAIRS_CRMC_MINIMUM_REQUIRED}-cpm.patch
+    OPTIONS
+        "CRMC_STATIC ON"
+        "CRMC_PROG OFF"
+        "CRMC_INSTALL OFF"
+        "CRMC_ENABLE_HepMC OFF"
+        "CRMC_ENABLE_HepMC3 OFF"
+        "CRMC_ENABLE_Rivet OFF"
+        "HepMC_HEPEVT_SIZE ${MUSAIRS_CRMC_HEPEVT_SIZE}"
+        "BUILD_TESTING OFF"
+        "CMAKE_DISABLE_FIND_PACKAGE_Fastjet ON"
+    EXCLUDE_FROM_ALL ON)
 
-    if(DEFINED CRMC_SOURCE_DIR)
-        list(REMOVE_ITEM _musairs_cmake_module_path "${CRMC_SOURCE_DIR}/CMakeModules")
+# The patched CRMC release keeps its upstream version fields; the CPM package
+# version carries the patched version instead.
+if(DEFINED CPM_PACKAGE_CRMC_VERSION)
+    set(MUSAIRS_CRMC_VERSION "${CPM_PACKAGE_CRMC_VERSION}")
+else()
+    set(MUSAIRS_CRMC_VERSION "${MUSAIRS_CRMC_MINIMUM_REQUIRED}")
+endif()
+message(STATUS "MusAirS will use CRMC v${MUSAIRS_CRMC_VERSION}.")
+
+if(DEFINED CRMC_SOURCE_DIR)
+    list(REMOVE_ITEM _musairs_cmake_module_path "${CRMC_SOURCE_DIR}/CMakeModules")
+endif()
+set(CMAKE_MODULE_PATH ${_musairs_cmake_module_path} ${MUSAIRS_CMAKE_MODULE_PATH})
+set(CMAKE_MODULE_PATH "${_musairs_cmake_module_path}" CACHE PATH "Module Path" FORCE)
+
+if(TARGET Crmc)
+    set(MUSAIRS_CRMC_FROM_SOURCE TRUE)
+    set(MUSAIRS_CRMC_SOURCE_DIR ${CRMC_SOURCE_DIR})
+    set(_musairs_crmc_static TRUE)
+    set(_musairs_crmc_crmc Crmc)
+    set(_musairs_crmc_basic CrmcBasic)
+    set(_musairs_crmc_extra_libraries "")
+    set(MUSAIRS_CRMC_INCLUDE_DIRECTORIES ${CRMC_SOURCE_DIR}/src ${CRMC_BINARY_DIR}/src)
+    set(MUSAIRS_CRMC_CRMC_LIB_DIR "")
+    message(STATUS "MusAirS will use the CPM-built static CRMC v${MUSAIRS_CRMC_VERSION}.")
+else()
+    set(MUSAIRS_CRMC_FROM_SOURCE FALSE)
+    get_target_property(_musairs_crmc_static CRMC::CRMC CRMC_STATIC)
+    if(_musairs_crmc_static STREQUAL "_musairs_crmc_static-NOTFOUND")
+        message(FATAL_ERROR "The CRMC package did not report whether it is static or shared.")
     endif()
-    set(CMAKE_MODULE_PATH ${_musairs_cmake_module_path} ${MUSAIRS_CMAKE_MODULE_PATH})
-    set(CMAKE_MODULE_PATH "${_musairs_cmake_module_path}" CACHE PATH "Module Path" FORCE)
-
-    # CPMFindPackage first calls find_package(CRMC ${MUSAIRS_CRMC_MINIMUM_REQUIRED}).
-    # If found, it provides CRMC::CRMC; otherwise CPM adds the source targets Crmc/CrmcBasic.
-    if(TARGET Crmc)
-        set(MUSAIRS_CRMC_FROM_SOURCE TRUE)
-        set(MUSAIRS_CRMC_SOURCE_DIR ${CRMC_SOURCE_DIR})
-        set(_musairs_crmc_static TRUE)
-        set(_musairs_crmc_static_crmc Crmc)
-        set(_musairs_crmc_static_basic CrmcBasic)
-        set(_musairs_crmc_static_extra_libraries "")
-        set(MUSAIRS_CRMC_INCLUDE_DIRECTORIES
-            ${CRMC_SOURCE_DIR}/src
-            ${CRMC_BINARY_DIR}/src)
-        set(MUSAIRS_CRMC_COMPILE_DEFINITIONS MUSAIRS_CRMC_FROM_SOURCE=1)
-        message(STATUS "MusAirS will use the CPM-built static CRMC v${MUSAIRS_CRMC_MINIMUM_REQUIRED}.")
-    else()
-        set(MUSAIRS_CRMC_FROM_SOURCE FALSE)
-        get_target_property(_musairs_crmc_static CRMC::CRMC CRMC_STATIC)
-        if(_musairs_crmc_static STREQUAL "_musairs_crmc_static-NOTFOUND")
-            message(FATAL_ERROR "The CRMC package did not report whether it is static or shared.")
-        endif()
-        if(_musairs_crmc_static)
-            set(_musairs_crmc_static_crmc CRMC::Crmc)
-            set(_musairs_crmc_static_basic CRMC::CrmcBasic)
-            set(_musairs_crmc_static_extra_libraries
-                Boost::filesystem Boost::iostreams Boost::system Boost::program_options)
-            set(MUSAIRS_CRMC_INCLUDE_DIRECTORIES ${CRMC_INCLUDE_DIR})
-        else()
-            set(MUSAIRS_CRMC_INCLUDE_DIRECTORIES "")
-        endif()
-        set(MUSAIRS_CRMC_COMPILE_DEFINITIONS
-            MUSAIRS_CRMC_FROM_SOURCE=0
-            "MUSAIRS_CRMC_SYSTEM_PARAM_FILE=\"${CRMC_PARAM_FILE}\""
-            "MUSAIRS_CRMC_SYSTEM_DATA_DIR=\"${CRMC_DATA_DIR}\"")
-        message(STATUS "MusAirS will use the installed CRMC at ${CRMC_INCLUDE_DIR}.")
-    endif()
-
+    set(MUSAIRS_CRMC_SYSTEM_PARAM_FILE "${CRMC_PARAM_FILE}")
+    set(MUSAIRS_CRMC_SYSTEM_DATA_DIR "${CRMC_DATA_DIR}")
     if(_musairs_crmc_static)
-        # CRMC enables Fortran inside its own CMake project when built from source,
-        # but CMake does not propagate CMAKE_Fortran_IMPLICIT_LINK_LIBRARIES from
-        # that subdirectory to MusAirS. Enable it in the parent for static CRMC.
-        enable_language(Fortran)
-        # The static libraries and their Fortran runtime must be linked directly:
-        # placing them in an imported interface target lets CMake move the link
-        # group behind the runtime and breaks static linking.
-        set(MUSAIRS_CRMC_LINK_LIBRARIES
-            "$<LINK_GROUP:RESCAN,${_musairs_crmc_static_crmc},${_musairs_crmc_static_basic}>"
-            ${_musairs_crmc_static_extra_libraries}
-            ${CMAKE_DL_LIBS}
-            ${CMAKE_Fortran_IMPLICIT_LINK_LIBRARIES})
+        set(_musairs_crmc_crmc CRMC::Crmc)
+        set(_musairs_crmc_basic CRMC::CrmcBasic)
+        set(_musairs_crmc_extra_libraries
+            Boost::filesystem Boost::iostreams Boost::system Boost::program_options)
+        set(MUSAIRS_CRMC_INCLUDE_DIRECTORIES ${CRMC_INCLUDE_DIR})
+        set(MUSAIRS_CRMC_CRMC_LIB_DIR "")
     else()
-        set(MUSAIRS_CRMC_LINK_LIBRARIES CRMC::CRMC)
+        set(_musairs_crmc_extra_libraries "")
+        set(MUSAIRS_CRMC_INCLUDE_DIRECTORIES "")
+        get_filename_component(MUSAIRS_CRMC_CRMC_LIB_DIR "${CRMC_CRMCLIB}" DIRECTORY)
     endif()
+    message(STATUS "MusAirS will use the installed CRMC at ${CRMC_INCLUDE_DIR}.")
+endif()
+
+if(_musairs_crmc_static)
+    # CRMC enables Fortran inside its own CMake project, but CMake does not
+    # propagate CMAKE_Fortran_IMPLICIT_LINK_LIBRARIES from that subdirectory to
+    # MusAirS. Enable it in the parent and link the static archives as a group.
+    enable_language(Fortran)
+    set(MUSAIRS_CRMC_LINK_LIBRARIES
+        "$<LINK_GROUP:RESCAN,${_musairs_crmc_crmc},${_musairs_crmc_basic}>"
+        ${_musairs_crmc_extra_libraries}
+        ${CMAKE_DL_LIBS}
+        ${CMAKE_Fortran_IMPLICIT_LINK_LIBRARIES})
+else()
+    set(MUSAIRS_CRMC_LINK_LIBRARIES CRMC::CRMC)
 endif()
