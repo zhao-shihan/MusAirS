@@ -15,7 +15,7 @@
 /MusAirS/PCR/Energy/Min                      12.4 GeV  # vertical geomagnetic cutoff at Zhaoqing (13.3 GV)
 /MusAirS/PCR/Energy/Max                      10 TeV
 /MusAirS/PCR/Energy/Sampling/Mode            EnergyFlux
-/MusAirS/PCR/Direction/Sampling/Mode         ZenithPower
+/MusAirS/PCR/Direction/Sampling/Mode         Direct
 
 /MusAirS/Cut/KillEMShower yes
 /MusAirS/Analysis/SavePrimaryVertexData no

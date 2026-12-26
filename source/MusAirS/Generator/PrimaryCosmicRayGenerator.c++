@@ -206,7 +206,7 @@ PrimaryCosmicRayGenerator::PrimaryCosmicRayGenerator() :
     fEnergyFluxSpectrum{},
     fEnergyFluxIntegral{},
     fCustomEnergyProposalSpectrum{},
-    fDirectionSamplingMode{DirectionSamplingMode::ZenithPower},
+    fDirectionSamplingMode{DirectionSamplingMode::Direct},
     fZenithPowerExponent{2},
     fNDirectionSpectrumPoint{10000},
     fCustomDirectionProposalSpectrum{},

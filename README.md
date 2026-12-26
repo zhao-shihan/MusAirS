@@ -214,7 +214,7 @@ The particle, spectrum and energy range can be changed between runs. `primary-co
 - AMS-02: `AMS_Proton`, `AMS_Helium4`, `AMS_Deuteron`, `AMS_Helium3`, plus the totals `AMS_Hydrogen` and `AMS_Helium` (Phys. Rept. **894** (2021) 1; ratios from Phys. Rev. Lett. **132** (2024) 261001).
 - GSF: `GSF_Proton`, `GSF_Deuteron`, `GSF_Helium4`, `GSF_Helium3` and `GSF_Helium` (GSF 2026, arXiv:2609.32649; `globalsplinefit` 2.1.0, data set 2026.1).
 
-The primary vertex lies on the atmosphere top, along the line through the ground center `(0, 0, GroundAltitude)` in the sampled direction. The physical zenith distribution is proportional to $\cos\theta$ over the range accepted by the world volume, with uniform azimuth. The default proposal is proportional to $\cos^2\theta$ (`ZenithPower`, $n=2$); proposals and weights are given under Direction sampling. Charged primaries are deflected by the geomagnetic field during tracking.
+The primary vertex lies on the atmosphere top, along the line through the ground center `(0, 0, GroundAltitude)` in the sampled direction. The physical zenith distribution is proportional to $\cos\theta$ over the range accepted by the world volume, with uniform azimuth. The default `Direct` proposal is proportional to $\cos\theta$ over the accepted range; proposals and weights are given under Direction sampling. Charged primaries are deflected by the geomagnetic field during tracking.
 
 #### Energy sampling
 
@@ -240,10 +240,10 @@ Custom energy histograms and graphs are densities in $E$; divide counts by bin w
 
 #### Direction sampling
 
-The zenith angle is sampled over $\cos\theta\in[\cos\theta_{\max},1]$, where $\theta_{\max}$ follows from the world height and width; the azimuth is uniform. Select the mode with:
+The zenith angle is sampled over $\cos\theta\in[\cos\theta_{\max},1]$, where $\theta_{\max}$ follows from the world height and width; the azimuth is uniform. `Direct` is the default mode: it samples the physical $\cos\theta$ distribution directly and assigns the constant acceptance weight $1-u_{\min}^2$. Select the mode with:
 
 ```sh
-/MusAirS/PCR/Direction/Sampling/Mode  ZenithPower
+/MusAirS/PCR/Direction/Sampling/Mode  Direct
 ```
 
 The `ZenithPower` exponent, custom proposal and sampling resolution are set by:
@@ -264,7 +264,7 @@ Let $f(\Omega)=\cos\theta/\pi$ be the physical angular distribution over the dow
 | `ZenithPower` | $\propto\cos^n\theta$                 | $\frac{2}{n+1}(1-u_{\min}^{n+1})\cos^{1-n}\theta$                         |
 | `Custom`      | $\propto g_{\text{user}}(\cos\theta)$ | $\frac{2\cos\theta\,I_{\text{user},\Omega}}{g_{\text{user}}(\cos\theta)}$ |
 
-Here $I_{\text{user},\Omega}=\int_{u_{\min}}^{1} g_{\text{user}}(u)\,\mathrm{d}u$. The `ZenithPower` exponent must be finite and non-negative; the default is $n=2$, so `Power` can be omitted for that value. $n=1$ gives `Direct`, and $n=0$ gives a uniform distribution in $\cos\theta$. The custom proposal must have positive values and a finite positive integral over the sampled range.
+Here $I_{\text{user},\Omega}=\int_{u_{\min}}^{1} g_{\text{user}}(u)\,\mathrm{d}u$. The `ZenithPower` exponent must be finite and non-negative; its default is $n=2$, so `Power` can be omitted when `ZenithPower` is selected. $n=1$ gives `Direct`, and $n=0$ gives a uniform distribution in $\cos\theta$. The custom proposal must have positive values and a finite positive integral over the sampled range.
 
 For `Custom`, $g_{\text{user}}(\cos\theta)$ is a formula in $x=\cos\theta$, or a histogram or graph over $[\cos\theta_{\max},1]$; histograms and graphs are densities in $x$. `NPoint` sets the CDF resolution (default 10000, allowed 10–1000000), and the CDF is rebuilt when the spectrum, `NPoint` or geometry changes.
 

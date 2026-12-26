@@ -36,7 +36,7 @@ generated nor modified here.
 The AMS-02 macros read the AMS_* histograms and the GSF macros the GSF_*
 graphs from primary-cosmic-ray.root, built by create_primary_cosmic_ray.cxx;
 the p spectrum macro uses the built-in formula spectrum.  All macros use the
-same EnergyFlux energy sampling, ZenithPower direction sampling
+same EnergyFlux energy sampling, Direct direction sampling
 and the 13.3 GV geomagnetic cutoff at Zhaoqing (minimum total kinetic energy
 12.40 GeV for protons, 23.13 GeV for 4He, 11.56 GeV for deuterons, 23.94 GeV
 for 3He; the p spectrum uses 12.4 GeV and a 10 TeV maximum).  The four species
@@ -91,7 +91,7 @@ COMMON_INIT_HEAD = (
 )
 SAMPLING_COMMANDS = (
     "/MusAirS/PCR/Energy/Sampling/Mode            EnergyFlux",
-    "/MusAirS/PCR/Direction/Sampling/Mode         ZenithPower",
+    "/MusAirS/PCR/Direction/Sampling/Mode         Direct",
 )
 
 # The three primary spectra.
