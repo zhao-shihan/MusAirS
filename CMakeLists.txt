@@ -125,7 +125,7 @@ include(MusAirSCompileConfig)
 # on the application, CRMC library, generator and tests.
 add_library(MusAirSOptions INTERFACE)
 target_compile_features(MusAirSOptions INTERFACE cxx_std_20)
-target_include_directories(MusAirSOptions INTERFACE ${PROJECT_SOURCE_DIR}/source)
+target_include_directories(MusAirSOptions INTERFACE ${PROJECT_SOURCE_DIR}/src)
 target_compile_options(MusAirSOptions INTERFACE ${MUSAIRS_COMPILE_OPTIONS})
 target_compile_definitions(MusAirSOptions INTERFACE
     ${MUSAIRS_COMPILE_DEFINITIONS}
@@ -164,8 +164,8 @@ endif()
 # =============================================================================
 
 configure_file(
-    ${PROJECT_SOURCE_DIR}/source/MusAirS/Version.h++.in
-    ${PROJECT_SOURCE_DIR}/source/MusAirS/Version.h++
+    ${PROJECT_SOURCE_DIR}/src/MusAirS/Version.h++.in
+    ${PROJECT_SOURCE_DIR}/src/MusAirS/Version.h++
     @ONLY)
 
 # =============================================================================
@@ -175,7 +175,7 @@ configure_file(
 # The CRMC model layer is built only when CRMC support is enabled.
 if(MUSAIRS_USE_CRMC)
     file(GLOB_RECURSE MUSAIRS_CRMC_LIB_SRC CONFIGURE_DEPENDS
-        ${PROJECT_SOURCE_DIR}/source/MusAirSCRMC/*.c++)
+        ${PROJECT_SOURCE_DIR}/src/MusAirSCRMC/*.c++)
     add_library(MusAirSCRMC STATIC ${MUSAIRS_CRMC_LIB_SRC})
     add_library(MusAirS::CRMC ALIAS MusAirSCRMC)
     target_link_libraries(MusAirSCRMC PUBLIC MusAirSOptions Mustard::Mustard)
@@ -194,8 +194,8 @@ endif()
 # The main translation unit is compiled separately; the remaining application
 # sources form MusAirSCore so tests share the same compiled application code.
 file(GLOB_RECURSE MUSAIRS_APP_SRC CONFIGURE_DEPENDS
-    ${PROJECT_SOURCE_DIR}/source/MusAirS/*.c++)
-set(MUSAIRS_MAIN_SRC ${PROJECT_SOURCE_DIR}/source/MusAirS/MusAirS.c++)
+    ${PROJECT_SOURCE_DIR}/src/MusAirS/*.c++)
+set(MUSAIRS_MAIN_SRC ${PROJECT_SOURCE_DIR}/src/MusAirS/MusAirS.c++)
 list(REMOVE_ITEM MUSAIRS_APP_SRC ${MUSAIRS_MAIN_SRC})
 
 add_library(MusAirSCore OBJECT ${MUSAIRS_APP_SRC})
@@ -220,7 +220,7 @@ musairs_apply_build_settings(MusAirS)
 
 if(MUSAIRS_USE_CRMC)
     file(GLOB MUSAIRS_GENERATOR_SRC CONFIGURE_DEPENDS
-        ${PROJECT_SOURCE_DIR}/source/MusAirSGenCRMCXSTable/*.c++)
+        ${PROJECT_SOURCE_DIR}/src/MusAirSGenCRMCXSTable/*.c++)
     add_executable(MusAirSGenCRMCXSTable ${MUSAIRS_GENERATOR_SRC})
     add_executable(MusAirS::GenCRMCXSTable ALIAS MusAirSGenCRMCXSTable)
     target_link_libraries(MusAirSGenCRMCXSTable PRIVATE MusAirS::CRMC)

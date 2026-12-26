@@ -10,7 +10,7 @@ on:
       - "README.md"
       - "cmake/**"
       - "scripts/**"
-      - "source/**"
+      - "src/**"
       - "tests/**"
   pull_request:
     branches: ["**"]
@@ -21,7 +21,7 @@ on:
       - "README.md"
       - "cmake/**"
       - "scripts/**"
-      - "source/**"
+      - "src/**"
       - "tests/**"
 
 permissions:
