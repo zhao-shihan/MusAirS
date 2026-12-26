@@ -34,7 +34,7 @@ endif()
 
 file(READ "${CRMC_INCLUDE_DIR}/CRMCinterface.h" _crmc_interface_header)
 string(REPLACE "." "\\." _crmc_version_regex "${CRMC_FIND_VERSION}")
-if(NOT _crmc_interface_header MATCHES "#define[ \t]+CRMC_MUSAIRS_PATCH_VERSION[ \t]+2" OR
+if(NOT _crmc_interface_header MATCHES "#define[ \t]+CRMC_MUSAIRS_PATCH_VERSION[ \t]+3" OR
    NOT _crmc_interface_header MATCHES "#define[ \t]+CRMC_MUSAIRS_PATCH_BASE_VERSION[ \t]+\"${_crmc_version_regex}\"")
     message(STATUS
         "Ignoring the CRMC installation at '${CRMC_INCLUDE_DIR}': it is not the patched v${CRMC_FIND_VERSION} source.")

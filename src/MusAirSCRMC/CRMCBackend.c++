@@ -67,7 +67,7 @@ private:
     CRMCinterface fInterface; ///< CRMC library interface.
     CRMCdata fData;           ///< CRMC shared event buffer.
 
-    static Impl* fgActive;                 ///< Active CRMC backend for run-start reseeding.
+    static Impl* fgActive; ///< Active CRMC backend for run-start reseeding.
 };
 
 CRMCBackend::CRMCBackend(Options options) :
@@ -102,6 +102,9 @@ CRMCBackend::Impl::Impl(Options options) :
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "Cannot initialize the {} CRMC interface.", fOptions.modelName));
     }
+    // CRMC, EPOS and URQMD print startup banners and URQMD initialization
+    // messages directly to Fortran unit 6; redirect it so MPI runs stay quiet.
+    fInterface.quiet();
     const auto param{ToFortranString(paramFile.string())};
     auto output{ToFortranString("")};
     fInterface.crmc_init(fOptions.initializationEnergy / CLHEP::GeV, 1, fOptions.model, 0, 0, param.data(), output.data(), 0);

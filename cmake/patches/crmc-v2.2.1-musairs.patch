@@ -286,7 +286,15 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 diff --git a/src/CRMCinterface.cc b/src/CRMCinterface.cc
 --- a/src/CRMCinterface.cc
 +++ b/src/CRMCinterface.cc
-@@ -145,3 +145,15 @@
+@@ -95,7 +95,6 @@
+         }
+       libname << ".so";
+       fLibrary = dlopen(libname.str().c_str(), RTLD_NOW);
+-      cout << "Opening: " << libname.str() << endl;
+       if (!fLibrary )
+ 	  throw std::runtime_error("\n cannot open shared library "
+ 				   + libname.str() + "\'\n\n"
+@@ -145,3 +144,27 @@
  #endif
    return 1;
  }
@@ -302,6 +310,18 @@ diff --git a/src/CRMCinterface.cc b/src/CRMCinterface.cc
 +  reseed(&seed);
 +#endif
 +}
++
++void CRMCinterface::quiet()
++{
++#ifdef CRMC_STATIC
++  musairs_crmc_quiet_();
++#else
++  if (!fLibrary) throw std::runtime_error("CRMC library is not open.");
++  typedef void (*quiet_t)();
++  quiet_t quiet = reinterpret_cast<quiet_t>(find_symbol("musairs_crmc_quiet_"));
++  quiet();
++#endif
++}
 diff --git a/src/CRMCinterface.h-HEPMC-TEMPLATE b/src/CRMCinterface.h-HEPMC-TEMPLATE
 --- a/src/CRMCinterface.h-HEPMC-TEMPLATE
 +++ b/src/CRMCinterface.h-HEPMC-TEMPLATE
@@ -309,26 +329,29 @@ diff --git a/src/CRMCinterface.h-HEPMC-TEMPLATE b/src/CRMCinterface.h-HEPMC-TEMP
  
  #include <CRMCconfig.h>
  
-+#define CRMC_MUSAIRS_PATCH_VERSION 2
++#define CRMC_MUSAIRS_PATCH_VERSION 3
 +#define CRMC_MUSAIRS_PATCH_BASE_VERSION "2.2.1"
 +
  // to exchange data between fortran and c++
  
  #ifdef CRMC_STATIC
-@@ -21,6 +24,7 @@
+@@ -21,6 +24,8 @@
    void ainit_();
    void eposinput_(const char*,const int&);
    int  idtrafo_(const char*,const char*,const int&,const int&,const int&);
 +  void musairs_crmc_reseed_(double*);
++  void musairs_crmc_quiet_();
  }
  #endif
  
-@@ -182,6 +186,8 @@
+@@ -182,6 +187,10 @@
    ~CRMCinterface();
    
    bool init(int HEmodel);
 +  /** Reseed the CRMC random number generators. */
 +  void reseed(double seed);
++  /** Redirect CRMC Fortran console output to /dev/null. */
++  void quiet();
    /** Generate a single event 
     *
     * Parameters are 
@@ -381,7 +404,7 @@ diff --git a/src/CRMCreseed.f b/src/CRMCreseed.f
 new file mode 100644
 --- /dev/null
 +++ b/src/CRMCreseed.f
-@@ -0,0 +1,15 @@
+@@ -0,0 +1,24 @@
 +      subroutine musairs_crmc_reseed(seed)
 +      implicit none
 +      double precision seed
@@ -395,5 +418,14 @@ new file mode 100644
 +      seedj = seed
 +      call ranfini(seedi, iseqini, 1)
 +      call ranfini(seedj, iseqsim, 2)
++      return
++      end
++
++      subroutine musairs_crmc_quiet()
++c Redirect CRMC Fortran console output to /dev/null.
++      implicit none
++      flush(6)
++      close(6)
++      open(unit=6, file='/dev/null', status='old', action='write')
 +      return
 +      end
