@@ -53,9 +53,11 @@ namespace MusAirSCRMC {
 ///
 /// The interaction is registered in place of the high-energy string model for a
 /// shared Geant4 model group. It converts the model's final states, received
-/// through CRMC, into Geant4 secondaries, deposits the energy of particles
-/// without a Geant4 definition locally, and protects the latter case from
-/// Geant4's fatal-energy resampling check.
+/// through CRMC, into Geant4 secondaries and deposits locally any initial
+/// energy that the final state does not represent: the energy of particles
+/// without a Geant4 definition and a missing nuclear-remnant energy. This also
+/// protects the unknown-particle case from Geant4's fatal-energy resampling
+/// check.
 /// @tparam AConfiguration CRMC model configuration.
 template<CRMCConfiguration AConfiguration>
 class HadronicInteraction : public G4HadronicInteraction {
@@ -75,6 +77,11 @@ public:
     /// @return Whether the projectile is supported by the model.
     auto IsApplicable(const G4HadProjectile& projectile, G4Nucleus& target) -> bool override;
     /// @brief Return the Geant4 fatal energy-check levels.
+    ///
+    /// When a model final state requires a local energy deposit (an unmapped
+    /// particle or a missing nuclear remnant), the Geant4 energy-resampling
+    /// check is disabled because the deposit is accounted for by Geant4's
+    /// event-level energy balance.
     /// @return Relative and absolute energy-check levels.
     auto GetFatalEnergyCheckLevels() const -> const std::pair<double, double> override;
 
@@ -86,6 +93,7 @@ private:
     G4HadFinalState fFinalState;                                               ///< Reused Geant4 final state.
     std::vector<typename AConfiguration::Service::FinalState> fFinalStateList; ///< Reused model final-state buffer.
     bool fUnknownDropped;                                                      ///< Whether the last interaction dropped an unknown particle.
+    bool fEnergyDeficit;                                                       ///< Whether the last interaction deposited a significant energy deficit locally.
     gtl::flat_hash_map<int, int> fUnknownCount;                                ///< Number of dropped particles per PDG ID.
 };
 

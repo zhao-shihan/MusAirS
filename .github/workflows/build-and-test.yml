@@ -51,17 +51,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
 
-      # CRMC requires Boost development libraries that the RGB images do not
-      # install.
-      - name: Install Boost development libraries
+      - name: Install xz-utils
         run: |
-          . /environment
           apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y \
-            libboost-filesystem-dev \
-            libboost-iostreams-dev \
-            libboost-program-options-dev \
-            libboost-system-dev
+          DEBIAN_FRONTEND=noninteractive apt-get install -y xz-utils
 
       - name: Build
         run: |
@@ -127,17 +120,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
 
-      # CRMC requires Boost development libraries that the RGB images do not
-      # install.
-      - name: Install Boost development libraries
+      - name: Install xz-utils
         run: |
-          . /environment
           apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y \
-            libboost-filesystem-dev \
-            libboost-iostreams-dev \
-            libboost-program-options-dev \
-            libboost-system-dev
+          DEBIAN_FRONTEND=noninteractive apt-get install -y xz-utils
 
       - name: Build
         run: |

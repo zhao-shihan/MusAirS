@@ -20,9 +20,9 @@
 
 #include "MusAirSCRMC/CRMCConcept.h++"
 #include "MusAirSCRMC/Projectile.h++"
-
 #include "MusAirSGenCRMCXSTable/XSTableSpecification.h++"
 #include "MusAirSGenCRMCXSTable/XSTableWriter.h++"
+
 #include "Mustard/Execution/Executor.h++"
 #include "Mustard/IO/Print.h++"
 
@@ -33,8 +33,10 @@
 #include "fmt/format.h"
 
 #include <cmath>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <span>
 #include <stdexcept>
 #include <utility>
@@ -47,9 +49,11 @@ namespace MusAirSGenCRMCXSTable {
 /// The generator owns the output path and table specification. Run() creates
 /// the model service with the configuration's table variant, calls the service
 /// for every (projectile, target, energy) point using Mustard::Executor, and
-/// hands the completed cross sections to XSTableWriter on the global root. This
-/// class is the producer side only; it does not load tables and does not use
-/// the runtime table class.
+/// hands the completed cross sections to XSTableWriter on the global root. Each
+/// point is evaluated after reseeding CRMC with a deterministic seed derived
+/// from its global task index, so the table does not depend on the MPI process
+/// count or the task schedule. This class is the producer side only; it does not
+/// load tables and does not use the runtime table class.
 /// @tparam AConfiguration CRMC model configuration.
 template<MusAirSCRMC::CRMCConfiguration AConfiguration>
 class XSTableGenerator {

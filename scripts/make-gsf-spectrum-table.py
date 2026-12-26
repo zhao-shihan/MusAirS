@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the GSF 2026 dense point tables read by create_primary_cosmic_ray.cxx.
+r"""Generate the GSF 2026 dense point tables read by create_primary_cosmic_ray.cxx.
 
 The tables hold the Global Spline Fit (GSF) 2026 spectra of the charged
 cosmic-ray species used by the MusAirS GSF example: protons (p), deuterons (D),
@@ -114,12 +114,16 @@ endpoints and sampling), so this script does not repeat those checks.
 Usage
 -----
     pip install globalsplinefit==2.1.0
-    python3 scripts/make-gsf-spectrum-table.py
+    python3 scripts/make-gsf-spectrum-table.py \
+        --helium-ratio-file data/primary-cosmic-ray/ams-he3-he4-ratio.csv \
+        --output-dir data/primary-cosmic-ray
 
 For a temporary, non-system installation, for example:
 
     python3 -m pip install --no-deps --target /tmp/gsf globalsplinefit==2.1.0
-    PYTHONPATH=/tmp/gsf python3 scripts/make-gsf-spectrum-table.py
+    PYTHONPATH=/tmp/gsf python3 scripts/make-gsf-spectrum-table.py \
+        --helium-ratio-file data/primary-cosmic-ray/ams-he3-he4-ratio.csv \
+        --output-dir data/primary-cosmic-ray
 
 The files are deterministic: the same package and data set give the same files
 byte for byte (their SHA-256 is printed).
@@ -182,13 +186,10 @@ FILES = {
 
 # Continuation of the 3He/4He ratio above the last measured rigidity (21.1 GV),
 # from Phys. Rev. Lett. 132 (2024) 261001 [Fig. 4].  The measured ratio table
-# is read from the data directory.
+# path is supplied on the command line.
 HELIUM3_TO_HELIUM4_NORMALIZATION = 0.142
 HELIUM3_TO_HELIUM4_REFERENCE_RIGIDITY = 4.5  # GV
 HELIUM3_TO_HELIUM4_INDEX = -0.289
-
-DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "primary-cosmic-ray"
-HELIUM_RATIO_FILE = DATA_DIR / "ams-he3-he4-ratio.csv"
 
 FILE_HEADER = "E_k_GeV,dPhi_dE_k"
 
@@ -241,21 +242,21 @@ def load_model():
     return model
 
 
-def load_helium_ratio_table() -> np.ndarray:
+def load_helium_ratio_table(path: Path) -> np.ndarray:
     """Read the measured 3He/4He ratio table used by the AMS set."""
     rows = []
     try:
-        with open(HELIUM_RATIO_FILE) as file:
+        with open(path) as file:
             for line in file:
                 line = line.strip()
                 if not line or line.startswith("R_min_GV"):
                     continue  # skip the one-column-name header row
                 rows.append([float(value) for value in line.split(",")])
     except OSError as exc:
-        fail(f"cannot read {HELIUM_RATIO_FILE}: {exc}")
+        fail(f"cannot read {path}: {exc}")
     table = np.array(rows)
     if table.shape[1] != 3 or len(table) == 0:
-        fail(f"invalid 3He/4He ratio table {HELIUM_RATIO_FILE}")
+        fail(f"invalid 3He/4He ratio table {path}")
     return table
 
 
@@ -318,12 +319,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Generate the GSF 2026 dense point tables for MusAirS.")
     parser.add_argument(
-        "--output-dir", type=Path, default=DATA_DIR,
-        help="output directory (default: data/primary-cosmic-ray)")
+        "--helium-ratio-file", type=Path, required=True,
+        help="measured 3He/4He ratio CSV file")
+    parser.add_argument(
+        "--output-dir", type=Path, default=Path("."),
+        help="output directory (default: current directory)")
     args = parser.parse_args()
 
     model = load_model()
-    ratio_table = load_helium_ratio_table()
+    ratio_table = load_helium_ratio_table(args.helium_ratio_file)
     print(f"  measured 3He/4He ratio table: {len(ratio_table)} bins, "
           f"{ratio_table[0, 0]:g}-{ratio_table[-1, 1]:g} GV")
     rows = point_rows(model, ratio_table)

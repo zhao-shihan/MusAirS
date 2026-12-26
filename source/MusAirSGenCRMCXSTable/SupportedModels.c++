@@ -17,10 +17,11 @@
 // MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
 #include "MusAirSCRMC/EPOSLHCR/Configuration.h++"
-
+#include "MusAirSCRMC/QGSJETIII/Configuration.h++"
 #include "MusAirSGenCRMCXSTable/SupportedModels.h++"
 #include "MusAirSGenCRMCXSTable/XSTableGenerator.h++"
 #include "MusAirSGenCRMCXSTable/XSTableSpecification.h++"
+
 #include "Mustard/IO/PrettyLog.h++"
 
 #include "fmt/format.h"
@@ -31,34 +32,24 @@
 
 namespace MusAirSGenCRMCXSTable {
 
+using QGSJETIIIConfiguration = MusAirSCRMC::QGSJETIII::Configuration;
 using EPOSLHCRConfiguration = MusAirSCRMC::EPOSLHCR::Configuration;
 
-auto SupportedModels::DefaultName() -> std::string_view {
-    return EPOSLHCRConfiguration::name;
-}
-
-auto SupportedModels::DefaultPointCount() -> int {
-    return EPOSLHCRConfiguration::defaultPointCount;
-}
-
-auto SupportedModels::DefaultEnergyMin() -> double {
-    return EPOSLHCRConfiguration::defaultEnergyMin;
-}
-
-auto SupportedModels::DefaultEnergyMax() -> double {
-    return EPOSLHCRConfiguration::defaultEnergyMax;
-}
-
-auto SupportedModels::Generate(
-    std::string_view model, std::filesystem::path output,
-    double energyMin, double energyMax, int pointCount) -> void {
-    if (model != EPOSLHCRConfiguration::name) {
-        Mustard::Throw<std::invalid_argument>(fmt::format(
-            "Unsupported CRMC model '{}'; supported models: '{}'.",
-            model, EPOSLHCRConfiguration::name));
+auto SupportedModels::Generate(std::string_view model, std::filesystem::path output,
+                               double energyMin, double energyMax, int pointCount) -> void {
+    if (model == QGSJETIIIConfiguration::name) {
+        XSTableSpecification<QGSJETIIIConfiguration> specification{energyMin, energyMax, pointCount};
+        XSTableGenerator<QGSJETIIIConfiguration>{std::move(output), std::move(specification)}.Run();
+        return;
     }
-    XSTableSpecification<EPOSLHCRConfiguration> specification{energyMin, energyMax, pointCount};
-    XSTableGenerator<EPOSLHCRConfiguration>{std::move(output), std::move(specification)}.Run();
+    if (model == EPOSLHCRConfiguration::name) {
+        XSTableSpecification<EPOSLHCRConfiguration> specification{energyMin, energyMax, pointCount};
+        XSTableGenerator<EPOSLHCRConfiguration>{std::move(output), std::move(specification)}.Run();
+        return;
+    }
+    Mustard::Throw<std::invalid_argument>(fmt::format(
+        "Unsupported CRMC model '{}'; supported models: '{}' and '{}'.",
+        model, QGSJETIIIConfiguration::name, EPOSLHCRConfiguration::name));
 }
 
 } // namespace MusAirSGenCRMCXSTable

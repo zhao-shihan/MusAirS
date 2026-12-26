@@ -19,9 +19,9 @@
 namespace MusAirSCRMC {
 
 template<CRMCConfiguration AConfiguration>
-HadronPhysics<AConfiguration>::HadronPhysics(typename AConfiguration::Variant variant, int verbose) :
+HadronPhysics<AConfiguration>::HadronPhysics(int verbose) :
     G4VHadronPhysics{G4String{AConfiguration::name}, verbose},
-    fService{std::make_unique<typename AConfiguration::Service>(variant)},
+    fService{std::make_unique<typename AConfiguration::Service>()},
     fCRMCModels{},
     fHighEnergyModels{},
     fCrossSectionTable{},
@@ -29,14 +29,32 @@ HadronPhysics<AConfiguration>::HadronPhysics(typename AConfiguration::Variant va
     fTransitionMin{AConfiguration::defaultTransitionMin},
     fTransitionMax{AConfiguration::defaultTransitionMax},
     fMaxEnergy{CurrentMaxEnergy()},
-    fTransitionMinLimit{0.},
+    fTransitionMinLimit{},
     fTransitionMaxLimit{std::numeric_limits<double>::infinity()},
     fMessenger{std::make_unique<TransitionMessenger<AConfiguration>>(*this)},
-    fProcessConstructed{false} {}
+    fProcessConstructed{} {}
+
+template<CRMCConfiguration AConfiguration>
+template<typename AVariant>
+    requires std::constructible_from<typename AConfiguration::Service, AVariant>
+HadronPhysics<AConfiguration>::HadronPhysics(AVariant variant, int verbose) :
+    G4VHadronPhysics{G4String{AConfiguration::name}, verbose},
+    fService{std::make_unique<typename AConfiguration::Service>(std::move(variant))},
+    fCRMCModels{},
+    fHighEnergyModels{},
+    fCrossSectionTable{},
+    fCrossSectionDataSets{},
+    fTransitionMin{AConfiguration::defaultTransitionMin},
+    fTransitionMax{AConfiguration::defaultTransitionMax},
+    fMaxEnergy{CurrentMaxEnergy()},
+    fTransitionMinLimit{},
+    fTransitionMaxLimit{std::numeric_limits<double>::infinity()},
+    fMessenger{std::make_unique<TransitionMessenger<AConfiguration>>(*this)},
+    fProcessConstructed{} {}
 
 template<CRMCConfiguration AConfiguration>
 auto HadronPhysics<AConfiguration>::ConstructProcess() -> void {
-    if (fProcessConstructed) {
+    if (fProcessConstructed) [[unlikely]] {
         return;
     }
     const auto hadronicMax{G4HadronicParameters::Instance()->GetMaxEnergy()};
@@ -173,11 +191,11 @@ auto HadronPhysics<AConfiguration>::CollectModelGroups() const -> std::pair<Mode
             continue;
         }
         const auto processManager{particle->GetProcessManager()};
-        if (processManager == nullptr) {
+        if (processManager == nullptr) [[unlikely]] {
             continue;
         }
         const auto processVector{processManager->GetProcessList()};
-        if (processVector == nullptr) {
+        if (processVector == nullptr) [[unlikely]] {
             continue;
         }
         const auto processCount{std::ssize(*processVector)};
@@ -193,7 +211,7 @@ auto HadronPhysics<AConfiguration>::CollectModelGroups() const -> std::pair<Mode
                     highModels.push_back(model);
                 }
             }
-            if (highModels.size() > 1) {
+            if (ssize(highModels) > 1) [[unlikely]] {
                 invalidHighModels.insert(highModels.begin(), highModels.end());
                 continue;
             }
@@ -230,7 +248,7 @@ auto HadronPhysics<AConfiguration>::SelectModelGroups(
     candidates.reserve(groups.size());
     int skippedGroupCount{};
     for (auto&& [high, group] : groups) {
-        if (invalidHighModels.contains(high)) {
+        if (invalidHighModels.contains(high)) [[unlikely]] {
             ++skippedGroupCount;
             Mustard::MasterPrintLn<'I'>(
                 "{}: skipping the '{}' group because a process has multiple high-energy models.",
@@ -259,10 +277,10 @@ auto HadronPhysics<AConfiguration>::SelectCrossSectionEntries(
     for (auto&& high : candidates) {
         for (auto&& entry : groups.at(high).entries) {
             const auto pdgID{entry.projectile->GetPDGEncoding()};
-            if (pdgID == 0) {
+            if (pdgID == 0) [[unlikely]] {
                 continue;
             }
-            if (pdgID < 0 and std::abs(pdgID) > Nuclide::PDGIonBase()) {
+            if (pdgID < 0 and std::abs(pdgID) > Nuclide::PDGIonBase()) [[unlikely]] {
                 continue;
             }
             if (std::ranges::find(tableProjectiles, Projectile::CRMCID(*entry.projectile)) ==
@@ -326,14 +344,14 @@ auto HadronPhysics<AConfiguration>::InstallCrossSectionDataSets(
                 "The inelastic process for '{}' has no cross-section data store.",
                 entry.projectile->GetParticleName()));
         }
-        // Snapshot the reference data sets before adding the CRMC data set, so
-        // the data set can evaluate the reference component at any transition.
-        auto referenceStore{std::make_unique<G4CrossSectionDataStore>()};
+        // Snapshot the Geant4 data sets before adding the CRMC data set, so the
+        // data set can evaluate the Geant4 component at any transition.
+        auto geant4Store{std::make_unique<G4CrossSectionDataStore>()};
         for (auto&& data : std::as_const(processStore->GetDataSetList())) {
-            referenceStore->AddDataSet(data);
+            geant4Store->AddDataSet(data);
         }
         auto dataSet{std::make_unique<InelasticCrossSectionDataSet<AConfiguration>>(
-            *fCrossSectionTable, *entry.projectile, std::move(referenceStore),
+            *fCrossSectionTable, *entry.projectile, std::move(geant4Store),
             fTransitionMin, fTransitionMax)};
         processStore->AddDataSet(dataSet.get());
         fCrossSectionDataSets.push_back(std::move(dataSet));
@@ -383,7 +401,7 @@ auto HadronPhysics<AConfiguration>::RegisterModels() -> void {
     ValidateTransitionLimits();
 
     const auto registeredGroupCount{RegisterHadronicInteractions(candidateHighModels, groups)};
-    if (registeredGroupCount == 0) {
+    if (registeredGroupCount == 0) [[unlikely]] {
         Mustard::Geant4X::MasterException<JustWarning>(fmt::format(
             "No hadronic model group was eligible for {}; the model will not be used.",
             AConfiguration::name));

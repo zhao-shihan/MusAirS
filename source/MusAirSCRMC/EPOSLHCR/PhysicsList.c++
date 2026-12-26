@@ -18,6 +18,12 @@
 
 #include "MusAirSCRMC/EPOSLHCR/PhysicsList.h++"
 
+#include "FTFP_BERT.hh"
+#include "FTFP_INCLXX.hh"
+#include "FTFQGSP_BERT.hh"
+#include "QGSP_BERT.hh"
+#include "QGSP_INCLXX.hh"
+
 #include "G4PhysListStamper.hh"
 
 namespace MusAirSCRMC::EPOSLHCR::impl {

@@ -16,12 +16,21 @@
 // You should have received a copy of the GNU General Public License along with
 // MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
-namespace MusAirSCRMC::EPOSLHCR {
+#pragma once
 
-template<typename ABase, Variant AVariant>
-PhysicsList<ABase, AVariant>::PhysicsList(int verbose) :
-    ABase{verbose} {
-    this->RegisterPhysics(new HadronPhysics<Configuration>{AVariant, verbose});
-}
+#include "MusAirSCRMC/PhysicsList.h++"
+#include "MusAirSCRMC/QGSJETIII/Configuration.h++"
 
-} // namespace MusAirSCRMC::EPOSLHCR
+namespace MusAirSCRMC::QGSJETIII {
+
+/// @brief Geant4 physics list with the QGSJET-III CRMC hadronic model.
+///
+/// The list wraps a Geant4 physics list and adds the QGSJET-III hadron
+/// physics constructor; the application applies the common MusAirS physics
+/// configuration after instantiating it. The registered list names are
+/// `QGSJET-III_<list>`.
+/// @tparam ABase Geant4 physics list type.
+template<typename ABase>
+using PhysicsList = MusAirSCRMC::PhysicsList<Configuration, ABase>;
+
+} // namespace MusAirSCRMC::QGSJETIII

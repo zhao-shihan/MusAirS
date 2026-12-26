@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include "Mustard/Utility/ClassSemanticHelper.h++"
+
 class G4VModularPhysicsList;
 
 namespace MusAirS::inline Physics {
@@ -28,15 +30,12 @@ namespace MusAirS::inline Physics {
 /// registers the spin and hadron decay constructors when absent, enables the
 /// extra EM conversion processes, and raises the hadronic and EM maximum energy.
 /// Reapplying it is safe.
-class PhysicsListConfigurator {
+class PhysicsListConfigurator : public Mustard::NonconstructibleBase {
 public:
     /// @brief Configure a physics list in place.
     /// @param physicsList Physics list to configure.
     /// @param verbose Geant4 verbose level.
     static auto Apply(G4VModularPhysicsList& physicsList, int verbose) -> void;
-
-private:
-    PhysicsListConfigurator() = delete;
 };
 
 } // namespace MusAirS::inline Physics

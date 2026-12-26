@@ -16,9 +16,9 @@
 // You should have received a copy of the GNU General Public License along with
 // MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
-#include "MusAirS/Testing/TestProjectile/TestProjectile.h++"
 #include "MusAirSCRMC/Nuclide.h++"
 #include "MusAirSCRMC/Projectile.h++"
+#include "MusAirSCRMC/Testing/TestProjectile/TestProjectile.h++"
 
 #include "Mustard/CLI/BasicCLI.h++"
 #include "Mustard/Env/BasicEnv.h++"

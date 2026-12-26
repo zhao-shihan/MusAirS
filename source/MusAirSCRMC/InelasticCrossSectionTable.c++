@@ -81,14 +81,6 @@ InelasticCrossSectionTable::InelasticCrossSectionTable(const std::filesystem::pa
     }
 }
 
-auto InelasticCrossSectionTable::ProjectileTabulated(int projectileID) const -> bool {
-    return std::ranges::find(fProjectiles, projectileID) != fProjectiles.end();
-}
-
-auto InelasticCrossSectionTable::TargetTabulated(const Nuclide& target) const -> bool {
-    return std::ranges::find(fTargets, target) != fTargets.end();
-}
-
 auto InelasticCrossSectionTable::CrossSection(
     int projectileID, const Nuclide& target, double energy) const -> double {
     energy = std::clamp(energy, fEnergyMin, fEnergyMax);
@@ -154,7 +146,7 @@ auto InelasticCrossSectionTable::Split(std::string_view text, char delimiter) ->
 }
 
 auto InelasticCrossSectionTable::ParseInt(std::string_view text) -> int {
-    auto value{0};
+    int value{};
     const auto [end, error]{std::from_chars(text.data(), text.data() + text.size(), value)};
     if (error != std::errc{} or end != text.data() + text.size()) {
         Mustard::Geant4X::Exception<FatalException>(
@@ -164,7 +156,7 @@ auto InelasticCrossSectionTable::ParseInt(std::string_view text) -> int {
 }
 
 auto InelasticCrossSectionTable::ParseDouble(std::string_view text) -> double {
-    auto value{0.};
+    double value{};
     const auto [end, error]{std::from_chars(text.data(), text.data() + text.size(), value)};
     if (error != std::errc{} or end != text.data() + text.size() or not std::isfinite(value)) {
         Mustard::Geant4X::Exception<FatalException>(
@@ -176,7 +168,7 @@ auto InelasticCrossSectionTable::ParseDouble(std::string_view text) -> double {
 auto InelasticCrossSectionTable::ReadMetadata(std::ifstream& input) -> Metadata {
     Metadata metadata;
     std::string line;
-    auto foundHeader{false};
+    bool foundHeader{};
     while (std::getline(input, line)) {
         if (line == TableFormat::Header()) {
             foundHeader = true;

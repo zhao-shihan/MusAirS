@@ -65,16 +65,22 @@ endif()
 set(_musairs_cmake_module_path "${CMAKE_MODULE_PATH}")
 list(REMOVE_ITEM _musairs_cmake_module_path "${MUSAIRS_CMAKE_MODULE_PATH}")
 set(MUSAIRS_CRMC_MINIMUM_REQUIRED 2.2.1)
+# Do not generate install rules for the CPM-built CRMC; MusAirS installs the
+# CRMC raw data and cross-section tables itself.
+if(DEFINED CMAKE_SKIP_INSTALL_RULES)
+    set(_musairs_crmc_saved_skip_install_rules "${CMAKE_SKIP_INSTALL_RULES}")
+endif()
+set(CMAKE_SKIP_INSTALL_RULES ON)
 CPMFindPackage(
     NAME CRMC
     VERSION ${MUSAIRS_CRMC_MINIMUM_REQUIRED}
     GIT_REPOSITORY https://gitlab.iap.kit.edu/AirShowerPhysics/crmc.git
     GIT_TAG v${MUSAIRS_CRMC_MINIMUM_REQUIRED}
-    PATCHES ${MUSAIRS_CMAKE_MODULE_PATH}/patches/crmc-v${MUSAIRS_CRMC_MINIMUM_REQUIRED}-cpm.patch
+    PATCHES ${MUSAIRS_CMAKE_MODULE_PATH}/patches/crmc-v${MUSAIRS_CRMC_MINIMUM_REQUIRED}-musairs.patch
     OPTIONS
         "CRMC_STATIC ON"
         "CRMC_PROG OFF"
-        "CRMC_INSTALL OFF"
+        "CRMC_QGSJETIII ON"
         "CRMC_ENABLE_HepMC OFF"
         "CRMC_ENABLE_HepMC3 OFF"
         "CRMC_ENABLE_Rivet OFF"
@@ -82,10 +88,16 @@ CPMFindPackage(
         "BUILD_TESTING OFF"
         "CMAKE_DISABLE_FIND_PACKAGE_Fastjet ON"
     EXCLUDE_FROM_ALL ON)
+if(DEFINED _musairs_crmc_saved_skip_install_rules)
+    set(CMAKE_SKIP_INSTALL_RULES "${_musairs_crmc_saved_skip_install_rules}")
+    unset(_musairs_crmc_saved_skip_install_rules)
+else()
+    unset(CMAKE_SKIP_INSTALL_RULES)
+endif()
 
 # The patched CRMC release keeps its upstream version fields; the CPM package
 # version carries the patched version instead.
-if(DEFINED CPM_PACKAGE_CRMC_VERSION)
+if(CPM_PACKAGE_CRMC_VERSION)
     set(MUSAIRS_CRMC_VERSION "${CPM_PACKAGE_CRMC_VERSION}")
 else()
     set(MUSAIRS_CRMC_VERSION "${MUSAIRS_CRMC_MINIMUM_REQUIRED}")
@@ -104,9 +116,23 @@ if(TARGET Crmc)
     set(_musairs_crmc_static TRUE)
     set(_musairs_crmc_crmc Crmc)
     set(_musairs_crmc_basic CrmcBasic)
-    set(_musairs_crmc_extra_libraries "")
+    # QgsjetIII is a separate static archive; Epos is compiled into Crmc/CrmcBasic.
+    set(_musairs_crmc_qgsjetiii QgsjetIII)
     set(MUSAIRS_CRMC_INCLUDE_DIRECTORIES ${CRMC_SOURCE_DIR}/src ${CRMC_BINARY_DIR}/src)
     set(MUSAIRS_CRMC_CRMC_LIB_DIR "")
+    if(MUSAIRS_CRMC_SILENCE_WARNINGS)
+        # CRMC is third-party legacy code; silence its diagnostics without
+        # weakening the warnings for MusAirS and Mustard targets.
+        foreach(_musairs_crmc_target IN ITEMS Crmc CrmcBasic QgsjetIII)
+            if(TARGET ${_musairs_crmc_target})
+                target_compile_options(${_musairs_crmc_target} PRIVATE
+                    "$<$<COMPILE_LANGUAGE:C>:-w>"
+                    "$<$<COMPILE_LANGUAGE:CXX>:-w>"
+                    "$<$<COMPILE_LANGUAGE:Fortran>:-w>")
+            endif()
+        endforeach()
+        unset(_musairs_crmc_target)
+    endif()
     message(STATUS "MusAirS will use the CPM-built static CRMC v${MUSAIRS_CRMC_VERSION}.")
 else()
     set(MUSAIRS_CRMC_FROM_SOURCE FALSE)
@@ -114,17 +140,14 @@ else()
     if(_musairs_crmc_static STREQUAL "_musairs_crmc_static-NOTFOUND")
         message(FATAL_ERROR "The CRMC package did not report whether it is static or shared.")
     endif()
-    set(MUSAIRS_CRMC_SYSTEM_PARAM_FILE "${CRMC_PARAM_FILE}")
     set(MUSAIRS_CRMC_SYSTEM_DATA_DIR "${CRMC_DATA_DIR}")
     if(_musairs_crmc_static)
         set(_musairs_crmc_crmc CRMC::Crmc)
         set(_musairs_crmc_basic CRMC::CrmcBasic)
-        set(_musairs_crmc_extra_libraries
-            Boost::filesystem Boost::iostreams Boost::system Boost::program_options)
+        set(_musairs_crmc_qgsjetiii CRMC::QgsjetIII)
         set(MUSAIRS_CRMC_INCLUDE_DIRECTORIES ${CRMC_INCLUDE_DIR})
         set(MUSAIRS_CRMC_CRMC_LIB_DIR "")
     else()
-        set(_musairs_crmc_extra_libraries "")
         set(MUSAIRS_CRMC_INCLUDE_DIRECTORIES "")
         get_filename_component(MUSAIRS_CRMC_CRMC_LIB_DIR "${CRMC_CRMCLIB}" DIRECTORY)
     endif()
@@ -137,8 +160,7 @@ if(_musairs_crmc_static)
     # MusAirS. Enable it in the parent and link the static archives as a group.
     enable_language(Fortran)
     set(MUSAIRS_CRMC_LINK_LIBRARIES
-        "$<LINK_GROUP:RESCAN,${_musairs_crmc_crmc},${_musairs_crmc_basic}>"
-        ${_musairs_crmc_extra_libraries}
+        "$<LINK_GROUP:RESCAN,${_musairs_crmc_crmc},${_musairs_crmc_basic},${_musairs_crmc_qgsjetiii}>"
         ${CMAKE_DL_LIBS}
         ${CMAKE_Fortran_IMPLICIT_LINK_LIBRARIES})
 else()

@@ -17,6 +17,7 @@
 // MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
 #include "MusAirSGenCRMCXSTable/SupportedModels.h++"
+
 #include "Mustard/CLI/BasicCLI.h++"
 #include "Mustard/Env/MPIEnv.h++"
 
@@ -41,7 +42,7 @@ auto main(int argc, char* argv[]) -> int {
         .scan<'i', int>();
     cli->add_argument("--model")
         .help("CRMC model.")
-        .default_value(std::string{SupportedModels::DefaultName()})
+        .required()
         .nargs(1);
     cli->add_argument("--energy-min")
         .help("Lowest kinetic energy per nucleon in GeV.")

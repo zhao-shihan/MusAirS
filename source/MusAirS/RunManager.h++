@@ -24,7 +24,7 @@ namespace MusAirS {
 
 /// @brief MusAirS run manager.
 ///
-/// Reapplies the MusAirS cuts after the reference physics list has set its own
+/// Reapplies the MusAirS cuts after the Geant4 physics list has set its own
 /// cuts, and mutes the physics-table build output below the informative
 /// verbosity level.
 class RunManager : public Mustard::Geant4X::MPIRunManager {

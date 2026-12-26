@@ -24,6 +24,7 @@
 
 #include "gsl/gsl"
 
+#include <algorithm>
 #include <filesystem>
 #include <iosfwd>
 #include <iterator>
@@ -55,9 +56,9 @@ public:
     /// @brief Return the model name recorded in the table metadata.
     auto ModelName() const -> const auto& { return fModel; }
     /// @brief Return whether a signed CRMC projectile ID is tabulated.
-    auto ProjectileTabulated(int projectileID) const -> bool;
+    auto ProjectileTabulated(int projectileID) const -> bool { return std::ranges::find(fProjectiles, projectileID) != fProjectiles.end(); }
     /// @brief Return whether a target nuclide is tabulated.
-    auto TargetTabulated(const Nuclide& target) const -> bool;
+    auto TargetTabulated(const Nuclide& target) const -> bool { return std::ranges::find(fTargets, target) != fTargets.end(); }
     /// @brief Return a cross section by log-log linear interpolation.
     ///
     /// Energies outside the tabulated range are clamped to its edges. The

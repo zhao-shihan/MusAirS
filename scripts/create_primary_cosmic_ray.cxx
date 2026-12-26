@@ -44,18 +44,20 @@
 // dPhi/dE_k in m^-2 s^-1 sr^-1 MeV^-1.  A histogram bin integral is the flux
 // in that kinetic-energy interval; a graph is interpolated between its points.
 //
-// The numerical input is committed in data/primary-cosmic-ray/ (one header row, then
-// numeric rows) and copied next to this macro by CMakeLists.txt; the column
-// formats are documented in README.md and in the docstring of
-// scripts/make-gsf-spectrum-table.py.  Build the file from the build
-// directory with
+// The numerical input is committed in data/primary-cosmic-ray/ (one header
+// row, then numeric rows); the column formats are documented in README.md and
+// in the docstring of scripts/make-gsf-spectrum-table.py.  The macro takes the
+// data directory and an optional output file; to regenerate an existing file,
+// remove it first and run from the build directory:
 //
-//     root -l -b -q create_primary_cosmic_ray.cxx
+//     root -l -b -q 'create_primary_cosmic_ray.cxx("data/primary-cosmic-ray")'
+//
+// The build generates and installs primary-cosmic-ray.root automatically.
 //
 // The GSF tables are regenerated with
 //
 //     pip install globalsplinefit==2.1.0
-//     python3 scripts/make-gsf-spectrum-table.py
+//     python3 scripts/make-gsf-spectrum-table.py --helium-ratio-file data/primary-cosmic-ray/ams-he3-he4-ratio.csv --output-dir data/primary-cosmic-ray
 //
 // this macro needs neither Python nor globalsplinefit at build or run time.
 //
@@ -69,6 +71,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <string>
 #include <utility>
@@ -82,18 +85,7 @@ constexpr auto kDeuteronMass{1.87561294257};
 constexpr auto kHelium4Mass{3.7273794066};
 constexpr auto kHelium3Mass{2.8083916074};
 
-// Data files; relative to the working directory.  CMakeLists.txt copies
-// data/ to the build directory.
-constexpr auto kZ1FluxFile{"data/primary-cosmic-ray/ams-z1-flux.csv"};
-constexpr auto kZ2FluxFile{"data/primary-cosmic-ray/ams-z2-flux.csv"};
-constexpr auto kDeuteronToProtonRatioFile{"data/primary-cosmic-ray/ams-dp-ratio.csv"};
-constexpr auto kHelium3ToHelium4RatioFile{"data/primary-cosmic-ray/ams-he3-he4-ratio.csv"};
-constexpr auto kGSFProtonFile{"data/primary-cosmic-ray/gsf-p.csv"};
-constexpr auto kGSFDeuteronFile{"data/primary-cosmic-ray/gsf-d.csv"};
-constexpr auto kGSFHeliumFile{"data/primary-cosmic-ray/gsf-he.csv"};
-constexpr auto kGSFHelium4File{"data/primary-cosmic-ray/gsf-he4.csv"};
-constexpr auto kGSFHelium3File{"data/primary-cosmic-ray/gsf-he3.csv"};
-constexpr auto kOutputFile{"primary-cosmic-ray.root"};
+// The input data directory is passed explicitly to create_primary_cosmic_ray().
 
 // -----------------------------------------------------------------------------
 // Small CSV helpers
@@ -126,11 +118,12 @@ auto OpenDataFile(const char* path) -> std::ifstream {
     std::ifstream file{path};
     if (not file) {
         std::printf(
-            "create_primary_cosmic_ray: cannot open the data file %s\n"
+            "create_primary_cosmic_ray: cannot open the data file %s.\n"
             "  The data files are committed in data/primary-cosmic-ray/ and are copied to the\n"
             "  build directory by CMakeLists.txt.  The GSF table is regenerated with\n"
             "      pip install globalsplinefit==2.1.0\n"
-            "      python3 scripts/make-gsf-spectrum-table.py\n",
+            "      python3 scripts/make-gsf-spectrum-table.py --helium-ratio-file data/primary-cosmic-ray/ams-he3-he4-ratio.csv --output-dir data/primary-cosmic-ray\n"
+            "  Pass the data directory as the first argument to create_primary_cosmic_ray().\n",
             path);
     }
     return file;
@@ -165,14 +158,14 @@ auto ReadNumericTable(const char* path, std::size_t columns) -> std::vector<std:
         }
         SplitCsvLine(line, fields);
         if (fields.size() != columns) {
-            std::printf("create_primary_cosmic_ray: %s line %zu has %zu columns, expected %zu\n",
+            std::printf("create_primary_cosmic_ray: %s line %zu has %zu columns, expected %zu.\n",
                         path, lineNumber, fields.size(), columns);
             return {};
         }
         std::vector<double> values(columns);
         for (std::size_t i = 0; i < columns; ++i) {
             if (not ToNumber(fields[i], values[i])) {
-                std::printf("create_primary_cosmic_ray: cannot parse %s line %zu column %zu\n",
+                std::printf("create_primary_cosmic_ray: cannot parse %s line %zu column %zu.\n",
                             path, lineNumber, i + 1);
                 return {};
             }
@@ -180,7 +173,7 @@ auto ReadNumericTable(const char* path, std::size_t columns) -> std::vector<std:
         rows.push_back(std::move(values));
     }
     if (not headerSeen) {
-        std::printf("create_primary_cosmic_ray: the data file %s has no column header\n", path);
+        std::printf("create_primary_cosmic_ray: the data file %s has no column header.\n", path);
         return {};
     }
     return rows;
@@ -215,7 +208,7 @@ auto MakeBins(const char* path, std::size_t expectedBins, Make make, Valid valid
     const auto rows{ReadNumericTable(path, 3)};
     if (rows.size() != expectedBins) {
         if (not rows.empty()) {
-            std::printf("create_primary_cosmic_ray: %s has %zu rows, expected %zu\n",
+            std::printf("create_primary_cosmic_ray: %s has %zu rows, expected %zu.\n",
                         path, rows.size(), expectedBins);
         }
         return {};
@@ -228,11 +221,11 @@ auto MakeBins(const char* path, std::size_t expectedBins, Make make, Valid valid
     for (std::size_t i = 0; i < bins.size(); ++i) {
         const auto& bin{bins[i]};
         if (not(bin.rigidityMin > 0 and bin.rigidityMax > bin.rigidityMin) or not valid(bin)) {
-            std::printf("create_primary_cosmic_ray: %s bin %zu is invalid\n", path, i);
+            std::printf("create_primary_cosmic_ray: %s bin %zu is invalid.\n", path, i);
             return {};
         }
         if (i > 0 and std::abs(bin.rigidityMin - bins[i - 1].rigidityMax) > 1e-9 * bin.rigidityMin) {
-            std::printf("create_primary_cosmic_ray: %s bin %zu is not contiguous with bin %zu\n",
+            std::printf("create_primary_cosmic_ray: %s bin %zu is not contiguous with bin %zu.\n",
                         path, i, i - 1);
             return {};
         }
@@ -358,7 +351,7 @@ auto MakeGSFSpectrum(const char* path, const char* species,
     GSFSpectrum spectrum;
     if (rows.size() != kGSFPoints) {
         if (not rows.empty()) {
-            std::printf("create_primary_cosmic_ray: %s has %zu rows, expected %zu\n",
+            std::printf("create_primary_cosmic_ray: %s has %zu rows, expected %zu.\n",
                         path, rows.size(), kGSFPoints);
         }
         return spectrum;
@@ -370,11 +363,11 @@ auto MakeGSFSpectrum(const char* path, const char* species,
         const auto energyMeV{row[0] * 1e3};
         const auto fluxPerMeV{row[1] / 1e3};
         if (not(energyMeV > 0) or not std::isfinite(fluxPerMeV) or fluxPerMeV <= 0) {
-            std::printf("create_primary_cosmic_ray: GSF species %s point %zu is invalid\n", species, i);
+            std::printf("create_primary_cosmic_ray: GSF species %s point %zu is invalid.\n", species, i);
             return {};
         }
         if (i > 0 and energyMeV <= spectrum.energy.back()) {
-            std::printf("create_primary_cosmic_ray: GSF species %s points are not increasing\n", species);
+            std::printf("create_primary_cosmic_ray: GSF species %s points are not increasing.\n", species);
             return {};
         }
         spectrum.energy.push_back(energyMeV);
@@ -382,7 +375,7 @@ auto MakeGSFSpectrum(const char* path, const char* species,
     }
     if (std::abs(spectrum.energy.front() - expectedEnergyMinMeV) > 1e-9 * expectedEnergyMinMeV or
         std::abs(spectrum.energy.back() - expectedEnergyMaxMeV) > 1e-9 * expectedEnergyMaxMeV) {
-        std::printf("create_primary_cosmic_ray: GSF species %s spans %.10g-%.10g MeV, expected %.10g-%.10g MeV\n",
+        std::printf("create_primary_cosmic_ray: GSF species %s spans %.10g-%.10g MeV, expected %.10g-%.10g MeV.\n",
                     species, spectrum.energy.front(), spectrum.energy.back(),
                     expectedEnergyMinMeV, expectedEnergyMaxMeV);
         return {};
@@ -390,7 +383,7 @@ auto MakeGSFSpectrum(const char* path, const char* species,
     const auto expectedRatio{std::pow(10.0, 1.0 / static_cast<double>(kGSFPointsPerDecade))};
     for (std::size_t i = 1; i < spectrum.energy.size(); ++i) {
         if (std::abs(spectrum.energy[i] / spectrum.energy[i - 1] - expectedRatio) > 1e-9 * expectedRatio) {
-            std::printf("create_primary_cosmic_ray: GSF species %s is not sampled with 1000 points per decade\n", species);
+            std::printf("create_primary_cosmic_ray: GSF species %s is not sampled with 1000 points per decade.\n", species);
             return {};
         }
     }
@@ -431,29 +424,50 @@ auto InterpolateGSF(const GSFSpectrum& spectrum, const std::vector<double>& valu
 
 } // namespace
 
-auto create_primary_cosmic_ray() -> int {
+auto create_primary_cosmic_ray(const char* dataDir, const char* outputFile = "primary-cosmic-ray.root") -> int {
+    if (dataDir == nullptr or *dataDir == '\0') {
+        std::printf("create_primary_cosmic_ray: data directory must be given as the first argument.\n");
+        return 1;
+    }
+    if (outputFile == nullptr or *outputFile == '\0') {
+        std::printf("create_primary_cosmic_ray: output file name must not be empty.\n");
+        return 1;
+    }
+    const std::filesystem::path dataPath{dataDir};
+    const auto dataFile{[&dataPath](const char* name) {
+        return (dataPath / name).string();
+    }};
+    const auto z1FluxFile{dataFile("ams-z1-flux.csv")};
+    const auto z2FluxFile{dataFile("ams-z2-flux.csv")};
+    const auto deuteronToProtonRatioFile{dataFile("ams-dp-ratio.csv")};
+    const auto helium3ToHelium4RatioFile{dataFile("ams-he3-he4-ratio.csv")};
+    const auto gsfProtonFile{dataFile("gsf-p.csv")};
+    const auto gsfDeuteronFile{dataFile("gsf-d.csv")};
+    const auto gsfHeliumFile{dataFile("gsf-he.csv")};
+    const auto gsfHelium4File{dataFile("gsf-he4.csv")};
+    const auto gsfHelium3File{dataFile("gsf-he3.csv")};
     // The numerical input is read and validated before the output file is
     // opened, and the ratio-bin consistency is checked below before the file
     // is created, so an input error never leaves a partial ROOT file.
     const AMSTables AMS{
-        MakeFluxBins(kZ1FluxFile, 72),
-        MakeFluxBins(kZ2FluxFile, 68),
-        MakeRatioBins(kDeuteronToProtonRatioFile, 26),
-        MakeRatioBins(kHelium3ToHelium4RatioFile, 26)};
+        MakeFluxBins(z1FluxFile.c_str(), 72),
+        MakeFluxBins(z2FluxFile.c_str(), 68),
+        MakeRatioBins(deuteronToProtonRatioFile.c_str(), 26),
+        MakeRatioBins(helium3ToHelium4RatioFile.c_str(), 26)};
     if (AMS.z1Flux.empty() or AMS.z2Flux.empty() or AMS.deuteronToProtonRatio.empty() or AMS.helium3ToHelium4Ratio.empty()) {
         return 1;
     }
-    const auto gsfProton{MakeGSFSpectrum(kGSFProtonFile, "p",
-                                         ReadNumericTable(kGSFProtonFile, 2), 1e3, 1e8)};
-    const auto gsfDeuteron{MakeGSFSpectrum(kGSFDeuteronFile, "D",
-                                           ReadNumericTable(kGSFDeuteronFile, 2), 2e3, 2e8)};
-    const auto gsfHelium{MakeGSFSpectrum(kGSFHeliumFile, "He",
-                                         ReadNumericTable(kGSFHeliumFile, 2),
+    const auto gsfProton{MakeGSFSpectrum(gsfProtonFile.c_str(), "p",
+                                         ReadNumericTable(gsfProtonFile.c_str(), 2), 1e3, 1e8)};
+    const auto gsfDeuteron{MakeGSFSpectrum(gsfDeuteronFile.c_str(), "D",
+                                           ReadNumericTable(gsfDeuteronFile.c_str(), 2), 2e3, 2e8)};
+    const auto gsfHelium{MakeGSFSpectrum(gsfHeliumFile.c_str(), "He",
+                                         ReadNumericTable(gsfHeliumFile.c_str(), 2),
                                          4.003e3, 4.003e8)};
-    const auto gsfHelium4{MakeGSFSpectrum(kGSFHelium4File, "4He",
-                                          ReadNumericTable(kGSFHelium4File, 2), 4e3, 4e8)};
-    const auto gsfHelium3{MakeGSFSpectrum(kGSFHelium3File, "3He",
-                                          ReadNumericTable(kGSFHelium3File, 2), 3e3, 3e8)};
+    const auto gsfHelium4{MakeGSFSpectrum(gsfHelium4File.c_str(), "4He",
+                                          ReadNumericTable(gsfHelium4File.c_str(), 2), 4e3, 4e8)};
+    const auto gsfHelium3{MakeGSFSpectrum(gsfHelium3File.c_str(), "3He",
+                                          ReadNumericTable(gsfHelium3File.c_str(), 2), 3e3, 3e8)};
     if (gsfProton.energy.empty() or gsfDeuteron.energy.empty() or gsfHelium.energy.empty() or gsfHelium4.energy.empty() or gsfHelium3.energy.empty()) {
         return 1;
     }
@@ -463,20 +477,20 @@ auto create_primary_cosmic_ray() -> int {
     // high-rigidity continuation.
     for (const auto& bin : AMS.deuteronToProtonRatio) {
         if (FindBin(AMS.z1Flux, bin.rigidityMin, bin.rigidityMax) == nullptr) {
-            std::printf("create_primary_cosmic_ray: D/p bin %.2f-%.2f GV is not a bin of the Z = 1 table\n", bin.rigidityMin, bin.rigidityMax);
+            std::printf("create_primary_cosmic_ray: D/p bin %.2f-%.2f GV is not a bin of the Z = 1 table.\n", bin.rigidityMin, bin.rigidityMax);
             return 1;
         }
     }
     for (const auto& bin : AMS.helium3ToHelium4Ratio) {
         if (FindBin(AMS.z2Flux, bin.rigidityMin, bin.rigidityMax) == nullptr) {
-            std::printf("create_primary_cosmic_ray: 3He/4He bin %.2f-%.2f GV is not a bin of the Z = 2 table\n", bin.rigidityMin, bin.rigidityMax);
+            std::printf("create_primary_cosmic_ray: 3He/4He bin %.2f-%.2f GV is not a bin of the Z = 2 table.\n", bin.rigidityMin, bin.rigidityMax);
             return 1;
         }
     }
 
-    TFile file{kOutputFile, "NEW"};
+    TFile file{outputFile, "NEW"};
     if (file.IsZombie()) {
-        std::printf("create_primary_cosmic_ray: cannot create %s (does the file already exist?)\n", kOutputFile);
+        std::printf("create_primary_cosmic_ray: cannot create %s (does the file already exist?).\n", outputFile);
         return 1;
     }
 

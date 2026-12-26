@@ -47,7 +47,7 @@ auto PhysicsListConfigurator::Apply(G4VModularPhysicsList& physicsList, int verb
     }
 
     if (const auto emExtra{const_cast<G4EmExtraPhysics*>(dynamic_cast<const G4EmExtraPhysics*>(
-            physicsList.GetPhysics("G4GammaLeptoNuclearPhys")))}) [[likely]] {
+            physicsList.GetPhysics("G4GammaLeptoNuclearPhys")))}) {
         emExtra->GammaToMuMu(true);
         emExtra->MuonToMuMu(true);
         emExtra->PositronToMuMu(true);

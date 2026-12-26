@@ -42,6 +42,7 @@ include(CMakeDependentOption)
 include(GNUInstallDirs)
 
 option(MUSAIRS_BUILD_TESTING "Build MusAirS tests" OFF)
+option(MUSAIRS_CRMC_SILENCE_WARNINGS "Suppress compiler warnings from source-built CRMC targets." ON)
 option(MUSAIRS_CRMC_STRICT_ENERGY_CHECK "Enable extra CRMC model final-state energy diagnostics." OFF)
 option(MUSAIRS_ENABLE_IPO "Build MusAirS with interprocedural optimization (LTO in Release)." ON)
 option(MUSAIRS_FULL_UNITY_BUILD "Build MusAirS with unity build technique COMPLETELY." OFF)
@@ -171,28 +172,20 @@ configure_file(
 # MusAirSCRMC library
 # =============================================================================
 
-# Base sources are always built (the table and projectile helpers are used by
-# the no-CRMC tests). EPOS.LHC-R configuration, service and physics-list
-# sources are built only when CRMC is enabled.
-file(GLOB MUSAIRS_CRMC_LIB_SRC CONFIGURE_DEPENDS
-    ${PROJECT_SOURCE_DIR}/source/MusAirSCRMC/*.c++)
+# The CRMC model layer is built only when CRMC support is enabled.
 if(MUSAIRS_USE_CRMC)
-    file(GLOB MUSAIRS_CRMC_EPOSLHCR_SRC CONFIGURE_DEPENDS
-        ${PROJECT_SOURCE_DIR}/source/MusAirSCRMC/EPOSLHCR/*.c++)
-    list(APPEND MUSAIRS_CRMC_LIB_SRC ${MUSAIRS_CRMC_EPOSLHCR_SRC})
-endif()
-
-add_library(MusAirSCRMC STATIC ${MUSAIRS_CRMC_LIB_SRC})
-add_library(MusAirS::CRMC ALIAS MusAirSCRMC)
-target_link_libraries(MusAirSCRMC PUBLIC MusAirSOptions Mustard::Mustard)
-if(MUSAIRS_USE_CRMC)
+    file(GLOB_RECURSE MUSAIRS_CRMC_LIB_SRC CONFIGURE_DEPENDS
+        ${PROJECT_SOURCE_DIR}/source/MusAirSCRMC/*.c++)
+    add_library(MusAirSCRMC STATIC ${MUSAIRS_CRMC_LIB_SRC})
+    add_library(MusAirS::CRMC ALIAS MusAirSCRMC)
+    target_link_libraries(MusAirSCRMC PUBLIC MusAirSOptions Mustard::Mustard)
     target_link_libraries(MusAirSCRMC PUBLIC ${MUSAIRS_CRMC_LINK_LIBRARIES})
     if(MUSAIRS_CRMC_INCLUDE_DIRECTORIES)
         target_include_directories(MusAirSCRMC SYSTEM PRIVATE ${MUSAIRS_CRMC_INCLUDE_DIRECTORIES})
     endif()
     target_compile_definitions(MusAirSCRMC PUBLIC "MUSAIRS_CRMC_VERSION=\"${MUSAIRS_CRMC_VERSION}\"")
+    musairs_apply_build_settings(MusAirSCRMC)
 endif()
-musairs_apply_build_settings(MusAirSCRMC)
 
 # =============================================================================
 # MusAirS application
@@ -207,14 +200,12 @@ list(REMOVE_ITEM MUSAIRS_APP_SRC ${MUSAIRS_MAIN_SRC})
 
 add_library(MusAirSCore OBJECT ${MUSAIRS_APP_SRC})
 add_library(MusAirS::Core ALIAS MusAirSCore)
-target_link_libraries(MusAirSCore PUBLIC MusAirSOptions)
+target_link_libraries(MusAirSCore PUBLIC MusAirSOptions Mustard::Mustard)
 if(MUSAIRS_USE_CRMC)
-    # EPOS.LHC-R physics lists and their G4 registration live in the CRMC static
-    # library. The whole archive keeps those registration objects in the app
-    # and test binaries; the offline generator links the archive normally.
+    # CRMC model physics lists and their G4 registration live in the CRMC
+    # static library. The whole archive keeps those registration objects in the
+    # app and test binaries; the offline generator links the archive normally.
     target_link_libraries(MusAirSCore PUBLIC "$<LINK_LIBRARY:WHOLE_ARCHIVE,MusAirS::CRMC>")
-else()
-    target_link_libraries(MusAirSCore PUBLIC MusAirS::CRMC)
 endif()
 musairs_apply_build_settings(MusAirSCore)
 
@@ -241,7 +232,9 @@ endif()
 # =============================================================================
 
 if(MUSAIRS_USE_CRMC)
+    include(MusAirSCRMCQGSJETIIIRuntime)
     include(MusAirSCRMCEPOSLHCRRuntime)
+    musairs_crmc_prepare_data()
 endif()
 
 # =============================================================================
@@ -255,6 +248,30 @@ add_custom_target(MusAirSCopyResources ALL
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${MUSAIRS_SCRIPTS_DIR} ${CMAKE_BINARY_DIR}
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${MUSAIRS_DATA_DIR} ${CMAKE_BINARY_DIR}/data
     COMMENT "Copying MusAirS scripts and data to the build directory")
+
+# Build the example primary cosmic-ray spectra and install the resulting ROOT
+# file next to the example macros. The builder requires explicit input and
+# output paths; the build system supplies them here.
+set(MUSAIRS_PRIMARY_COSMIC_RAY_ROOT ${CMAKE_BINARY_DIR}/primary-cosmic-ray.root)
+set(MUSAIRS_PRIMARY_COSMIC_RAY_SCRIPT ${MUSAIRS_SCRIPTS_DIR}/create_primary_cosmic_ray.cxx)
+set(MUSAIRS_PRIMARY_COSMIC_RAY_DATA_DIR ${MUSAIRS_DATA_DIR}/primary-cosmic-ray)
+if(DEFINED ROOT_root_CMD)
+    set(MUSAIRS_ROOT_EXECUTABLE "${ROOT_root_CMD}")
+else()
+    find_program(MUSAIRS_ROOT_EXECUTABLE NAMES root REQUIRED)
+endif()
+file(GLOB MUSAIRS_PRIMARY_COSMIC_RAY_DATA_FILES CONFIGURE_DEPENDS
+    "${MUSAIRS_PRIMARY_COSMIC_RAY_DATA_DIR}/*.csv")
+add_custom_command(
+    OUTPUT ${MUSAIRS_PRIMARY_COSMIC_RAY_ROOT}
+    COMMAND ${CMAKE_COMMAND} -E rm -f ${MUSAIRS_PRIMARY_COSMIC_RAY_ROOT}
+    COMMAND ${MUSAIRS_ROOT_EXECUTABLE} -l -b -q
+            "${MUSAIRS_PRIMARY_COSMIC_RAY_SCRIPT}(\"${MUSAIRS_PRIMARY_COSMIC_RAY_DATA_DIR}\", \"${MUSAIRS_PRIMARY_COSMIC_RAY_ROOT}\")"
+    DEPENDS ${MUSAIRS_PRIMARY_COSMIC_RAY_SCRIPT} ${MUSAIRS_PRIMARY_COSMIC_RAY_DATA_FILES}
+    COMMENT "Building primary-cosmic-ray.root"
+    VERBATIM)
+add_custom_target(MusAirSPrimaryCosmicRay ALL DEPENDS ${MUSAIRS_PRIMARY_COSMIC_RAY_ROOT})
+add_dependencies(MusAirS MusAirSPrimaryCosmicRay)
 
 # =============================================================================
 # Tests
@@ -271,6 +288,8 @@ endif()
 
 install(TARGETS MusAirS RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY ${MUSAIRS_SCRIPTS_DIR}/
+    DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/MusAirS)
+install(FILES ${MUSAIRS_PRIMARY_COSMIC_RAY_ROOT}
     DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/MusAirS)
 if(MUSAIRS_USE_CRMC)
     install(TARGETS MusAirSGenCRMCXSTable RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

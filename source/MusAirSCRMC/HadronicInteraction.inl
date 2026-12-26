@@ -25,6 +25,7 @@ HadronicInteraction<AConfiguration>::HadronicInteraction(typename AConfiguration
     fFinalState{},
     fFinalStateList{},
     fUnknownDropped{false},
+    fEnergyDeficit{false},
     fUnknownCount{} {}
 
 template<CRMCConfiguration AConfiguration>
@@ -32,6 +33,7 @@ auto HadronicInteraction<AConfiguration>::ApplyYourself(const G4HadProjectile& p
     fFinalState.Clear();
     fFinalState.SetStatusChange(stopAndKill);
     fUnknownDropped = false;
+    fEnergyDeficit = false;
 
     const auto& definition{*projectile.GetDefinition()};
     const Nuclide targetNuclide{target.GetZ_asInt(), target.GetA_asInt()};
@@ -41,11 +43,10 @@ auto HadronicInteraction<AConfiguration>::ApplyYourself(const G4HadProjectile& p
     fService.Generate(pzPerNucleon, projectileID, targetNuclide.CRMCID(), fFinalStateList);
 
     constexpr int maxUnknownWarningCount{5};
-    double unknownEnergy{};
+    double knownFinalEnergy{};
     for (auto&& finalState : std::as_const(fFinalStateList)) {
         const auto particle{ParticleDefinition(finalState.pdgID)};
         if (particle == nullptr) {
-            unknownEnergy += finalState.momentum.e();
             fUnknownDropped = true;
             if (fUnknownCount[finalState.pdgID]++ < maxUnknownWarningCount) {
                 Mustard::Geant4X::Exception<JustWarning>(fmt::format(
@@ -56,15 +57,18 @@ auto HadronicInteraction<AConfiguration>::ApplyYourself(const G4HadProjectile& p
             continue;
         }
         fFinalState.AddSecondary(new G4DynamicParticle{particle, G4LorentzVector{finalState.momentum}});
+        knownFinalEnergy += finalState.momentum.e();
     }
-    if (unknownEnergy > 0) {
-        fFinalState.SetLocalEnergyDeposit(unknownEnergy);
+    const auto initialEnergy{projectile.Get4Momentum().e() +
+                             G4NucleiProperties::GetNuclearMass(targetNuclide.a, targetNuclide.z)};
+    const auto localEnergyDeposit{std::max(0., initialEnergy - knownFinalEnergy)};
+    if (localEnergyDeposit > 0) {
+        fFinalState.SetLocalEnergyDeposit(localEnergyDeposit);
+        fEnergyDeficit = localEnergyDeposit > 1.e-6 * initialEnergy;
     }
 
 #if MUSAIRS_CRMC_STRICT_ENERGY_CHECK
-    const auto initialEnergy{projectile.Get4Momentum().e() +
-                             G4NucleiProperties::GetNuclearMass(targetNuclide.a, targetNuclide.z)};
-    double finalEnergy{};
+    auto finalEnergy{localEnergyDeposit};
     for (auto&& finalState : std::as_const(fFinalStateList)) {
         finalEnergy += finalState.momentum.e();
     }
@@ -81,7 +85,7 @@ auto HadronicInteraction<AConfiguration>::ApplyYourself(const G4HadProjectile& p
 template<CRMCConfiguration AConfiguration>
 auto HadronicInteraction<AConfiguration>::IsApplicable(const G4HadProjectile& projectile, G4Nucleus&) -> bool {
     const auto pdgID{projectile.GetDefinition()->GetPDGEncoding()};
-    if (pdgID == 0) {
+    if (pdgID == 0) [[unlikely]] {
         return false; // GenericIon placeholder; an actual ion has its own PDG ID.
     }
     return fService.ProjectileSupported(pdgID);
@@ -89,7 +93,7 @@ auto HadronicInteraction<AConfiguration>::IsApplicable(const G4HadProjectile& pr
 
 template<CRMCConfiguration AConfiguration>
 auto HadronicInteraction<AConfiguration>::GetFatalEnergyCheckLevels() const -> const std::pair<double, double> {
-    if (fUnknownDropped) {
+    if (fUnknownDropped or fEnergyDeficit) {
         return {1., 1.e30 * CLHEP::GeV};
     }
     return G4HadronicInteraction::GetFatalEnergyCheckLevels();

@@ -18,25 +18,65 @@ case $work_dir in
     /*) ;;
     *) work_dir=$PWD/$work_dir ;;
 esac
+qgsjet_iii_env=${4:-}
+epos_lhc_r_env=${5:-}
 script_dir=$(cd "$(dirname "$0")" && pwd)
 macro_dir=$script_dir/macros
 
 if [[ "$crmc" == ON ]]; then
-    env_script=$binary_dir/musairs-env-epos-lhc-r.sh
-    if [[ ! -f "$env_script" ]]; then
-        printf 'Missing CRMC environment script: %s\n' "$env_script" >&2
-        exit 1
-    fi
-    # shellcheck disable=SC1090
-    source "$env_script"
-    default_list=EPOS.LHC-R_FTFP_BERT
+    for env_script in "$qgsjet_iii_env" "$epos_lhc_r_env"; do
+        if [[ -z "$env_script" || ! -f "$env_script" ]]; then
+            printf 'Missing CRMC environment script: %s\n' "$env_script" >&2
+            exit 1
+        fi
+    done
+    default_list=QGSJET-III_FTFP_BERT
 else
     default_list=FTFP_BERT
+fi
+physical_cores() {
+    local count=''
+    if command -v lscpu >/dev/null 2>&1; then
+        count=$(lscpu -p=Core,Socket 2>/dev/null | awk -F, '!/^#/ && NF >= 2 { print $1 ":" $2 }' | sort -u | wc -l)
+    fi
+    if [[ -z "$count" || "$count" -lt 1 ]]; then
+        count=$(nproc 2>/dev/null || printf '1')
+    fi
+    printf '%s\n' "$count"
+}
+max_jobs=${MUSAIRS_REGRESSION_JOBS:-$(physical_cores)}
+if ! [[ "$max_jobs" =~ ^[1-9][0-9]*$ ]]; then
+    printf 'MUSAIRS_REGRESSION_JOBS must be a positive integer: %s\n' "$max_jobs" >&2
+    exit 1
 fi
 
 rm -rf "$work_dir"
 mkdir -p "$work_dir"
 cd "$work_dir"
+
+regression_status=0
+declare -a regression_pids=()
+launch() {
+    "$@" &
+    regression_pids+=("$!")
+    if (( ${#regression_pids[@]} >= max_jobs )); then
+        local pid="${regression_pids[0]}"
+        regression_pids=("${regression_pids[@]:1}")
+        wait "$pid" || regression_status=1
+    fi
+}
+
+finish_cases() {
+    local pid
+    for pid in "${regression_pids[@]}"; do
+        wait "$pid" || regression_status=1
+    done
+    regression_pids=()
+    if (( regression_status != 0 )); then
+        printf 'One or more regression cases failed.\n' >&2
+        exit 1
+    fi
+}
 
 expect_log() {
     local name=$1
@@ -58,10 +98,24 @@ reject_log() {
     fi
 }
 
+run_in_env() {
+    local env_script=$1
+    shift
+    if [[ -n "$env_script" ]]; then
+        (set -e
+         # shellcheck disable=SC1090
+         source "$env_script"
+         exec "$@")
+    else
+        "$@"
+    fi
+}
+
 run_case() {
     local name=$1
     local macro=$2
     local physics_list=${3:-}
+    local env_script=${4:-$qgsjet_iii_env}
     local -a args=(--seed 12345)
     local expected_list=$default_list
     if [[ -n "$physics_list" ]]; then
@@ -70,25 +124,48 @@ run_case() {
     fi
     args+=(-v "$macro_dir/$macro")
 
+    local case_dir="$work_dir/$name"
+    mkdir -p "$case_dir"
     printf '==> %s\n' "$name"
-    if ! "$binary" "${args[@]}" >"$name.log" 2>&1; then
+    if ! (cd "$case_dir" && run_in_env "$env_script" "$binary" "${args[@]}") >"$name.log" 2>&1; then
         printf 'MusAirS failed for %s\n' "$name"
         tail -n 80 "$name.log"
         exit 1
     fi
     expect_log "$name" "G4Run 0 completed"
-    expect_log "$name" "Reference Physics List $expected_list is built"
-    if [[ "$crmc" == ON && "$expected_list" == EPOS.LHC-R* ]]; then
+    expect_log "$name" "Physics List $expected_list is built"
+    if [[ "$crmc" == ON && ( "$expected_list" == QGSJET-III* || "$expected_list" == EPOS.LHC-R* ) ]]; then
         expect_log "$name" "loaded the inelastic cross-section table"
     fi
+    if [[ "$expected_list" == QGSJET-III* ]]; then
+        expect_log "$name" "registered QGSJET-III for "
+    elif [[ "$expected_list" == EPOS.LHC-R* ]]; then
+        expect_log "$name" "registered EPOS.LHC-R for "
+    else
+        reject_log "$name" "registered "
+    fi
+}
+
+run_case_two_run() {
+    run_case "$@"
+    expect_log "$1" "G4Run 1 completed"
 }
 
 fail_case() {
     local name=$1
     local macro=$2
     local pattern=$3
+    local env_script=${4:-$qgsjet_iii_env}
+    local physics_list=${5:-}
+    local -a args=(--seed 12345)
+    if [[ -n "$physics_list" ]]; then
+        args+=(--physics-list "$physics_list")
+    fi
+    args+=(-v "$macro_dir/$macro")
+    local case_dir="$work_dir/$name"
+    mkdir -p "$case_dir"
     printf '==> %s (expected failure)\n' "$name"
-    if "$binary" --seed 12345 -v "$macro_dir/$macro" >"$name.log" 2>&1; then
+    if (cd "$case_dir" && run_in_env "$env_script" "$binary" "${args[@]}") >"$name.log" 2>&1; then
         printf 'MusAirS unexpectedly succeeded for %s\n' "$name"
         tail -n 80 "$name.log"
         exit 1
@@ -102,40 +179,42 @@ fail_case() {
 }
 
 if [[ "$crmc" == ON ]]; then
-    run_case default default.mac
-    expect_log default "registered EPOS.LHC-R for 5"
+    launch run_case qgsjet-iii-default default.mac "" "$qgsjet_iii_env"
+    for physics_list in \
+        QGSJET-III_QGSP_BERT \
+        QGSJET-III_FTFP_INCLXX; do
+        launch run_case "qgsjet-iii-list-${physics_list//./_}" default.mac "$physics_list" "$qgsjet_iii_env"
+    done
 
+    launch run_case qgsjet-iii-transition qgsjet-iii-transition-preinit.mac QGSJET-III_FTFP_BERT "$qgsjet_iii_env"
+    launch fail_case qgsjet-iii-idle qgsjet-iii-transition-idle-invalid.mac "transition lower edge 600 GeV" "$qgsjet_iii_env" QGSJET-III_FTFP_BERT
+    launch fail_case qgsjet-iii-preinit-invalid qgsjet-iii-transition-preinit-invalid.mac "transition lower edge 25 GeV" "$qgsjet_iii_env" QGSJET-III_FTFP_BERT
+    launch run_case qgsjet-iii-bounds qgsjet-iii-transition-bounds.mac QGSJET-III_FTFP_BERT "$qgsjet_iii_env"
+    launch run_case qgsjet-iii-gamma gamma.mac QGSJET-III_FTFP_BERT "$qgsjet_iii_env"
+    launch run_case_two_run qgsjet-iii-two-run two-run.mac QGSJET-III_FTFP_BERT "$qgsjet_iii_env"
+
+    launch run_case epos-lhc-r-default default.mac EPOS.LHC-R_FTFP_BERT "$epos_lhc_r_env"
     for physics_list in \
         EPOS.LHC-R_QGSP_BERT \
         EPOS.LHC-R_FTFP_INCLXX \
         EPOS.LHC-R-noHS_FTFP_BERT; do
-        run_case "list-${physics_list//./_}" default.mac "$physics_list"
+        launch run_case "epos-lhc-r-list-${physics_list//./_}" default.mac "$physics_list" "$epos_lhc_r_env"
     done
 
-    run_case transition transition-preinit.mac
-    expect_log transition "registered EPOS.LHC-R for 5"
+    launch run_case epos-lhc-r-transition epos-lhc-r-transition-preinit.mac EPOS.LHC-R_FTFP_BERT "$epos_lhc_r_env"
+    launch fail_case epos-lhc-r-idle epos-lhc-r-transition-idle-invalid.mac "transition lower edge 600 GeV" "$epos_lhc_r_env" EPOS.LHC-R_FTFP_BERT
+    launch fail_case epos-lhc-r-preinit-invalid epos-lhc-r-transition-preinit-invalid.mac "transition lower edge 25 GeV" "$epos_lhc_r_env" EPOS.LHC-R_FTFP_BERT
+    launch run_case epos-lhc-r-bounds epos-lhc-r-transition-bounds.mac EPOS.LHC-R_FTFP_BERT "$epos_lhc_r_env"
+    launch run_case epos-lhc-r-gamma gamma.mac EPOS.LHC-R_FTFP_BERT "$epos_lhc_r_env"
+    launch run_case_two_run epos-lhc-r-two-run two-run.mac EPOS.LHC-R_FTFP_BERT "$epos_lhc_r_env"
 
-    fail_case idle transition-idle-invalid.mac "transition lower edge 600 GeV"
-    fail_case preinit-invalid transition-preinit-invalid.mac "transition lower edge 50 GeV"
-
-    run_case bounds transition-bounds.mac
-    expect_log bounds "registered EPOS.LHC-R for 5"
-
-    run_case gamma gamma.mac
-
-    run_case reference default.mac FTFP_BERT
-    reject_log reference "registered EPOS.LHC-R"
-
-    run_case two-run two-run.mac
-    expect_log two-run "G4Run 1 completed"
+    launch run_case geant4-default default.mac FTFP_BERT
+    launch run_case geant4-gamma gamma.mac
 else
-    run_case default default.mac
-    reject_log default "registered EPOS.LHC-R"
-    run_case reference default.mac FTFP_BERT
-    reject_log reference "registered EPOS.LHC-R"
-    run_case gamma gamma.mac
-    run_case two-run two-run.mac
-    expect_log two-run "G4Run 1 completed"
+    launch run_case geant4-default default.mac
+    launch run_case geant4-gamma gamma.mac
+    launch run_case_two_run geant4-two-run two-run.mac
 fi
 
+finish_cases
 printf 'All simulation regression tests passed.\n'

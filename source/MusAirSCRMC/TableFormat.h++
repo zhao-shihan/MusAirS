@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include "Mustard/Utility/ClassSemanticHelper.h++"
+
 #include <string_view>
 
 namespace MusAirSCRMC {
@@ -28,7 +30,7 @@ namespace MusAirSCRMC {
 /// Metadata lines have the form `# key = value`; the first line after the
 /// metadata is the CSV header. Rows are ordered by projectile, then target,
 /// then increasing energy point.
-class TableFormat {
+class TableFormat : public Mustard::NonconstructibleBase {
 public:
     /// @brief Return the table title line.
     static constexpr auto Title() -> std::string_view { return "# MusAirS CRMC inelastic cross-section table"; }
@@ -49,9 +51,6 @@ public:
     static constexpr auto EnergyUnit() -> std::string_view { return "GeV"; }          ///< Stored energy unit.
     static constexpr auto CrossSectionUnit() -> std::string_view { return "mb"; }     ///< Stored cross-section unit.
     static constexpr auto EnergyIsPerNucleon() -> std::string_view { return "true"; } ///< Stored per-nucleon energy flag.
-
-private:
-    TableFormat() = delete;
 };
 
 } // namespace MusAirSCRMC

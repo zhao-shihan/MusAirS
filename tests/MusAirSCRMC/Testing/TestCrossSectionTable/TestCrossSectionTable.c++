@@ -16,10 +16,10 @@
 // You should have received a copy of the GNU General Public License along with
 // MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
-#include "MusAirS/Testing/TestCrossSectionTable/TestCrossSectionTable.h++"
 #include "MusAirSCRMC/InelasticCrossSectionTable.h++"
 #include "MusAirSCRMC/Nuclide.h++"
 #include "MusAirSCRMC/TableFormat.h++"
+#include "MusAirSCRMC/Testing/TestCrossSectionTable/TestCrossSectionTable.h++"
 
 #include "Mustard/CLI/BasicCLI.h++"
 #include "Mustard/Env/MPIEnv.h++"
@@ -91,7 +91,7 @@ auto TestCrossSectionTable::Main(int argc, char* argv[]) const -> int {
     mp1::barrier(mp1::comm_world());
 
     const MusAirSCRMC::InelasticCrossSectionTable table{file};
-    auto failed{false};
+    bool failed{};
     const auto check{[&failed](bool condition) {
         failed = failed or not condition;
     }};
@@ -103,19 +103,19 @@ auto TestCrossSectionTable::Main(int argc, char* argv[]) const -> int {
     check(not table.ProjectileTabulated(0));
     check(table.ProjectileTabulated(-211));
     check(table.ProjectileTabulated(2212));
-    check(not table.TargetTabulated(Nuclide{1, 2}));
-    check(table.TargetTabulated(Nuclide{1, 1}));
-    check(table.TargetTabulated(Nuclide{7, 14}));
+    check(not table.TargetTabulated({1, 2}));
+    check(table.TargetTabulated({1, 1}));
+    check(table.TargetTabulated({7, 14}));
     check(IsClose(table.EnergyMin(), 1_GeV, 1e-12));
     check(IsClose(table.EnergyMax(), 10000_GeV, 1e-12));
-    check(IsClose(table.CrossSection(-211, Nuclide{1, 1}, 1_GeV), 100. * mb, 1e-12));
-    check(IsClose(table.CrossSection(2212, Nuclide{7, 14}, 100_GeV), 4000. * mb, 1e-12));
-    check(IsClose(table.CrossSection(-211, Nuclide{1, 1}, 10_GeV),
+    check(IsClose(table.CrossSection(-211, {1, 1}, 1_GeV), 100. * mb, 1e-12));
+    check(IsClose(table.CrossSection(2212, {7, 14}, 100_GeV), 4000. * mb, 1e-12));
+    check(IsClose(table.CrossSection(-211, {1, 1}, 10_GeV),
                   std::sqrt(100. * 1000.) * mb, 1e-12));
-    check(IsClose(table.CrossSection(2212, Nuclide{7, 14}, 1000. * CLHEP::GeV),
+    check(IsClose(table.CrossSection(2212, {7, 14}, 1000. * CLHEP::GeV),
                   std::sqrt(4000. * 40000.) * mb, 1e-12));
-    check(IsClose(table.CrossSection(-211, Nuclide{1, 1}, 0.1_GeV), 100. * mb, 1e-12));
-    check(IsClose(table.CrossSection(2212, Nuclide{7, 14}, 1e6_GeV), 40000. * mb, 1e-12));
+    check(IsClose(table.CrossSection(-211, {1, 1}, 0.1_GeV), 100. * mb, 1e-12));
+    check(IsClose(table.CrossSection(2212, {7, 14}, 1e6_GeV), 40000. * mb, 1e-12));
 
     mp1::barrier(mp1::comm_world());
     if (mp1::comm_world().rank() == 0) {

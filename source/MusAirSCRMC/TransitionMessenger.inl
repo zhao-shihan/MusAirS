@@ -32,7 +32,7 @@ TransitionMessenger<AConfiguration>::TransitionMessenger(HadronPhysics<AConfigur
         fmt::format("{}TransitionMin", AConfiguration::commandDirectory).c_str(), this);
     fTransitionMin->SetGuidance(
         fmt::format("Lower edge of the {} and high-energy string transition region, and of the "
-                    "reference/CRMC cross-section blend. Default: {:.6g} GeV. The value must be "
+                    "Geant4/CRMC cross-section blend. Default: {:.6g} GeV. The value must be "
                     "at least {:.6g} GeV, strictly above the lower-energy model limits, within the "
                     "loaded cross-section table range, and below the transition upper edge. "
                     "Values set before /run/initialize are checked during run initialization; "
@@ -49,7 +49,7 @@ TransitionMessenger<AConfiguration>::TransitionMessenger(HadronPhysics<AConfigur
         fmt::format("{}TransitionMax", AConfiguration::commandDirectory).c_str(), this);
     fTransitionMax->SetGuidance(
         fmt::format("Upper edge of the {} and high-energy string transition region, and of the "
-                    "reference/CRMC cross-section blend. Default: {:.6g} GeV. The value must be "
+                    "Geant4/CRMC cross-section blend. Default: {:.6g} GeV. The value must be "
                     "above the transition lower edge, below the {} maximum and the high-energy "
                     "model maximum, and must be covered by the cross-section table. "
                     "Values set before /run/initialize are checked during run initialization; "

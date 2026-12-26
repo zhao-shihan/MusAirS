@@ -39,7 +39,7 @@ auto StackingAction::ClassifyNewTrack(const G4Track* track) -> G4ClassificationO
            nuTau = 16 };
     const auto absPDGID{muc::abs(pdgID)};
     const auto& cut{Cut::Instance()};
-    auto mustKill{false};
+    bool mustKill{};
     mustKill = mustKill or (cut.KillEMShower() and (absPDGID == gamma or absPDGID == e));
     mustKill = mustKill or (cut.KillNeutrino() and (absPDGID == nuE or absPDGID == nuMu or absPDGID == nuTau));
     mustKill = mustKill or (track->GetParticleDefinition()->GetPDGStable() and track->GetKineticEnergy() < cut.TrackingCut());

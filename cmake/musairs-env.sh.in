@@ -1,6 +1,7 @@
-# -*- sh -*-
+# -*- bash -*-
 #
-# Source this file to set the CRMC input paths for the EPOS.LHC-R model:
+# Source this file to set the CRMC input paths for one CRMC model:
+#   source musairs-env-qgsjet-iii.sh
 #   source musairs-env-epos-lhc-r.sh
 #
 # The script locates its own directory, so it works from the build tree and
@@ -8,7 +9,6 @@
 _musairs_env_dir="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" >/dev/null 2>&1 && pwd)"
 
 export MUSAIRS_CRMC_PARAM_FILE=@MUSAIRS_CRMC_PARAM_EXPR@
-export MUSAIRS_CRMC_DATA_DIR=@MUSAIRS_CRMC_DATA_EXPR@
 export MUSAIRS_CRMC_CROSS_SECTION_TABLE="${_musairs_env_dir}/@MUSAIRS_CRMC_TABLE_RELATIVE_PATH@"
 @MUSAIRS_CRMC_LD_LIBRARY_PATH_LINE@
 unset _musairs_env_dir

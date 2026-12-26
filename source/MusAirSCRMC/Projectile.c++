@@ -26,8 +26,6 @@
 
 #include "fmt/format.h"
 
-#include <algorithm>
-#include <cmath>
 #include <cstdlib>
 
 namespace MusAirSCRMC {
@@ -51,26 +49,6 @@ auto Projectile::CRMCID(const G4ParticleDefinition& projectile) -> int {
             projectile.GetParticleName(), pdgID, nuclide.z, nuclide.a));
     }
     return nuclide.CRMCID();
-}
-
-auto Projectile::MassNumber(const G4ParticleDefinition& projectile) -> int {
-    return std::max(1, projectile.GetAtomicMass());
-}
-
-auto Projectile::KineticEnergyPerNucleon(const G4DynamicParticle& projectile) -> double {
-    return projectile.GetKineticEnergy() / MassNumber(*projectile.GetDefinition());
-}
-
-auto Projectile::MomentumPerNucleon(double massPerNucleon, double kineticEnergyPerNucleon) -> double {
-    return std::sqrt(kineticEnergyPerNucleon * (kineticEnergyPerNucleon + 2. * massPerNucleon));
-}
-
-auto Projectile::MassPerNucleon(const G4ParticleDefinition& projectile) -> double {
-    return projectile.GetPDGMass() / MassNumber(projectile);
-}
-
-auto Projectile::MomentumPerNucleon(const G4ParticleDefinition& projectile, double kineticEnergyPerNucleon) -> double {
-    return MomentumPerNucleon(MassPerNucleon(projectile), kineticEnergyPerNucleon);
 }
 
 } // namespace MusAirSCRMC

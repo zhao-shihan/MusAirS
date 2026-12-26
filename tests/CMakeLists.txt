@@ -15,45 +15,54 @@
 # MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
 file(GLOB_RECURSE MUSAIRS_TEST_SRC CONFIGURE_DEPENDS
-    ${CMAKE_CURRENT_SOURCE_DIR}/MusAirS/Testing/*.c++)
+    ${CMAKE_CURRENT_SOURCE_DIR}/MusAirS/Testing/*/*.c++)
 
 add_executable(MusAirSTest
-    MusAirSTest.c++
+    ${CMAKE_CURRENT_SOURCE_DIR}/MusAirS/Testing/MusAirSTest.c++
     ${MUSAIRS_TEST_SRC})
 target_include_directories(MusAirSTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(MusAirSTest PRIVATE MusAirS::Core)
 musairs_apply_build_settings(MusAirSTest)
 
-add_test(NAME MusAirS.TestNuclide COMMAND MusAirSTest TestNuclide)
-add_test(NAME MusAirS.TestProjectile COMMAND MusAirSTest TestProjectile)
-add_test(NAME MusAirS.TestEPOSLHCRConfiguration COMMAND MusAirSTest TestEPOSLHCRConfiguration)
 add_test(NAME MusAirS.TestPhysicsListConfigurator COMMAND MusAirSTest TestPhysicsListConfigurator)
-add_test(NAME MusAirS.TestCrossSectionTable COMMAND MusAirSTest TestCrossSectionTable)
+set_tests_properties(MusAirS.TestPhysicsListConfigurator PROPERTIES TIMEOUT 120)
+
 if(MUSAIRS_USE_CRMC)
-    add_test(NAME MusAirS.TestEPOSLHCRCrossSection
-        COMMAND bash ${MUSAIRS_TEST_ENV_WRAPPER} $<TARGET_FILE:MusAirSTest> TestEPOSLHCRCrossSection)
-endif()
-if(MPIEXEC_EXECUTABLE)
-    add_test(NAME MusAirS.TestCrossSectionTableMPI
-        COMMAND
-            ${MPIEXEC_EXECUTABLE}
-            ${MPIEXEC_NUMPROC_FLAG} 2
-            ${MPIEXEC_PREFLAGS}
-            $<TARGET_FILE:MusAirSTest> TestCrossSectionTable
-            ${MPIEXEC_POSTFLAGS})
-    set_tests_properties(MusAirS.TestCrossSectionTableMPI PROPERTIES
+    file(GLOB_RECURSE MUSAIRS_CRMC_TEST_SRC CONFIGURE_DEPENDS
+        ${CMAKE_CURRENT_SOURCE_DIR}/MusAirSCRMC/Testing/*/*.c++)
+
+    add_executable(MusAirSCRMCTest
+        ${CMAKE_CURRENT_SOURCE_DIR}/MusAirSCRMC/Testing/MusAirSCRMCTest.c++
+        ${MUSAIRS_CRMC_TEST_SRC})
+    target_include_directories(MusAirSCRMCTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(MusAirSCRMCTest PRIVATE MusAirS::Core)
+    musairs_apply_build_settings(MusAirSCRMCTest)
+
+    add_test(NAME MusAirSCRMC.TestNuclide COMMAND MusAirSCRMCTest TestNuclide)
+    add_test(NAME MusAirSCRMC.TestProjectile COMMAND MusAirSCRMCTest TestProjectile)
+    add_test(NAME MusAirSCRMC.TestCrossSectionTable COMMAND MusAirSCRMCTest TestCrossSectionTable)
+    add_test(NAME MusAirSCRMC.TestQGSJETIIIConfiguration COMMAND MusAirSCRMCTest TestQGSJETIIIConfiguration)
+    add_test(NAME MusAirSCRMC.TestQGSJETIIICrossSection
+        COMMAND bash ${MUSAIRS_QGSJETIII_TEST_ENV_WRAPPER} $<TARGET_FILE:MusAirSCRMCTest> TestQGSJETIIICrossSection)
+    add_test(NAME MusAirSCRMC.TestEPOSLHCRConfiguration COMMAND MusAirSCRMCTest TestEPOSLHCRConfiguration)
+    add_test(NAME MusAirSCRMC.TestEPOSLHCRCrossSection
+        COMMAND bash ${MUSAIRS_EPOSLHCR_TEST_ENV_WRAPPER} $<TARGET_FILE:MusAirSCRMCTest> TestEPOSLHCRCrossSection)
+    add_test(NAME MusAirSCRMC.TestCrossSectionTableMPI
+        COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 2 ${MPIEXEC_PREFLAGS} $<TARGET_FILE:MusAirSCRMCTest> TestCrossSectionTable ${MPIEXEC_POSTFLAGS})
+    set_tests_properties(MusAirSCRMC.TestCrossSectionTableMPI PROPERTIES
         ENVIRONMENT "OMPI_ALLOW_RUN_AS_ROOT=1;OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1;OMPI_MCA_rmaps_base_oversubscribe=1"
         TIMEOUT 120)
-endif()
-set_tests_properties(
-    MusAirS.TestNuclide
-    MusAirS.TestProjectile
-    MusAirS.TestEPOSLHCRConfiguration
-    MusAirS.TestPhysicsListConfigurator
-    MusAirS.TestCrossSectionTable
-    PROPERTIES TIMEOUT 120)
-if(MUSAIRS_USE_CRMC)
-    set_tests_properties(MusAirS.TestEPOSLHCRCrossSection PROPERTIES TIMEOUT 240)
+    set_tests_properties(
+        MusAirSCRMC.TestNuclide
+        MusAirSCRMC.TestProjectile
+        MusAirSCRMC.TestCrossSectionTable
+        MusAirSCRMC.TestQGSJETIIIConfiguration
+        MusAirSCRMC.TestEPOSLHCRConfiguration
+        PROPERTIES TIMEOUT 120)
+    set_tests_properties(
+        MusAirSCRMC.TestQGSJETIIICrossSection
+        MusAirSCRMC.TestEPOSLHCRCrossSection
+        PROPERTIES TIMEOUT 300)
 endif()
 
 if(UNIX)
@@ -61,6 +70,8 @@ if(UNIX)
         COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/run-tests.sh
             $<TARGET_FILE:MusAirS>
             ${MUSAIRS_USE_CRMC}
-            ${CMAKE_CURRENT_BINARY_DIR}/regression)
+            ${CMAKE_CURRENT_BINARY_DIR}/regression
+            ${MUSAIRS_QGSJETIII_BUILD_ENV_SCRIPT}
+            ${MUSAIRS_EPOSLHCR_BUILD_ENV_SCRIPT})
     set_tests_properties(MusAirS.Regression PROPERTIES TIMEOUT 1200)
 endif()

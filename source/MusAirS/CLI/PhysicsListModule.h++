@@ -29,7 +29,7 @@ namespace MusAirS::CLI {
 
 /// @brief CLI module for selecting a Geant4 physics list.
 ///
-/// Registers --physics-list and resolves both standard reference lists and
+/// Registers --physics-list and resolves both standard Geant4 lists and
 /// physics lists registered in Geant4's registry. The main program applies the
 /// common MusAirS physics configuration to the selected list.
 class PhysicsListModule : public Mustard::CLI::ModuleBase {

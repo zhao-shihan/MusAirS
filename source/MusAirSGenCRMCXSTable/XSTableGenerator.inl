@@ -26,8 +26,14 @@ XSTableGenerator<AConfiguration>::XSTableGenerator(
 
 template<MusAirSCRMC::CRMCConfiguration AConfiguration>
 auto XSTableGenerator<AConfiguration>::Run() -> void {
-    typename AConfiguration::Service service{AConfiguration::tableVariant};
-    const auto values{ComputeCrossSections(service)};
+    const auto service{[] {
+        if constexpr (MusAirSCRMC::CRMCVariantConfiguration<AConfiguration>) {
+            return std::make_unique<typename AConfiguration::Service>(AConfiguration::tableVariant);
+        } else {
+            return std::make_unique<typename AConfiguration::Service>();
+        }
+    }()};
+    const auto values{ComputeCrossSections(*service)};
     if (mp1::comm_world().rank() != 0) {
         return;
     }
@@ -61,6 +67,9 @@ auto XSTableGenerator<AConfiguration>::ComputeCrossSections(typename AConfigurat
         const auto& target{fSpecification.Targets()[targetIndex]};
         const auto energy{fSpecification.Energy(pointIndex)};
         const auto momentumPerNucleon{MusAirSCRMC::Projectile::MomentumPerNucleon(*projectile.definition, energy)};
+        // Use task index + 1 as the seed so distinct points get distinct seeds
+        // and the result is independent of the MPI rank count and task order.
+        service.Reseed(static_cast<std::uint64_t>(task) + 1);
         const auto crossSection{service.InelasticCrossSection(
             momentumPerNucleon, projectile.id, target.CRMCID())};
         if (not std::isfinite(crossSection) or crossSection <= 0) {

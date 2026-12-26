@@ -16,33 +16,30 @@
 // You should have received a copy of the GNU General Public License along with
 // MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
-#include "MusAirS/Testing/TestEPOSLHCRCrossSection/TestEPOSLHCRCrossSection.h++"
+#include "MusAirSCRMC/EPOSLHCR/Configuration.h++"
+#include "MusAirSCRMC/EPOSLHCR/Service.h++"
+#include "MusAirSCRMC/Nuclide.h++"
+#include "MusAirSCRMC/Projectile.h++"
+#include "MusAirSCRMC/Testing/TestEPOSLHCRCrossSection/TestEPOSLHCRCrossSection.h++"
 
-#if MUSAIRS_USE_CRMC
+#include "Mustard/CLI/BasicCLI.h++"
+#include "Mustard/Env/MPIEnv.h++"
+#include "Mustard/IO/Print.h++"
+#include "Mustard/Utility/LiteralUnit.h++"
 
-#    include "MusAirSCRMC/EPOSLHCR/Configuration.h++"
-#    include "MusAirSCRMC/EPOSLHCR/Service.h++"
-#    include "MusAirSCRMC/Nuclide.h++"
-#    include "MusAirSCRMC/Projectile.h++"
+#include "CLHEP/Units/SystemOfUnits.h"
 
-#    include "Mustard/CLI/BasicCLI.h++"
-#    include "Mustard/Env/MPIEnv.h++"
-#    include "Mustard/IO/Print.h++"
-#    include "Mustard/Utility/LiteralUnit.h++"
+#include "G4Alpha.hh"
+#include "G4KaonZeroLong.hh"
+#include "G4Neutron.hh"
+#include "G4ParticleDefinition.hh"
+#include "G4PionPlus.hh"
+#include "G4Proton.hh"
 
-#    include "CLHEP/Units/SystemOfUnits.h"
-
-#    include "G4Alpha.hh"
-#    include "G4KaonZeroLong.hh"
-#    include "G4Neutron.hh"
-#    include "G4ParticleDefinition.hh"
-#    include "G4PionPlus.hh"
-#    include "G4Proton.hh"
-
-#    include <array>
-#    include <cmath>
-#    include <cstdlib>
-#    include <utility>
+#include <array>
+#include <cmath>
+#include <cstdlib>
+#include <utility>
 
 namespace MusAirS::Testing {
 
@@ -91,6 +88,18 @@ auto TestEPOSLHCRCrossSection::Main(int argc, char* argv[]) const -> int {
     const Nuclide protonTarget{1, 1};
     const Nuclide nitrogenTarget{7, 14};
     const auto kineticEnergy{300_GeV};
+    constexpr auto reseedSeed{123456789ull};
+    const auto protonMomentum{Projectile::MomentumPerNucleon(*G4Proton::Proton(), kineticEnergy)};
+    const auto protonID{Projectile::CRMCID(*G4Proton::Proton())};
+    const auto nitrogenID{nitrogenTarget.CRMCID()};
+    service.Reseed(reseedSeed);
+    const auto reseededFirst{service.InelasticCrossSection(protonMomentum, protonID, nitrogenID)};
+    service.Reseed(reseedSeed);
+    const auto reseededSecond{service.InelasticCrossSection(protonMomentum, protonID, nitrogenID)};
+    if (reseededFirst != reseededSecond) {
+        Mustard::PrintLn("Reseeding EPOS.LHC-R with the same seed changed the cross section.");
+        return EXIT_FAILURE;
+    }
     const std::array<std::pair<const G4ParticleDefinition*, Nuclide>, 6> cases{
         {
          {G4Proton::Proton(), protonTarget},
@@ -117,5 +126,3 @@ auto TestEPOSLHCRCrossSection::Main(int argc, char* argv[]) const -> int {
 }
 
 } // namespace MusAirS::Testing
-
-#endif

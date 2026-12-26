@@ -76,17 +76,17 @@ namespace MusAirSCRMC {
 /// group, caps the high-energy string model at the transition upper edge, and
 /// registers one model instance for the group. For projectiles in the
 /// configuration's table projectile list, it also loads the pre-generated CRMC
-/// inelastic cross-section table and installs a data set: the reference cross
-/// section is used below the transition lower edge, the reference and CRMC cross
+/// inelastic cross-section table and installs a data set: the Geant4 cross
+/// section is used below the transition lower edge, the Geant4 and CRMC cross
 /// sections are blended over the transition range, and the CRMC isotope-level
-/// cross section is used above it. Low-energy models and the reference cross
+/// cross section is used above it. Low-energy models and the Geant4 cross
 /// sections below the transition remain unchanged.
 ///
 /// Other model-supported positive projectiles use the CRMC final-state model
-/// (up to the model's mass-number limit) but keep Geant4 reference cross
-/// sections. Elastic scattering is not replaced and keeps the reference models
-/// and cross sections. Photons, leptons and projectiles unsupported by the model
-/// remain on the reference path. For each table projectile and each target
+/// (up to the model's mass-number limit) but keep Geant4 cross sections.
+/// Elastic scattering is not replaced and keeps the Geant4 models and cross
+/// sections. Photons, leptons and projectiles unsupported by the model remain on
+/// the Geant4 path. For each table projectile and each target
 /// isotope present in a placed geometry material (main world and parallel
 /// worlds), the loaded table must contain an entry; otherwise table validation
 /// is fatal.
@@ -98,10 +98,15 @@ namespace MusAirSCRMC {
 template<CRMCConfiguration AConfiguration>
 class HadronPhysics : public G4VHadronPhysics {
 public:
-    /// @brief Construct the CRMC model physics constructor.
+    /// @brief Construct a variantless CRMC model physics constructor.
+    /// @param verbose Geant4 verbose level.
+    explicit HadronPhysics(int verbose = 0);
+    /// @brief Construct the CRMC model physics constructor for one model variant.
     /// @param variant Model variant.
     /// @param verbose Geant4 verbose level.
-    explicit HadronPhysics(typename AConfiguration::Variant variant, int verbose = 0);
+    template<typename AVariant>
+        requires std::constructible_from<typename AConfiguration::Service, AVariant>
+    explicit HadronPhysics(AVariant variant, int verbose = 0);
 
     /// @brief Construct particles; the CRMC model adds no new particle definitions.
     auto ConstructParticle() -> void override {}
@@ -161,8 +166,7 @@ private:
     /// @param groups Collected model groups.
     /// @param invalidHighModels High-energy models excluded by multiple-model processes.
     /// @return Candidate high-energy models and the number of skipped groups.
-    auto SelectModelGroups(const ModelGroupMap& groups, const HighModelSet& invalidHighModels)
-        -> std::pair<CandidateHighModels, int>;
+    auto SelectModelGroups(const ModelGroupMap& groups, const HighModelSet& invalidHighModels) -> std::pair<CandidateHighModels, int>;
     /// @brief Select process entries that use the CRMC cross-section table.
     /// @param candidates Eligible high-energy models.
     /// @param groups Collected model groups.
@@ -187,7 +191,7 @@ private:
     auto RegisterModels() -> void;
     /// @brief Return the path of the pre-generated inelastic cross-section table.
     static auto TableFilePath() -> std::filesystem::path;
-    /// @brief Return the materials referenced by placed geometry volumes.
+    /// @brief Return the materials used by placed geometry volumes.
     static auto GeometryMaterials() -> std::vector<const G4Material*>;
     /// @brief Recursively collect materials from a placed volume tree.
     static auto CollectVolumeMaterials(const G4VPhysicalVolume& volume,

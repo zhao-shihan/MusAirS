@@ -68,7 +68,7 @@ auto main(int argc, char* argv[]) -> int {
         *physicsList, muc::to_underlying(Mustard::Env::BasicEnv::Instance().VerboseLevel()));
     runManager.SetUserInitialization(physicsList);
     // Construct Cut and its messenger before the UI session. RunManager applies
-    // the default cuts after a reference list's own SetCuts().
+    // the default cuts after a Geant4 list's own SetCuts().
     MusAirS::Cut::EnsureInstantiation();
     // Register detector construction
     runManager.SetUserInitialization(new MusAirS::DetectorConstruction{env.VerboseLevelReach<'I'>()});

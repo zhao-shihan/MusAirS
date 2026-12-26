@@ -18,42 +18,39 @@
 
 #pragma once
 
+#include "MusAirSCRMC/CRMCBackend.h++"
 #include "MusAirSCRMC/EPOSLHCR/Variant.h++"
 
-#include "Mustard/Math/Vector.h++"
-
-#include <memory>
+#include <cstdint>
 #include <vector>
 
 namespace MusAirSCRMC::EPOSLHCR {
 
 /// @brief EPOS.LHC-R model service.
 ///
-/// The service owns CRMC's Fortran state through a private implementation
-/// object. The common Geant4 physics constructor creates one service when an
-/// EPOS.LHC-R physics list is selected, and the table generator creates one for
-/// its run; the service must outlive all EPOS.LHC-R hadronic models. At most
-/// one service may own CRMC state in a process. At the first hadronic
-/// interaction of each Geant4 run the service reseeds CRMC with a run-specific
-/// seed.
+/// The service owns CRMC's Fortran state through a CRMCBackend. The common
+/// Geant4 physics constructor creates one service when an EPOS.LHC-R physics
+/// list is selected, and the table generator creates one for its run; the
+/// service must outlive all EPOS.LHC-R hadronic models. At most one service may
+/// own CRMC state in a process. The run manager reseeds CRMC with a distinct
+/// per-rank seed through ReseedHelper at the start of each Geant4 run; the table
+/// generator reseeds it for each table point through Reseed().
 class Service {
 public:
-    /// @brief EPOS.LHC-R final-state particle.
-    struct FinalState {
-        int pdgID;                   ///< PDG ID.
-        Mustard::VectorLor momentum; ///< Four-momentum in Geant4 units.
-    };
+    using FinalState = CRMCBackend::FinalState;
 
 public:
     /// @brief Construct the service for an EPOS.LHC-R model variant.
     /// @param variant EPOS.LHC-R model variant.
     explicit Service(Variant variant);
-    ~Service();
 
     /// @brief Check whether EPOS.LHC-R supports a projectile PDG ID.
     /// @param pdgID Projectile PDG ID.
     /// @return Whether the projectile is supported.
     auto ProjectileSupported(int pdgID) const -> bool;
+    /// @brief Reseed the CRMC random number generators.
+    /// @param seed Seed value; it is mapped into [1, 999999999] before reaching CRMC.
+    auto Reseed(std::uint64_t seed) -> void { fBackend.Reseed(seed); }
     /// @brief Return the full EPOS.LHC-R inelastic cross section.
     ///
     /// This uses CRMC's full cross-section interface (`crmc_xsection`), which
@@ -63,19 +60,17 @@ public:
     /// PDG ID for a non-nuclear projectile, or Z*10000+A*10 for a nuclear projectile.
     /// @param targetID CRMC target nucleus identifier Z*10000+A*10.
     /// @return Inelastic cross section in Geant4 area units.
-    auto InelasticCrossSection(double momentumPerNucleon, int projectileID, int targetID) -> double;
+    auto InelasticCrossSection(double momentumPerNucleon, int projectileID, int targetID) -> double { return fBackend.InelasticCrossSection(momentumPerNucleon, projectileID, targetID); }
     /// @brief Generate one EPOS.LHC-R hadronic interaction.
     /// @param pzPerNucleon Projectile momentum per nucleon in the local frame, in Geant4 momentum units.
     /// @param projectileID EPOS.LHC-R projectile identifier in the CRMC convention:
     /// PDG ID for a non-nuclear projectile, or Z*10000+A*10 for a nuclear projectile.
     /// @param targetID CRMC target nucleus identifier Z*10000+A*10.
     /// @param out Output final-state particle buffer in Geant4 units; it is cleared first.
-    auto Generate(double pzPerNucleon, int projectileID, int targetID, std::vector<FinalState>& out) -> void;
+    auto Generate(double pzPerNucleon, int projectileID, int targetID, std::vector<FinalState>& out) -> void { fBackend.Generate(pzPerNucleon, projectileID, targetID, out); }
 
 private:
-    /// @brief CRMC state and operations hidden from the public header.
-    class Impl;
-    std::unique_ptr<Impl> fImpl; ///< Private CRMC implementation.
+    CRMCBackend fBackend; ///< Shared CRMC runtime.
 };
 
 } // namespace MusAirSCRMC::EPOSLHCR

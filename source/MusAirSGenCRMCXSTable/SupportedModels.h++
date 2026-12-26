@@ -18,6 +18,10 @@
 
 #pragma once
 
+#include "MusAirSCRMC/QGSJETIII/Configuration.h++"
+
+#include "Mustard/Utility/ClassSemanticHelper.h++"
+
 #include <filesystem>
 #include <string_view>
 
@@ -29,16 +33,14 @@ namespace MusAirSGenCRMCXSTable {
 /// configuration. This class is the single model-specific dispatch point:
 /// adding a model means adding its configuration and runtime data to the
 /// library and a branch to Generate().
-class SupportedModels {
+class SupportedModels : public Mustard::NonconstructibleBase {
 public:
-    /// @brief Return the model used when --model is not specified.
-    static auto DefaultName() -> std::string_view;
-    /// @brief Return the default number of energy points of the default model.
-    static auto DefaultPointCount() -> int;
-    /// @brief Return the default lower energy per nucleon of the default model.
-    static auto DefaultEnergyMin() -> double;
-    /// @brief Return the default upper energy per nucleon of the default model.
-    static auto DefaultEnergyMax() -> double;
+    /// @brief Return the default number of energy points.
+    static auto DefaultPointCount() -> int { return MusAirSCRMC::QGSJETIII::Configuration::defaultPointCount; }
+    /// @brief Return the default lower energy per nucleon.
+    static auto DefaultEnergyMin() -> double { return MusAirSCRMC::QGSJETIII::Configuration::defaultEnergyMin; }
+    /// @brief Return the default upper energy per nucleon.
+    static auto DefaultEnergyMax() -> double { return MusAirSCRMC::QGSJETIII::Configuration::defaultEnergyMax; }
     /// @brief Generate the table for a supported model.
     /// @param model CRMC model name.
     /// @param output Output table file path.
@@ -46,14 +48,8 @@ public:
     /// @param energyMax Upper kinetic energy per nucleon in Geant4 energy units.
     /// @param pointCount Number of logarithmic energy points.
     /// @throws std::invalid_argument if the model is not supported or the specification is invalid.
-    static auto Generate(std::string_view model,
-                         std::filesystem::path output,
-                         double energyMin,
-                         double energyMax,
-                         int pointCount) -> void;
-
-private:
-    SupportedModels() = delete;
+    static auto Generate(std::string_view model, std::filesystem::path output,
+                         double energyMin, double energyMax, int pointCount) -> void;
 };
 
 } // namespace MusAirSGenCRMCXSTable

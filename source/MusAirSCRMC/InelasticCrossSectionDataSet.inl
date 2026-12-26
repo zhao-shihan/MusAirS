@@ -20,26 +20,24 @@ namespace MusAirSCRMC {
 
 template<CRMCConfiguration AConfiguration>
 InelasticCrossSectionDataSet<AConfiguration>::InelasticCrossSectionDataSet(
-    const InelasticCrossSectionTable& table,
-    const G4ParticleDefinition& projectile,
-    std::unique_ptr<G4CrossSectionDataStore> referenceStore,
-    double transitionMin,
-    double transitionMax) :
+    const InelasticCrossSectionTable& table, const G4ParticleDefinition& projectile,
+    std::unique_ptr<G4CrossSectionDataStore> geant4Store,
+    double transitionMin, double transitionMax) :
     G4VCrossSectionDataSet{fmt::format("{} inelastic cross section ({})", AConfiguration::name, projectile.GetParticleName())},
     fTable{table},
     fProjectileID{Projectile::CRMCID(projectile)},
     fProjectileMassNumber{Projectile::MassNumber(projectile)},
     fProjectileDefinition{&projectile},
-    fReferenceStore{std::move(referenceStore)},
-    fReferenceLast{},
+    fGeant4Store{std::move(geant4Store)},
+    fGeant4Last{},
     fTransitionMin{transitionMin},
     fTransitionMax{transitionMax} {
-    if (fReferenceStore == nullptr or fReferenceStore->GetDataSetList().empty()) {
+    if (fGeant4Store == nullptr or fGeant4Store->GetDataSetList().empty()) {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "{} has no reference cross section for the inelastic process of '{}'.",
+            "{} has no Geant4 cross section for the inelastic process of '{}'.",
             AConfiguration::name, projectile.GetParticleName()));
     }
-    fReferenceLast = fReferenceStore->GetDataSetList().back();
+    fGeant4Last = fGeant4Store->GetDataSetList().back();
 }
 
 template<CRMCConfiguration AConfiguration>
@@ -47,10 +45,10 @@ auto InelasticCrossSectionDataSet<AConfiguration>::IsElementApplicable(
     const G4DynamicParticle* projectile, int z, const G4Material* material) -> bool {
     const auto energy{Projectile::KineticEnergyPerNucleon(*projectile)};
     if (energy <= fTransitionMin) {
-        return fReferenceLast->IsElementApplicable(projectile, z, material);
+        return fGeant4Last->IsElementApplicable(projectile, z, material);
     }
     return energy < fTransitionMax and
-           fReferenceLast->IsElementApplicable(projectile, z, material);
+           fGeant4Last->IsElementApplicable(projectile, z, material);
 }
 
 template<CRMCConfiguration AConfiguration>
@@ -59,11 +57,11 @@ auto InelasticCrossSectionDataSet<AConfiguration>::IsIsoApplicable(
     const G4Element* element, const G4Material* material) -> bool {
     const auto energy{Projectile::KineticEnergyPerNucleon(*projectile)};
     if (energy <= fTransitionMin) {
-        return fReferenceLast->IsIsoApplicable(projectile, z, a, element, material);
+        return fGeant4Last->IsIsoApplicable(projectile, z, a, element, material);
     }
     return energy <= fTable.EnergyMax() and
            fTable.ProjectileTabulated(fProjectileID) and
-           fTable.TargetTabulated(Nuclide{z, a});
+           fTable.TargetTabulated({z, a});
 }
 
 template<CRMCConfiguration AConfiguration>
@@ -71,7 +69,7 @@ auto InelasticCrossSectionDataSet<AConfiguration>::GetElementCrossSection(
     const G4DynamicParticle* projectile, int z, const G4Material* material) -> double {
     const auto energy{Projectile::KineticEnergyPerNucleon(*projectile)};
     if (energy <= fTransitionMin) {
-        return fReferenceLast->GetElementCrossSection(projectile, z, material);
+        return fGeant4Last->GetElementCrossSection(projectile, z, material);
     }
     const auto element{FindElement(z, material)};
     if (element == nullptr) {
@@ -79,9 +77,9 @@ auto InelasticCrossSectionDataSet<AConfiguration>::GetElementCrossSection(
             "Cannot find the target element with Z={} for the {} cross-section blend.",
             z, AConfiguration::name));
     }
-    const auto [referenceRate, crmcRate]{
+    const auto [geant4Rate, crmcRate]{
         ElementCrossSectionRates(*projectile, *element, material, energy)};
-    return referenceRate + crmcRate;
+    return geant4Rate + crmcRate;
 }
 
 template<CRMCConfiguration AConfiguration>
@@ -90,15 +88,15 @@ auto InelasticCrossSectionDataSet<AConfiguration>::GetIsoCrossSection(
     const G4Isotope* isotope, const G4Element* element, const G4Material* material) -> double {
     const auto energy{Projectile::KineticEnergyPerNucleon(*projectile)};
     if (energy <= fTransitionMin) {
-        return fReferenceLast->GetIsoCrossSection(projectile, z, a, isotope, element, material);
+        return fGeant4Last->GetIsoCrossSection(projectile, z, a, isotope, element, material);
     }
-    const auto crmcCrossSection{fTable.CrossSection(fProjectileID, Nuclide{z, a}, energy)};
+    const auto crmcCrossSection{fTable.CrossSection(fProjectileID, {z, a}, energy)};
     if (energy >= fTransitionMax) {
         return crmcCrossSection;
     }
     const auto weight{TransitionWeight(energy)};
-    const auto referenceCrossSection{fReferenceStore->GetCrossSection(projectile, z, a, isotope, element, material)};
-    return (1. - weight) * referenceCrossSection + weight * crmcCrossSection;
+    const auto geant4CrossSection{fGeant4Store->GetCrossSection(projectile, z, a, isotope, element, material)};
+    return (1. - weight) * geant4CrossSection + weight * crmcCrossSection;
 }
 
 template<CRMCConfiguration AConfiguration>
@@ -106,16 +104,16 @@ auto InelasticCrossSectionDataSet<AConfiguration>::SelectIsotope(
     const G4Element* element, double kineticEnergy, double logKineticEnergy) -> const G4Isotope* {
     const auto energy{kineticEnergy / fProjectileMassNumber};
     if (energy <= fTransitionMin) {
-        return fReferenceLast->SelectIsotope(element, kineticEnergy, logKineticEnergy);
+        return fGeant4Last->SelectIsotope(element, kineticEnergy, logKineticEnergy);
     }
     if (energy >= fTransitionMax) {
         return SampleCRMCIsotope(*element, energy);
     }
     const G4ThreeVector direction{0., 0., 1.};
     const G4DynamicParticle projectile{fProjectileDefinition, direction, kineticEnergy};
-    const auto [referenceRate, crmcRate]{
+    const auto [geant4Rate, crmcRate]{
         ElementCrossSectionRates(projectile, *element, nullptr, energy)};
-    const auto totalRate{referenceRate + crmcRate};
+    const auto totalRate{geant4Rate + crmcRate};
     if (totalRate <= 0) {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "{} has a non-positive target cross section during the transition.",
@@ -124,17 +122,7 @@ auto InelasticCrossSectionDataSet<AConfiguration>::SelectIsotope(
     if (G4UniformRand() < crmcRate / totalRate) {
         return SampleCRMCIsotope(*element, energy);
     }
-    return fReferenceLast->SelectIsotope(element, kineticEnergy, logKineticEnergy);
-}
-
-template<CRMCConfiguration AConfiguration>
-auto InelasticCrossSectionDataSet<AConfiguration>::TransitionMin(double value) -> void {
-    fTransitionMin = value;
-}
-
-template<CRMCConfiguration AConfiguration>
-auto InelasticCrossSectionDataSet<AConfiguration>::TransitionMax(double value) -> void {
-    fTransitionMax = value;
+    return fGeant4Last->SelectIsotope(element, kineticEnergy, logKineticEnergy);
 }
 
 template<CRMCConfiguration AConfiguration>
@@ -152,24 +140,22 @@ auto InelasticCrossSectionDataSet<AConfiguration>::FindElement(int z, const G4Ma
 }
 
 template<CRMCConfiguration AConfiguration>
-auto InelasticCrossSectionDataSet<AConfiguration>::ReferenceElementCrossSection(
-    const G4DynamicParticle& projectile, const G4Element& element,
-    const G4Material* material) const -> double {
+auto InelasticCrossSectionDataSet<AConfiguration>::Geant4ElementCrossSection(
+    const G4DynamicParticle& projectile, const G4Element& element, const G4Material* material) const -> double {
     const auto z{element.GetZasInt()};
-    if (fReferenceLast->IsElementApplicable(&projectile, z, material)) {
-        return fReferenceLast->GetElementCrossSection(&projectile, z, material);
+    if (fGeant4Last->IsElementApplicable(&projectile, z, material)) {
+        return fGeant4Last->GetElementCrossSection(&projectile, z, material);
     }
-    return fReferenceStore->GetCrossSection(&projectile, &element, material);
+    return fGeant4Store->GetCrossSection(&projectile, &element, material);
 }
 
 template<CRMCConfiguration AConfiguration>
 auto InelasticCrossSectionDataSet<AConfiguration>::ElementCrossSectionRates(
-    const G4DynamicParticle& projectile, const G4Element& element,
-    const G4Material* material, double energy) const -> std::pair<double, double> {
-    const auto referenceCrossSection{ReferenceElementCrossSection(projectile, element, material)};
+    const G4DynamicParticle& projectile, const G4Element& element, const G4Material* material, double energy) const -> std::pair<double, double> {
+    const auto geant4CrossSection{Geant4ElementCrossSection(projectile, element, material)};
     const auto crmcCrossSection{CRMCElementCrossSection(element, energy)};
     const auto weight{TransitionWeight(energy)};
-    return {(1. - weight) * referenceCrossSection, weight * crmcCrossSection};
+    return {(1. - weight) * geant4CrossSection, weight * crmcCrossSection};
 }
 
 template<CRMCConfiguration AConfiguration>
@@ -181,7 +167,7 @@ auto InelasticCrossSectionDataSet<AConfiguration>::CRMCElementCrossSection(
     for (int i{}; i < isotopeCount; ++i) {
         const auto isotope{element.GetIsotope(i)};
         crossSection += abundance[i] * fTable.CrossSection(
-                                           fProjectileID, Nuclide{isotope->GetZ(), isotope->GetN()}, energy);
+                                           fProjectileID, {isotope->GetZ(), isotope->GetN()}, energy);
     }
     return crossSection;
 }
@@ -191,21 +177,21 @@ auto InelasticCrossSectionDataSet<AConfiguration>::SampleCRMCIsotope(
     const G4Element& element, double energy) const -> const G4Isotope* {
     const auto abundance{element.GetRelativeAbundanceVector()};
     const auto isotopeCount{static_cast<int>(element.GetNumberOfIsotopes())};
-    auto total{0.};
+    double total{};
     for (int i{}; i < isotopeCount; ++i) {
         const auto isotope{element.GetIsotope(i)};
         total += abundance[i] * fTable.CrossSection(
-                                    fProjectileID, Nuclide{isotope->GetZ(), isotope->GetN()}, energy);
+                                    fProjectileID, {isotope->GetZ(), isotope->GetN()}, energy);
     }
     if (total <= 0) {
         return element.GetIsotope(0);
     }
     const auto selected{G4UniformRand() * total};
-    auto sum{0.};
+    double sum{};
     for (int i{}; i < isotopeCount; ++i) {
         const auto isotope{element.GetIsotope(i)};
         sum += abundance[i] * fTable.CrossSection(
-                                  fProjectileID, Nuclide{isotope->GetZ(), isotope->GetN()}, energy);
+                                  fProjectileID, {isotope->GetZ(), isotope->GetN()}, energy);
         if (selected <= sum) {
             return isotope;
         }
