@@ -19,7 +19,6 @@
 #pragma once
 
 #include <concepts>
-#include <cstdint>
 #include <ranges>
 #include <string_view>
 #include <type_traits>
@@ -41,7 +40,6 @@ concept CRMCService = requires(const AService& service, AService& mutableService
     finalState.pdgID;
     finalState.momentum;
     { service.ProjectileSupported(int{}) } -> std::convertible_to<bool>;
-    { mutableService.Reseed(std::uint64_t{}) } -> std::same_as<void>;
     { mutableService.Generate(0., 0, 0, finalStates) } -> std::same_as<void>;
     { mutableService.InelasticCrossSection(0., 0, 0) } -> std::convertible_to<double>;
 };

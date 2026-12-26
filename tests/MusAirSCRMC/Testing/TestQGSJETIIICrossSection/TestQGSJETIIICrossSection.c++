@@ -22,8 +22,9 @@
 #include "MusAirSCRMC/QGSJETIII/Service.h++"
 #include "MusAirSCRMC/Testing/TestQGSJETIIICrossSection/TestQGSJETIIICrossSection.h++"
 
-#include "Mustard/CLI/BasicCLI.h++"
-#include "Mustard/Env/MPIEnv.h++"
+#include "Mustard/CLI/MonteCarloCLI.h++"
+#include "Mustard/Env/MPIMonteCarloEnv.h++"
+#include "Mustard/Env/MonteCarloEnv.h++"
 #include "Mustard/IO/Print.h++"
 #include "Mustard/Utility/LiteralUnit.h++"
 
@@ -47,8 +48,8 @@ TestQGSJETIIICrossSection::TestQGSJETIIICrossSection() :
     Subprogram{"TestQGSJETIIICrossSection", "Test the QGSJET-III full cross-section service."} {}
 
 auto TestQGSJETIIICrossSection::Main(int argc, char* argv[]) const -> int {
-    Mustard::CLI::BasicCLI<> cli;
-    Mustard::Env::MPIEnv env{argc, argv, cli};
+    Mustard::CLI::MonteCarloCLI<> cli;
+    Mustard::Env::MPIMonteCarloEnv env{argc, argv, cli};
     using namespace Mustard::LiteralUnit;
     MusAirSCRMC::QGSJETIII::Service service;
 
@@ -92,12 +93,12 @@ auto TestQGSJETIIICrossSection::Main(int argc, char* argv[]) const -> int {
     const auto protonMomentum{Projectile::MomentumPerNucleon(*G4Proton::Proton(), kineticEnergy)};
     const auto protonID{Projectile::CRMCID(*G4Proton::Proton())};
     const auto nitrogenID{nitrogenTarget.CRMCID()};
-    service.Reseed(reseedSeed);
+    Mustard::Env::RandomEngine().seed(reseedSeed);
     const auto reseededFirst{service.InelasticCrossSection(protonMomentum, protonID, nitrogenID)};
-    service.Reseed(reseedSeed);
+    Mustard::Env::RandomEngine().seed(reseedSeed);
     const auto reseededSecond{service.InelasticCrossSection(protonMomentum, protonID, nitrogenID)};
     if (reseededFirst != reseededSecond) {
-        Mustard::PrintLn("Reseeding QGSJET-III with the same seed changed the cross section.");
+        Mustard::PrintLn("Reseeding the random engine with the same seed changed the QGSJET-III cross section.");
         return EXIT_FAILURE;
     }
     const std::array<std::pair<const G4ParticleDefinition*, Nuclide>, 6> cases{

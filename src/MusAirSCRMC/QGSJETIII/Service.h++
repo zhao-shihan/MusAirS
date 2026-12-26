@@ -20,7 +20,6 @@
 
 #include "MusAirSCRMC/CRMCBackend.h++"
 
-#include <cstdint>
 #include <vector>
 
 namespace MusAirSCRMC::QGSJETIII {
@@ -31,9 +30,8 @@ namespace MusAirSCRMC::QGSJETIII {
 /// Geant4 physics constructor creates one service when a QGSJET-III physics
 /// list is selected, and the table generator creates one for its run; the
 /// service must outlive all QGSJET-III hadronic models. At most one service may
-/// own CRMC state in a process. The run manager reseeds CRMC with a distinct
-/// per-rank seed through ReseedHelper at the start of each Geant4 run; the table
-/// generator reseeds it for each table point through Reseed().
+/// own CRMC state in a process. CRMC uses the environment's unified Mustard
+/// random engine.
 class Service {
 public:
     using FinalState = CRMCBackend::FinalState;
@@ -46,9 +44,6 @@ public:
     /// @param pdgID Projectile PDG ID.
     /// @return Whether the projectile is supported.
     auto ProjectileSupported(int pdgID) const -> bool;
-    /// @brief Reseed the CRMC random number generators.
-    /// @param seed Seed value; it is mapped into [1, 999999999] before reaching CRMC.
-    auto Reseed(std::uint64_t seed) -> void { fBackend.Reseed(seed); }
     /// @brief Return the full QGSJET-III inelastic cross section.
     /// @param momentumPerNucleon Projectile momentum per nucleon in Geant4 momentum units.
     /// @param projectileID QGSJET-III projectile identifier in the CRMC convention:

@@ -20,7 +20,6 @@
 
 #include "Mustard/Math/Vector.h++"
 
-#include <cstdint>
 #include <memory>
 #include <string_view>
 #include <vector>
@@ -30,11 +29,12 @@ namespace MusAirSCRMC {
 /// @brief Model-independent CRMC runtime plumbing shared by model services.
 ///
 /// The backend owns the CRMC library interface, environment path resolution,
-/// run-start reseeding through ReseedHelper, cross-section calls and the
-/// CRMC-to-Geant4 final-state conversion. A model service keeps its own
-/// initialization options, supported projectile policy and public interface,
-/// and delegates the shared operations to one CRMCBackend instance. The
-/// backend must outlive all models using it.
+/// cross-section calls and the CRMC-to-Geant4 final-state conversion. CRMC
+/// draws its random numbers from the environment's unified Mustard random
+/// engine, so the environment must provide a Monte Carlo random engine. A
+/// model service keeps its own initialization options, supported projectile
+/// policy and public interface, and delegates the shared operations to one
+/// CRMCBackend instance. The backend must outlive all models using it.
 class CRMCBackend {
 public:
     /// @brief CRMC final-state particle.
@@ -64,9 +64,6 @@ public:
     /// @param pdgID Projectile PDG ID.
     /// @return Whether CRMC accepts the projectile identifier.
     auto KnownProjectile(int pdgID) const -> bool;
-    /// @brief Reseed the CRMC random number generators.
-    /// @param seed Seed value; values are mapped into [1, 999999999] before reaching CRMC.
-    auto Reseed(std::uint64_t seed) -> void;
     /// @brief Return the full CRMC inelastic cross section.
     /// @param momentumPerNucleon Projectile momentum per nucleon in Geant4 momentum units.
     /// @param projectileID CRMC projectile identifier: PDG ID for hadrons, or Z*10000+A*10 for nuclei.

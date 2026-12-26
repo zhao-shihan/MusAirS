@@ -19,10 +19,6 @@
 #include "MusAirS/Cut.h++"
 #include "MusAirS/RunManager.h++"
 
-#if MUSAIRS_USE_CRMC
-#    include "MusAirSCRMC/ReseedHelper.h++"
-#endif
-
 #include "Mustard/Env/BasicEnv.h++"
 #include "Mustard/Geant4X/Utility/ScopedG4coutSilencer.h++"
 
@@ -36,11 +32,8 @@ auto RunManager::Initialize() -> void {
 }
 
 auto RunManager::RunInitialization() -> void {
+    // Mute some physics initialization output that cannot be turned off by Geant4 verbose parameter.
     Mustard::Geant4X::ScopedG4coutSilencer silencer{not Mustard::Env::VerboseLevelReach<'I'>()};
-#if MUSAIRS_USE_CRMC
-    // The helper distributes a distinct seed to each MPI rank.
-    MusAirSCRMC::ReseedHelper::Instance().Reseed();
-#endif
     Mustard::Geant4X::MPIRunManager::RunInitialization();
 }
 

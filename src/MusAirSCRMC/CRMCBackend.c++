@@ -18,9 +18,9 @@
 
 #include "MusAirSCRMC/CRMCBackend.h++"
 #include "MusAirSCRMC/Nuclide.h++"
-#include "MusAirSCRMC/ReseedHelper.h++"
 
 #include "CRMCinterface.h"
+#include "Mustard/Env/MonteCarloEnv.h++"
 #include "Mustard/Geant4X/Management/Exception.h++"
 #include "Mustard/Utility/PhysicalConstant.h++"
 
@@ -33,7 +33,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <memory>
@@ -48,26 +47,20 @@ namespace MusAirSCRMC {
 class CRMCBackend::Impl {
 public:
     explicit Impl(Options options);
-    ~Impl();
     auto KnownProjectile(int pdgID) const -> bool;
-    auto Reseed(std::uint64_t seed) -> void;
     auto InelasticCrossSection(double momentumPerNucleon, int projectileID, int targetID) -> double;
     auto Generate(double pzPerNucleon, int projectileID, int targetID, std::vector<FinalState>& out) -> void;
 
 private:
-    auto EnvironmentPath(std::string_view description,
-                         std::string_view environmentVariable) -> std::filesystem::path;
+    auto EnvironmentPath(std::string_view description, std::string_view environmentVariable) -> std::filesystem::path;
     auto ParamFilePath() -> std::filesystem::path;
 
     static auto ToFortranString(std::string_view value) -> std::array<char, 1000>;
-    static auto ReseedActive(std::uint64_t seed) -> void;
 
 private:
     Options fOptions;         ///< Model-specific CRMC initialization options.
     CRMCinterface fInterface; ///< CRMC library interface.
     CRMCdata fData;           ///< CRMC shared event buffer.
-
-    static Impl* fgActive; ///< Active CRMC backend for run-start reseeding.
 };
 
 CRMCBackend::CRMCBackend(Options options) :
@@ -79,10 +72,6 @@ auto CRMCBackend::KnownProjectile(int pdgID) const -> bool {
     return fImpl->KnownProjectile(pdgID);
 }
 
-auto CRMCBackend::Reseed(std::uint64_t seed) -> void {
-    fImpl->Reseed(seed);
-}
-
 auto CRMCBackend::InelasticCrossSection(double momentumPerNucleon, int projectileID, int targetID) -> double {
     return fImpl->InelasticCrossSection(momentumPerNucleon, projectileID, targetID);
 }
@@ -91,12 +80,14 @@ auto CRMCBackend::Generate(double pzPerNucleon, int projectileID, int targetID, 
     fImpl->Generate(pzPerNucleon, projectileID, targetID, out);
 }
 
-CRMCBackend::Impl* CRMCBackend::Impl::fgActive{};
-
 CRMCBackend::Impl::Impl(Options options) :
     fOptions{std::move(options)},
     fInterface{},
     fData{} {
+    if (not Mustard::Env::MonteCarloEnv::Available()) {
+        Mustard::Geant4X::Exception<FatalException>(
+            "CRMC requires a Monte Carlo environment with a unified random engine.");
+    }
     const auto paramFile{ParamFilePath()};
     if (not fInterface.init(fOptions.model)) {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
@@ -107,31 +98,14 @@ CRMCBackend::Impl::Impl(Options options) :
     fInterface.quiet();
     const auto param{ToFortranString(paramFile.string())};
     auto output{ToFortranString("")};
+    // CRMC's Fortran seeding and sequence calls are no-ops; its draws come
+    // from the unified Mustard engine.
     fInterface.crmc_init(fOptions.initializationEnergy / CLHEP::GeV, 1, fOptions.model, 0, 0, param.data(), output.data(), 0);
-    fgActive = this;
-    ReseedHelper::Instance().RegisterCallback(&Impl::ReseedActive);
-}
-
-CRMCBackend::Impl::~Impl() {
-    if (fgActive == this) {
-        fgActive = nullptr;
-        if (ReseedHelper::Available()) {
-            ReseedHelper::Instance().UnregisterCallback();
-        }
-    }
 }
 
 auto CRMCBackend::Impl::KnownProjectile(int pdgID) const -> bool {
     return fInterface.crmc_pid != nullptr and pdgID != 0 and
            fInterface.crmc_pid("pdg", "nxs", pdgID, 3, 3) != 0;
-}
-
-auto CRMCBackend::Impl::Reseed(std::uint64_t seed) -> void {
-    // Run seeds already lie in [1, MaxSeed()]; keep them unchanged so distinct
-    // ranks do not collapse onto the same CRMC seed.
-    const auto maxSeed{ReseedHelper::MaxSeed()};
-    const auto normalized{seed == 0 ? maxSeed : 1 + (seed - 1) % maxSeed};
-    fInterface.reseed(static_cast<double>(normalized));
 }
 
 auto CRMCBackend::Impl::InelasticCrossSection(
@@ -246,12 +220,6 @@ auto CRMCBackend::Impl::ToFortranString(std::string_view value) -> std::array<ch
     result.fill(' ');
     std::copy_n(value.begin(), std::min(value.size(), result.size()), result.begin());
     return result;
-}
-
-auto CRMCBackend::Impl::ReseedActive(std::uint64_t seed) -> void {
-    if (fgActive != nullptr) {
-        fgActive->Reseed(seed);
-    }
 }
 
 } // namespace MusAirSCRMC

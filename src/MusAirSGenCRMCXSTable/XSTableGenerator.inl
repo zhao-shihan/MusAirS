@@ -67,9 +67,7 @@ auto XSTableGenerator<AConfiguration>::ComputeCrossSections(typename AConfigurat
         const auto& target{fSpecification.Targets()[targetIndex]};
         const auto energy{fSpecification.Energy(pointIndex)};
         const auto momentumPerNucleon{MusAirSCRMC::Projectile::MomentumPerNucleon(*projectile.definition, energy)};
-        // Use task index + 1 as the seed so distinct points get distinct seeds
-        // and the result is independent of the MPI rank count and task order.
-        service.Reseed(static_cast<std::uint64_t>(task) + 1);
+        Mustard::Env::RandomEngine().seed(static_cast<std::uint64_t>(task) + 1); // For reproducibility.
         const auto crossSection{service.InelasticCrossSection(
             momentumPerNucleon, projectile.id, target.CRMCID())};
         if (not std::isfinite(crossSection) or crossSection <= 0) {

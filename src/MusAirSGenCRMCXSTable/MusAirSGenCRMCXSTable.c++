@@ -18,8 +18,8 @@
 
 #include "MusAirSGenCRMCXSTable/SupportedModels.h++"
 
-#include "Mustard/CLI/BasicCLI.h++"
-#include "Mustard/Env/MPIEnv.h++"
+#include "Mustard/CLI/MonteCarloCLI.h++"
+#include "Mustard/Env/MPIMonteCarloEnv.h++"
 
 #include "CLHEP/Units/SystemOfUnits.h"
 
@@ -28,9 +28,7 @@
 #include <string>
 
 auto main(int argc, char* argv[]) -> int {
-    using namespace MusAirSGenCRMCXSTable;
-
-    Mustard::CLI::BasicCLI<> cli;
+    Mustard::CLI::MonteCarloCLI<> cli;
     cli->add_argument("--output")
         .help("Output table file.")
         .required()
@@ -54,9 +52,9 @@ auto main(int argc, char* argv[]) -> int {
         .default_value(SupportedModels::DefaultEnergyMax() / CLHEP::GeV)
         .nargs(1)
         .scan<'g', double>();
-    Mustard::Env::MPIEnv env{argc, argv, cli};
+    Mustard::Env::MPIMonteCarloEnv env{argc, argv, cli};
 
-    SupportedModels::Generate(
+    MusAirSGenCRMCXSTable::SupportedModels::Generate(
         cli->get<std::string>("--model"),
         std::filesystem::path{cli->get<std::string>("--output")},
         cli->get<double>("--energy-min") * CLHEP::GeV,

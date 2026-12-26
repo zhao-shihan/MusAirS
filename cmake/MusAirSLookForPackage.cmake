@@ -38,7 +38,7 @@ include(CPM)
 
 # OPTIONS only configure an in-tree build of Mustard; they are ignored when an
 # installed Mustard is found, whose configuration is already fixed.
-set(MUSAIRS_MUSTARD_MINIMUM_REQUIRED 0.26.1220)
+set(MUSAIRS_MUSTARD_MINIMUM_REQUIRED 0.26.1226)
 CPMFindPackage(
     NAME Mustard
     GITHUB_REPOSITORY zhao-shihan/Mustard
@@ -81,6 +81,7 @@ CPMFindPackage(
         "CRMC_STATIC ON"
         "CRMC_PROG OFF"
         "CRMC_QGSJETIII ON"
+        "CRMC_EXT_RNDM ON"
         "CRMC_ENABLE_HepMC OFF"
         "CRMC_ENABLE_HepMC3 OFF"
         "CRMC_ENABLE_Rivet OFF"
@@ -166,3 +167,5 @@ if(_musairs_crmc_static)
 else()
     set(MUSAIRS_CRMC_LINK_LIBRARIES CRMC::CRMC)
 endif()
+
+set(MUSAIRS_CRMC_STATIC ${_musairs_crmc_static})

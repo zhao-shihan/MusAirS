@@ -21,7 +21,6 @@
 #include "MusAirSCRMC/CRMCBackend.h++"
 #include "MusAirSCRMC/EPOSLHCR/Variant.h++"
 
-#include <cstdint>
 #include <vector>
 
 namespace MusAirSCRMC::EPOSLHCR {
@@ -32,9 +31,8 @@ namespace MusAirSCRMC::EPOSLHCR {
 /// Geant4 physics constructor creates one service when an EPOS.LHC-R physics
 /// list is selected, and the table generator creates one for its run; the
 /// service must outlive all EPOS.LHC-R hadronic models. At most one service may
-/// own CRMC state in a process. The run manager reseeds CRMC with a distinct
-/// per-rank seed through ReseedHelper at the start of each Geant4 run; the table
-/// generator reseeds it for each table point through Reseed().
+/// own CRMC state in a process. CRMC uses the environment's unified Mustard
+/// random engine.
 class Service {
 public:
     using FinalState = CRMCBackend::FinalState;
@@ -48,9 +46,6 @@ public:
     /// @param pdgID Projectile PDG ID.
     /// @return Whether the projectile is supported.
     auto ProjectileSupported(int pdgID) const -> bool;
-    /// @brief Reseed the CRMC random number generators.
-    /// @param seed Seed value; it is mapped into [1, 999999999] before reaching CRMC.
-    auto Reseed(std::uint64_t seed) -> void { fBackend.Reseed(seed); }
     /// @brief Return the full EPOS.LHC-R inelastic cross section.
     ///
     /// This uses CRMC's full cross-section interface (`crmc_xsection`), which

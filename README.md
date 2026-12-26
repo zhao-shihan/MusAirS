@@ -8,7 +8,7 @@ Simulation of cosmic ray air showers.
 
 ## Requirements
 
-MusAirS requires [Mustard](https://github.com/zhao-shihan/Mustard) 0.26.1220 or later and its [dependencies](https://github.com/zhao-shihan/Mustard?tab=readme-ov-file#required-dependencies):
+MusAirS requires [Mustard](https://github.com/zhao-shihan/Mustard) 0.26.1226 or later and its [dependencies](https://github.com/zhao-shihan/Mustard?tab=readme-ov-file#required-dependencies):
 
 - ROOT ≥ 6.36.00 (components `Core Imt MathCore Hist Tree ROOTDataFrame ROOTNTuple RIO`),
 - Geant4 ≥ 11.2.0 (components `ui_all gdml vis_all`),
@@ -16,7 +16,7 @@ MusAirS requires [Mustard](https://github.com/zhao-shihan/Mustard) 0.26.1220 or 
 - CMake ≥ 3.25, Ninja (or GNU Make), and GCC ≥ 13, Clang ≥ 19, IntelLLVM ≥ 2025 or MSVC ≥ 19.50,
 - xz-utils (`unlzma`) for CRMC builds and QGSJET-III data installation.
 
-CPM obtains Mustard, using an installed copy when available. CRMC support is enabled by default on Linux and provides the QGSJET-III and EPOS.LHC-R models. CPM uses an installed patched CRMC v2.2.1 when available, or downloads and builds the same version; source builds of CRMC need a Fortran compiler. Pass `-DMUSAIRS_USE_CRMC=OFF` to disable CRMC or build on other platforms.
+CPM obtains Mustard, using an installed copy when available. CRMC support is enabled by default on Linux and provides the QGSJET-III and EPOS.LHC-R models. CPM uses an installed patched CRMC v2.2.1 when available, or downloads and builds the same version; source builds of CRMC need a Fortran compiler. An installed patched CRMC must be built with `-DCRMC_EXT_RNDM=ON`. Pass `-DMUSAIRS_USE_CRMC=OFF` to disable CRMC or build on other platforms.
 
 Runtime data, including `crmc.param` and the cross-section tables, are stored under `data/crmc` in the build tree and under `share/MusAirS/data/crmc` after installation.
 
@@ -61,7 +61,7 @@ In the build directory, show the command-line help:
 ./MusAirS --help
 ```
 
-Common options include `--physics-list <list>`, `--seed <int64>`, `-v` and `-q`. Use `--seed` for reproducible runs. In MPI runs, each rank receives distinct seeds for each run.
+Common options include `--physics-list <list>`, `--rng <engine>`, `--seed <int64>`, `-v` and `-q`. Geant4, ROOT, the PCR generator and CRMC share one random engine; `--rng` selects it, and `--seed` sets its seed (0 uses a random seed; a predefined deterministic seed is used by default). In MPI runs, each rank receives a distinct stream.
 
 ### Interactive session
 

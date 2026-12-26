@@ -22,8 +22,9 @@
 #include "MusAirSCRMC/Projectile.h++"
 #include "MusAirSCRMC/Testing/TestEPOSLHCRCrossSection/TestEPOSLHCRCrossSection.h++"
 
-#include "Mustard/CLI/BasicCLI.h++"
-#include "Mustard/Env/MPIEnv.h++"
+#include "Mustard/CLI/MonteCarloCLI.h++"
+#include "Mustard/Env/MPIMonteCarloEnv.h++"
+#include "Mustard/Env/MonteCarloEnv.h++"
 #include "Mustard/IO/Print.h++"
 #include "Mustard/Utility/LiteralUnit.h++"
 
@@ -47,8 +48,8 @@ TestEPOSLHCRCrossSection::TestEPOSLHCRCrossSection() :
     Subprogram{"TestEPOSLHCRCrossSection", "Test the EPOS.LHC-R full cross-section service."} {}
 
 auto TestEPOSLHCRCrossSection::Main(int argc, char* argv[]) const -> int {
-    Mustard::CLI::BasicCLI<> cli;
-    Mustard::Env::MPIEnv env{argc, argv, cli};
+    Mustard::CLI::MonteCarloCLI<> cli;
+    Mustard::Env::MPIMonteCarloEnv env{argc, argv, cli};
     using namespace Mustard::LiteralUnit;
     MusAirSCRMC::EPOSLHCR::Service service{MusAirSCRMC::EPOSLHCR::Variant::Full};
 
@@ -92,12 +93,12 @@ auto TestEPOSLHCRCrossSection::Main(int argc, char* argv[]) const -> int {
     const auto protonMomentum{Projectile::MomentumPerNucleon(*G4Proton::Proton(), kineticEnergy)};
     const auto protonID{Projectile::CRMCID(*G4Proton::Proton())};
     const auto nitrogenID{nitrogenTarget.CRMCID()};
-    service.Reseed(reseedSeed);
+    Mustard::Env::RandomEngine().seed(reseedSeed);
     const auto reseededFirst{service.InelasticCrossSection(protonMomentum, protonID, nitrogenID)};
-    service.Reseed(reseedSeed);
+    Mustard::Env::RandomEngine().seed(reseedSeed);
     const auto reseededSecond{service.InelasticCrossSection(protonMomentum, protonID, nitrogenID)};
     if (reseededFirst != reseededSecond) {
-        Mustard::PrintLn("Reseeding EPOS.LHC-R with the same seed changed the cross section.");
+        Mustard::PrintLn("Reseeding the random engine with the same seed changed the EPOS.LHC-R cross section.");
         return EXIT_FAILURE;
     }
     const std::array<std::pair<const G4ParticleDefinition*, Nuclide>, 6> cases{

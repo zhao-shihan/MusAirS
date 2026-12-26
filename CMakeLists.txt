@@ -121,6 +121,12 @@ include(MusAirSLookForPackage)
 # Compile configs for MusAirS itself, after dependencies are available.
 include(MusAirSCompileConfig)
 
+# Shared CRMC libraries resolve the external RNG entry points from the
+# executable that loads them.
+if(MUSAIRS_USE_CRMC AND NOT MUSAIRS_CRMC_STATIC)
+    set(CMAKE_ENABLE_EXPORTS ON)
+endif()
+
 # Common usage requirements for every MusAirS target. Keeping them on one
 # interface target avoids repeating compile options, features and feature macros
 # on the application, CRMC library, generator and tests.
@@ -175,12 +181,18 @@ configure_file(
 
 # The CRMC model layer is built only when CRMC support is enabled.
 if(MUSAIRS_USE_CRMC)
+    file(GLOB_RECURSE MUSAIRS_CRMC_RNG_LIB_SRC CONFIGURE_DEPENDS
+        ${PROJECT_SOURCE_DIR}/src/MusAirSCRMCRNG/*.c++)
+    add_library(MusAirSCRMCRNG STATIC ${MUSAIRS_CRMC_RNG_LIB_SRC})
+    target_link_libraries(MusAirSCRMCRNG PUBLIC MusAirSOptions Mustard::Mustard)
+    musairs_apply_build_settings(MusAirSCRMCRNG)
+
     file(GLOB_RECURSE MUSAIRS_CRMC_LIB_SRC CONFIGURE_DEPENDS
         ${PROJECT_SOURCE_DIR}/src/MusAirSCRMC/*.c++)
     add_library(MusAirSCRMC STATIC ${MUSAIRS_CRMC_LIB_SRC})
     add_library(MusAirS::CRMC ALIAS MusAirSCRMC)
     target_link_libraries(MusAirSCRMC PUBLIC MusAirSOptions Mustard::Mustard)
-    target_link_libraries(MusAirSCRMC PUBLIC ${MUSAIRS_CRMC_LINK_LIBRARIES})
+    target_link_libraries(MusAirSCRMC PUBLIC ${MUSAIRS_CRMC_LINK_LIBRARIES} "$<LINK_LIBRARY:WHOLE_ARCHIVE,MusAirSCRMCRNG>")
     if(MUSAIRS_CRMC_INCLUDE_DIRECTORIES)
         target_include_directories(MusAirSCRMC SYSTEM PRIVATE ${MUSAIRS_CRMC_INCLUDE_DIRECTORIES})
     endif()
