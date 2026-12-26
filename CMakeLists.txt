@@ -34,6 +34,7 @@ project(MusAirS
 # =============================================================================
 
 set(MUSAIRS_CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
+set(MUSAIRS_CMAKE_TEMPLATE_PATH ${MUSAIRS_CMAKE_MODULE_PATH}/templates)
 list(APPEND CMAKE_MODULE_PATH ${MUSAIRS_CMAKE_MODULE_PATH})
 set(MUSAIRS_SCRIPTS_DIR ${PROJECT_SOURCE_DIR}/scripts)
 set(MUSAIRS_DATA_DIR ${PROJECT_SOURCE_DIR}/data)

@@ -63,7 +63,7 @@ function(musairs_crmc_configure_model_environment prefix env_script_name table_r
     set(MUSAIRS_CRMC_LD_LIBRARY_PATH_LINE "${ld_library_path_line}")
     set(env_script ${CMAKE_BINARY_DIR}/${env_script_name})
     configure_file(
-        ${MUSAIRS_CMAKE_MODULE_PATH}/musairs-env.sh.in
+        ${MUSAIRS_CMAKE_TEMPLATE_PATH}/musairs-env.sh.in
         ${env_script}
         @ONLY)
     file(CHMOD ${env_script} PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ)
@@ -83,7 +83,7 @@ endfunction()
 # Model modules append their tables to MUSAIRS_CRMC_SOURCE_RAW_TABLES or
 # MUSAIRS_CRMC_SOURCE_LZMA_TABLES before this function is called.
 function(musairs_crmc_prepare_data)
-    set(_musairs_crmc_param_template ${MUSAIRS_CMAKE_MODULE_PATH}/crmc.param.in)
+    set(_musairs_crmc_param_template ${MUSAIRS_CMAKE_TEMPLATE_PATH}/crmc.param.in)
     file(MAKE_DIRECTORY ${MUSAIRS_CRMC_BUILD_DATA_DIR})
     if(MUSAIRS_CRMC_FROM_SOURCE)
         foreach(table IN LISTS MUSAIRS_CRMC_SOURCE_RAW_TABLES)

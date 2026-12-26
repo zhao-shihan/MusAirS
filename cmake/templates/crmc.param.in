@@ -1,0 +1,21 @@
+! MusAirS CRMC runtime parameters. The CRMC data directory paths below are
+! filled in by CMake for the source-built or installed CRMC.
+
+fqgsjetIII dat   @CRMC_TABDIR@/qgsdat-III
+fqgsjetIII ncs   @CRMC_TABDIR@/sectnu-III
+
+fname check      none
+fname pathnx     @CRMC_TABDIR@/
+fname initl      @CRMC_TABDIR@/epos.initl
+fname iniev      @CRMC_TABDIR@/epos.iniev
+fname inirj      @CRMC_TABDIR@/epos.inirj
+fname inics      @CRMC_TABDIR@/epos.inics
+
+! Decay particles with proper cτ <= 15 pm (1.5e-9 cm) inside CRMC. Longer
+! lived particles are returned as CRMC final states and decayed by Geant4.
+! Particles with cτ > 15 pm returned as final states include n, μ⁻, K_L⁰,
+! π⁺, K⁺, Ξ⁰, Λ⁰, Ξ⁻, Σ⁻, K_S⁰, Ω⁻, Σ⁺, Ω_b⁻, B⁺, Ξ_b⁻, B_s⁰, B⁰, Ξ_b⁰,
+! Λ_b⁰, D⁺, B_c⁺, D_s⁺, Ξ_c⁺, D⁰, τ⁻, Ω_c⁰, Λ_c⁺, Ξ_c⁰, π⁰, η and Σ⁰.
+MinDecayLength  1.5e-9
+
+EndEposInput
