@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 0f06c4e..aee75e9 100644
+index 0f06c4e..7d23d1e 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -55,8 +55,8 @@ if (CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
@@ -13,7 +13,12 @@ index 0f06c4e..aee75e9 100644
  MESSAGE (STATUS "install ${CMAKE_INSTALL_PREFIX}")
  
  ## The version number. Only nummeric PLEASE!
-@@ -80,7 +80,7 @@ message("FFLAGS: ${CMAKE_FORTRAN_FLAGS}")
+@@ -76,11 +76,11 @@
+ INCLUDE (CheckFortranCompilerFlag)
+ 
+ message("CXXFLAGS: ${CMAKE_CXX_FLAGS}")
+-message("FFLAGS: ${CMAKE_FORTRAN_FLAGS}")
++message("FFLAGS: ${CMAKE_Fortran_FLAGS}")
  #add some warning to the compiler flags
  FOREACH(lang C CXX Fortran)
    IF(CMAKE_${lang}_COMPILER_ID STREQUAL GNU)
