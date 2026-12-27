@@ -19,9 +19,29 @@
 # The installed CRMCinterface.h is the source of truth for the static/shared
 # mode, so a prefix must contain headers and libraries of one mode only. CRMC's
 # own version fields are not bumped for the patched release, hence the patch
-# version and patch base version markers.
+# version and patch base version markers; CRMCconfig.h records CRMC_EXT_RNDM.
 
 include(FindPackageHandleStandardArgs)
+
+if(NOT DEFINED MUSAIRS_CRMC_PATCH_VERSION)
+    if(NOT DEFINED CRMC_FIND_VERSION)
+        set(CRMC_FIND_VERSION 2.2.1)
+    endif()
+    set(_musairs_crmc_patch_file
+        "${CMAKE_CURRENT_LIST_DIR}/patches/crmc-v${CRMC_FIND_VERSION}-musairs.patch")
+    if(NOT EXISTS "${_musairs_crmc_patch_file}")
+        set(CRMC_FOUND FALSE)
+        return()
+    endif()
+    file(READ "${_musairs_crmc_patch_file}" _musairs_crmc_patch_text)
+    string(REGEX MATCH "#define[ \t]+CRMC_MUSAIRS_PATCH_VERSION[ \t]+([0-9]+)"
+        _musairs_crmc_patch_version_match "${_musairs_crmc_patch_text}")
+    if(NOT _musairs_crmc_patch_version_match)
+        set(CRMC_FOUND FALSE)
+        return()
+    endif()
+    set(MUSAIRS_CRMC_PATCH_VERSION "${CMAKE_MATCH_1}")
+endif()
 
 find_path(CRMC_INCLUDE_DIR
     NAMES CRMCinterface.h
@@ -32,18 +52,36 @@ if(NOT CRMC_INCLUDE_DIR)
     return()
 endif()
 
-file(READ "${CRMC_INCLUDE_DIR}/CRMCinterface.h" _crmc_interface_header)
 string(REPLACE "." "\\." _crmc_version_regex "${CRMC_FIND_VERSION}")
-if(NOT _crmc_interface_header MATCHES "#define[ \t]+CRMC_MUSAIRS_PATCH_VERSION[ \t]+3" OR
-   NOT _crmc_interface_header MATCHES "#define[ \t]+CRMC_MUSAIRS_PATCH_BASE_VERSION[ \t]+\"${_crmc_version_regex}\"")
+file(STRINGS "${CRMC_INCLUDE_DIR}/CRMCinterface.h" _crmc_interface_lines)
+list(FILTER _crmc_interface_lines INCLUDE
+    REGEX "^#define[ \t]+CRMC_MUSAIRS_PATCH_VERSION[ \t]+${MUSAIRS_CRMC_PATCH_VERSION}[ \t]*$")
+list(LENGTH _crmc_interface_lines _crmc_patch_version_matches)
+file(STRINGS "${CRMC_INCLUDE_DIR}/CRMCinterface.h" _crmc_interface_base_lines)
+list(FILTER _crmc_interface_base_lines INCLUDE
+    REGEX "^#define[ \t]+CRMC_MUSAIRS_PATCH_BASE_VERSION[ \t]+\"${_crmc_version_regex}\"[ \t]*$")
+list(LENGTH _crmc_interface_base_lines _crmc_base_version_matches)
+if(_crmc_patch_version_matches EQUAL 0 OR _crmc_base_version_matches EQUAL 0)
     message(STATUS
         "Ignoring the CRMC installation at '${CRMC_INCLUDE_DIR}': it is not the patched v${CRMC_FIND_VERSION} source.")
     set(CRMC_FOUND FALSE)
     return()
 endif()
 
-file(READ "${CRMC_INCLUDE_DIR}/CRMCconfig.h" _crmc_config_header)
-if(_crmc_config_header MATCHES "#define[ \t]+CRMC_STATIC")
+file(STRINGS "${CRMC_INCLUDE_DIR}/CRMCconfig.h" _crmc_config_lines)
+list(FILTER _crmc_config_lines INCLUDE REGEX "^#define[ \t]+CRMC_EXT_RNDM[ \t]*$")
+list(LENGTH _crmc_config_lines _crmc_ext_rndm_matches)
+if(_crmc_ext_rndm_matches EQUAL 0)
+    message(STATUS
+        "Ignoring the CRMC installation at '${CRMC_INCLUDE_DIR}': it was not built with CRMC_EXT_RNDM=ON.")
+    set(CRMC_FOUND FALSE)
+    return()
+endif()
+
+file(STRINGS "${CRMC_INCLUDE_DIR}/CRMCconfig.h" _crmc_config_static_lines)
+list(FILTER _crmc_config_static_lines INCLUDE REGEX "^#define[ \t]+CRMC_STATIC[ \t]*$")
+list(LENGTH _crmc_config_static_lines _crmc_static_matches)
+if(_crmc_static_matches GREATER 0)
     set(CRMC_STATIC TRUE)
     set(_crmc_lib_suffix lib/static)
     set(_crmc_crmc_name libCrmc.a)

@@ -19,7 +19,7 @@
 namespace MusAirSCRMC {
 
 template<CRMCConfiguration AConfiguration>
-HadronicInteraction<AConfiguration>::HadronicInteraction(typename AConfiguration::Service& service) :
+HadronicInteraction<AConfiguration>::HadronicInteraction(CRMCService& service) :
     G4HadronicInteraction{G4String{AConfiguration::name}},
     fService{service},
     fFinalState{},
@@ -37,16 +37,17 @@ auto HadronicInteraction<AConfiguration>::ApplyYourself(const G4HadProjectile& p
 
     const auto& definition{*projectile.GetDefinition()};
     const Nuclide targetNuclide{target.GetZ_asInt(), target.GetA_asInt()};
-    const auto projectileID{Projectile::CRMCID(definition)};
+    const auto projectileID{definition.GetPDGEncoding()};
+    const auto targetID{Projectile::TargetPDGID(targetNuclide.z, targetNuclide.a)};
     const auto projectileMassNumber{Projectile::MassNumber(definition)};
     const auto pzPerNucleon{projectile.Get4Momentum().pz() / projectileMassNumber};
-    fService.Generate(pzPerNucleon, projectileID, targetNuclide.CRMCID(), fFinalStateList);
+    fService.Generate(pzPerNucleon, projectileID, targetID, fFinalStateList);
 
     constexpr int maxUnknownWarningCount{5};
     double knownFinalEnergy{};
     for (auto&& finalState : std::as_const(fFinalStateList)) {
-        const auto particle{ParticleDefinition(finalState.pdgID)};
-        if (particle == nullptr) {
+        const auto particle{Projectile::ParticleDefinition(finalState.pdgID)};
+        if (particle == nullptr) [[unlikely]] {
             fUnknownDropped = true;
             if (fUnknownCount[finalState.pdgID]++ < maxUnknownWarningCount) {
                 Mustard::Geant4X::Exception<JustWarning>(fmt::format(
@@ -72,7 +73,7 @@ auto HadronicInteraction<AConfiguration>::ApplyYourself(const G4HadProjectile& p
     for (auto&& finalState : std::as_const(fFinalStateList)) {
         finalEnergy += finalState.momentum.e();
     }
-    if (std::abs(finalEnergy - initialEnergy) > 1e-3 * initialEnergy) {
+    if (std::abs(finalEnergy - initialEnergy) > 1e-3 * initialEnergy) [[unlikely]] {
         Mustard::Geant4X::Exception<JustWarning>(fmt::format(
             "{} final-state energy {:.6g} GeV differs from the initial energy {:.6g} GeV.",
             AConfiguration::name, finalEnergy / CLHEP::GeV, initialEnergy / CLHEP::GeV));
@@ -97,22 +98,6 @@ auto HadronicInteraction<AConfiguration>::GetFatalEnergyCheckLevels() const -> c
         return {1., 1.e30 * CLHEP::GeV};
     }
     return G4HadronicInteraction::GetFatalEnergyCheckLevels();
-}
-
-template<CRMCConfiguration AConfiguration>
-auto HadronicInteraction<AConfiguration>::ParticleDefinition(int pdgID) -> G4ParticleDefinition* {
-    const auto particleTable{G4ParticleTable::GetParticleTable()};
-    if (const auto particle{particleTable->FindParticle(pdgID)}) {
-        return particle;
-    }
-    if (pdgID > Nuclide::PDGIonBase()) {
-        const auto nuclide{Nuclide::FromPDGID(pdgID)};
-        if (nuclide.z > 0 and nuclide.a > 0) {
-            const auto ionTable{particleTable->GetIonTable()};
-            return ionTable->GetIon(nuclide.z, nuclide.a);
-        }
-    }
-    return nullptr;
 }
 
 } // namespace MusAirSCRMC

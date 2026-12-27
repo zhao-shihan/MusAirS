@@ -28,17 +28,19 @@ namespace MusAirSCRMC {
 /// @brief Constants of the inelastic cross-section table text format.
 ///
 /// Metadata lines have the form `# key = value`; the first line after the
-/// metadata is the CSV header. Rows are ordered by projectile, then target,
-/// then increasing energy point.
+/// metadata is the CSV header. Projectile and target identifiers are canonical
+/// PDG IDs. Rows are ordered by projectile, then target, then increasing energy
+/// point.
 class TableFormat : public Mustard::NonconstructibleBase {
 public:
     /// @brief Return the table title line.
     static constexpr auto Title() -> std::string_view { return "# MusAirS CRMC inelastic cross-section table"; }
     /// @brief Return the CSV header line.
-    static constexpr auto Header() -> std::string_view { return "projectile_id,target_z,target_a,energy,cross_section"; }
+    static constexpr auto Header() -> std::string_view { return "projectile_id,target_id,energy,cross_section"; }
 
     static constexpr auto ModelKey() -> std::string_view { return "model"; }                              ///< Model name metadata key.
     static constexpr auto CRMCVersionKey() -> std::string_view { return "crmc_version"; }                 ///< CRMC version metadata key.
+    static constexpr auto CRMCPatchVersionKey() -> std::string_view { return "crmc_patch_version"; }      ///< CRMC patch version metadata key.
     static constexpr auto PointsKey() -> std::string_view { return "points"; }                            ///< Point count metadata key.
     static constexpr auto EnergyMinKey() -> std::string_view { return "energy_min"; }                     ///< Lower energy metadata key.
     static constexpr auto EnergyMaxKey() -> std::string_view { return "energy_max"; }                     ///< Upper energy metadata key.

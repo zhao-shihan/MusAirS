@@ -36,27 +36,22 @@ XSTableSpecification<AConfiguration>::XSTableSpecification(double energyMin, dou
             energyMin / CLHEP::GeV, energyMax / CLHEP::GeV));
     }
 
-    const auto& definitions{ProjectileDefinitions()};
-    const auto& tableProjectiles{AConfiguration::tableProjectiles};
-    fProjectiles.reserve(tableProjectiles.size());
-    for (auto&& projectileID : tableProjectiles) {
-        const auto definition{std::ranges::find_if(definitions, [projectileID](const auto candidate) {
-            return MusAirSCRMC::Projectile::CRMCID(*candidate) == projectileID;
-        })};
-        if (definition == definitions.end()) {
+    const auto& projectilesWithCRMCXS{AConfiguration::projectilesWithCRMCXS};
+    fProjectiles.reserve(ssize(projectilesWithCRMCXS));
+    for (auto&& projectileID : projectilesWithCRMCXS) {
+        const auto definition{MusAirSCRMC::Projectile::ParticleDefinition(projectileID)};
+        if (definition == nullptr) {
             Mustard::Throw<std::invalid_argument>(fmt::format(
-                "No Geant4 particle definition for the CRMC projectile ID {}.", projectileID));
+                "No Geant4 particle definition for the projectile PDG ID {}.", projectileID));
         }
-        fProjectiles.push_back({projectileID, *definition});
+        fProjectiles.push_back({projectileID, definition});
     }
     std::ranges::sort(fProjectiles, [](const auto& lhs, const auto& rhs) {
         return lhs.id < rhs.id;
     });
 
     fTargets = AirTargets();
-    std::ranges::sort(fTargets, [](const auto& lhs, const auto& rhs) {
-        return lhs.z < rhs.z or (lhs.z == rhs.z and lhs.a < rhs.a);
-    });
+    std::ranges::sort(fTargets);
 }
 
 template<MusAirSCRMC::CRMCConfiguration AConfiguration>
@@ -67,34 +62,16 @@ auto XSTableSpecification<AConfiguration>::Energy(int index) const -> double {
 }
 
 template<MusAirSCRMC::CRMCConfiguration AConfiguration>
-auto XSTableSpecification<AConfiguration>::ProjectileDefinitions() -> const std::array<const G4ParticleDefinition*, 12>& {
-    static const std::array<const G4ParticleDefinition*, 12> definitions{
-        G4Proton::Proton(),
-        G4Neutron::Neutron(),
-        G4PionPlus::PionPlus(),
-        G4PionMinus::PionMinus(),
-        G4KaonPlus::KaonPlus(),
-        G4KaonMinus::KaonMinus(),
-        G4KaonZeroLong::KaonZeroLong(),
-        G4KaonZeroShort::KaonZeroShort(),
-        G4Deuteron::Deuteron(),
-        G4Triton::Triton(),
-        G4He3::He3(),
-        G4Alpha::Alpha()};
-    return definitions;
-}
-
-template<MusAirSCRMC::CRMCConfiguration AConfiguration>
-auto XSTableSpecification<AConfiguration>::AirTargets() -> std::vector<MusAirSCRMC::Nuclide> {
+auto XSTableSpecification<AConfiguration>::AirTargets() -> std::vector<int> {
     const auto air{G4NistManager::Instance()->FindOrBuildMaterial("G4_AIR")};
-    std::vector<MusAirSCRMC::Nuclide> targets;
+    std::vector<int> targets;
     const auto elementCount{static_cast<int>(air->GetNumberOfElements())};
     for (int i{}; i < elementCount; ++i) {
         const auto element{air->GetElement(i)};
         const auto isotopeCount{static_cast<int>(element->GetNumberOfIsotopes())};
         for (int j{}; j < isotopeCount; ++j) {
             const auto isotope{element->GetIsotope(j)};
-            targets.emplace_back(isotope->GetZ(), isotope->GetN());
+            targets.push_back(MusAirSCRMC::Projectile::TargetPDGID(isotope->GetZ(), isotope->GetN()));
         }
     }
     return targets;

@@ -19,6 +19,7 @@
 #pragma once
 
 #include "MusAirSCRMC/CRMCConcept.h++"
+#include "MusAirSCRMC/CRMCService.h++"
 #include "MusAirSCRMC/Projectile.h++"
 #include "MusAirSGenCRMCXSTable/XSTableSpecification.h++"
 #include "MusAirSGenCRMCXSTable/XSTableWriter.h++"
@@ -48,7 +49,7 @@ namespace MusAirSGenCRMCXSTable {
 /// @brief Compute and write a CRMC inelastic cross-section table for one model.
 ///
 /// The generator owns the output path and table specification. Run() creates
-/// the model service with the configuration's table variant, calls the service
+/// the CRMC service with the configuration's crmcXSVariant, calls the service
 /// for every (projectile, target, energy) point using Mustard::Executor, and
 /// hands the completed cross sections to XSTableWriter on the global root. Each
 /// point is evaluated after reseeding the unified random engine with a
@@ -70,9 +71,9 @@ public:
 
 private:
     /// @brief Compute the cross section for every table point.
-    /// @param service Model service.
+    /// @param service CRMC service.
     /// @return Cross sections in Geant4 area units on the global root; empty on other ranks.
-    auto ComputeCrossSections(typename AConfiguration::Service& service) const -> std::vector<double>;
+    auto ComputeCrossSections(MusAirSCRMC::CRMCService& service) const -> std::vector<double>;
 
 private:
     std::filesystem::path fOutput;                       ///< Output table file path.

@@ -1,6 +1,6 @@
 # MusAirS
 
-Simulation of cosmic ray air showers.
+MusAirS is a Geant4-based simulation of cosmic-ray air showers.
 
 [![Build and test (AMD64 GNU/Linux)](https://github.com/zhao-shihan/MusAirS/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/zhao-shihan/MusAirS/actions/workflows/build-and-test.yml)
 
@@ -10,15 +10,23 @@ Simulation of cosmic ray air showers.
 
 MusAirS requires [Mustard](https://github.com/zhao-shihan/Mustard) 0.26.1226 or later and its [dependencies](https://github.com/zhao-shihan/Mustard?tab=readme-ov-file#required-dependencies):
 
-- ROOT ≥ 6.36.00 (components `Core Imt MathCore Hist Tree ROOTDataFrame ROOTNTuple RIO`),
-- Geant4 ≥ 11.2.0 (components `ui_all gdml vis_all`),
-- MPI ≥ 4.1,
-- CMake ≥ 3.25, Ninja (or GNU Make), and GCC ≥ 13, Clang ≥ 19, IntelLLVM ≥ 2025 or MSVC ≥ 19.50,
+- ROOT ≥ 6.36.00, with the `Core Imt MathCore Hist Tree ROOTDataFrame ROOTNTuple RIO` components;
+- Geant4 ≥ 11.2.0, with the `ui_all gdml vis_all` components;
+- MPI ≥ 4.1;
+- CMake ≥ 3.27, Ninja (or GNU Make), and GCC ≥ 13, Clang ≥ 19, IntelLLVM ≥ 2025 or MSVC ≥ 19.50;
 - xz-utils (`unlzma`) for CRMC builds and QGSJET-III data installation.
 
-CPM obtains Mustard, using an installed copy when available. CRMC support is enabled by default on Linux and provides the QGSJET-III and EPOS.LHC-R models. CPM uses an installed patched CRMC v2.2.1 when available, or downloads and builds the same version; source builds of CRMC need a Fortran compiler. An installed patched CRMC must be built with `-DCRMC_EXT_RNDM=ON`. Pass `-DMUSAIRS_USE_CRMC=OFF` to disable CRMC or build on other platforms.
+CPM uses an installed copy of Mustard or CRMC when it finds a suitable one, and downloads and builds the package otherwise.
 
-Runtime data, including `crmc.param` and the cross-section tables, are stored under `data/crmc` in the build tree and under `share/MusAirS/data/crmc` after installation.
+### CRMC support
+
+CRMC support is enabled by default on Linux and provides two models: QGSJET-III and EPOS.LHC-R. To use an installed CRMC, build it from the current patch at `cmake/patches/crmc-v2.2.1-musairs.patch` with `-DCRMC_EXT_RNDM=ON` and `-DCRMC_QGSJETIII=ON`. Use the same static or shared mode as MusAirS, and install the QGSJET-III and EPOS.LHC-R libraries and data that `FindCRMC` requires.
+
+Source builds of CRMC and installed static CRMC need a Fortran compiler. Installed shared CRMC does not.
+
+The CPM source cache key includes the patch contents. If an interrupted cache population leaves a broken `.cache/cpm/crmc/2.2.1-<key>` directory, remove it and configure again. Pass `-DMUSAIRS_USE_CRMC=OFF` to build without CRMC or on other platforms.
+
+Runtime data, including `crmc.param` and the cross-section tables, lives in `data/crmc/` in the build tree and in `share/MusAirS/data/crmc/` after installation.
 
 ## Build
 
@@ -31,12 +39,12 @@ cmake --build build -j
 
 Common options:
 
-| Option                             | Default | Meaning                                            |
-| ---------------------------------- | ------- | -------------------------------------------------- |
-| `MUSAIRS_USE_CRMC`                 | `ON`    | enable CRMC support (Linux)                        |
-| `MUSAIRS_BUILD_TESTING`            | `OFF`   | build the test suite                               |
-| `MUSAIRS_CRMC_STRICT_ENERGY_CHECK` | `OFF`   | warn when CRMC final-state energy is not conserved |
-| `MUSAIRS_WERROR`                   | `OFF`   | treat compiler warnings as errors                  |
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `MUSAIRS_USE_CRMC` | `ON` | Enable CRMC support (Linux). |
+| `MUSAIRS_BUILD_TESTING` | `OFF` | Build the test suite. |
+| `MUSAIRS_CRMC_STRICT_ENERGY_CHECK` | `OFF` | Warn when CRMC final-state energy is not conserved. |
+| `MUSAIRS_WERROR` | `OFF` | Treat compiler warnings as errors. |
 
 Other options are defined in `CMakeLists.txt`.
 
@@ -51,33 +59,37 @@ source <prefix>/share/MusAirS/musairs-env-qgsjet-iii.sh # QGSJET-III, installed 
 source <prefix>/share/MusAirS/musairs-env-epos-lhc-r.sh # EPOS.LHC-R, installed tree
 ```
 
-The scripts point MusAirS to the selected model's `crmc.param` and cross-section table. Select the physics list and environment script for the same model; the default physics list is QGSJET-III.
+The script tells MusAirS where to find that model's `crmc.param` and cross-section table. Use the physics list and the environment script for the same model. The default physics list is `QGSJET-III_FTFP_BERT` when CRMC is enabled and `FTFP_BERT` otherwise.
 
-`crmc.param` contains absolute paths, so rerun CMake and reinstall after moving a build or installation tree.
+CRMC prints its startup and event messages to standard output. MusAirS suppresses this output by default while keeping MusAirS and Geant4 output. Set `MUSAIRS_CRMC_VERBOSE=1` in the environment to show CRMC output. Any other value, or leaving the variable unset, keeps it silent.
 
-In the build directory, show the command-line help:
+`crmc.param` contains absolute paths. If you move a build or installation tree, rerun CMake and reinstall.
+
+From the build directory, get command-line help with:
 
 ```sh
 ./MusAirS --help
 ```
 
-Common options include `--physics-list <list>`, `--rng <engine>`, `--seed <int64>`, `-v` and `-q`. Geant4, ROOT, the PCR generator and CRMC share one random engine; `--rng` selects it, and `--seed` sets its seed (0 uses a random seed; a predefined deterministic seed is used by default). In MPI runs, each rank receives a distinct stream.
+Common options include `--physics-list <list>`, `--rng <engine>`, `--seed <int64>`, `-v` and `-q`. Geant4, ROOT, the PCR generator and CRMC share one random engine. `--rng` selects the engine, and `--seed` sets its seed. A seed of 0 selects a random seed. If `--seed` is omitted, MusAirS uses a predefined deterministic seed. In MPI runs, each rank receives a distinct stream.
 
 ### Interactive session
 
-Run interactively:
+Run MusAirS without a macro:
 
 ```sh
 ./MusAirS
 ```
 
-or with an initialization macro:
+Or run it with an initialization macro:
 
 ```sh
 ./MusAirS -i <macro_for_initialization>
 ```
 
-By default, MusAirS starts with a 1 TeV proton from 100 km with GPS and opens the viewer when visualization is available. Issue `/run/beamOn` to start.
+Without a macro, MusAirS runs a built-in startup macro. The macro loads the default geometry, switches to GPS and places a 1 TeV proton at 100 km. When MusAirS is built with Geant4 visualization, the macro opens the viewer. Type `/run/beamOn` to start the run.
+
+The built-in primary generator object is the PCR generator; the startup macro switches to GPS. See [Primary particles](#primary-particles) for both generators.
 
 ### Batch session
 
@@ -97,7 +109,7 @@ Each MPI process writes its own output file, for example `MusAirS/MusAirS_p0.roo
 
 ## Testing
 
-Configure with tests enabled and run CTest:
+Configure with tests enabled, build, and run CTest:
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMUSAIRS_BUILD_TESTING=ON
@@ -105,43 +117,49 @@ cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
 
-The tests cover physics-list configuration, CRMC cross-section services, and simulation regression cases.
+The tests cover physics-list configuration, CRMC cross-section services, table I/O and simulation regression cases.
 
 ## Coordinates
 
 ### Coordinate system
 
 | Coordinate | Direction |
-| ---------- | --------- |
-| +X         | East      |
-| -X         | West      |
-| +Y         | North     |
-| -Y         | South     |
-| +Z         | Sky       |
-| -Z         | Ground    |
+| --- | --- |
+| +X | East |
+| -X | West |
+| +Y | North |
+| -Y | South |
+| +Z | Sky |
+| -Z | Ground |
 
 ### Angular coordinates in results
 
-| Coordinate | Expression                               | Direction                                                               |
-| ---------- | ---------------------------------------- | ----------------------------------------------------------------------- |
-| phi        | $\mathrm{atan2}(\hat p_x, \hat p_y)+\pi$ | $0$ = North, $\frac{\pi}{2}$ = East, $\pi$ = South, $\frac{3\pi}{2}$ = West |
-| Zenith     | $-\hat p_z$                              | $1$ = vertical, $0$ = horizon                                             |
+| Coordinate | Expression | Direction |
+| --- | --- | --- |
+| `phi` | $\mathrm{atan2}(\hat p_x, \hat p_y)+\pi$ | $0$ = North, $\pi/2$ = East, $\pi$ = South, $3\pi/2$ = West |
+| `Zenith` | $-\hat p_z$ | $1$ = vertical, $0$ = horizon |
 
 `Zenith` is the cosine of the arrival zenith angle.
 
 ## Physics lists
 
-When CRMC is enabled, the default physics list is `QGSJET-III_FTFP_BERT`; otherwise it is `FTFP_BERT`. MusAirS uses QGSJET-III or EPOS.LHC-R for high-energy inelastic final states of protons, neutrons, π±, K±, K0L, K0S and positive nuclei. QGSJET-III supports nuclei up to A = 208 and EPOS.LHC-R up to A = 210. Other hadrons (including π0, K0/anti-K0 and anti-nucleons), anti-nuclei and ions above the selected model's A limit use Geant4. These A values are hard limits of the model arrays; the practically usable range for heavy-ion primaries is usually narrower, so keep them below the limit with margin.
+When CRMC is enabled, the default physics list is `QGSJET-III_FTFP_BERT`. Otherwise the default is `FTFP_BERT`.
+
+MusAirS uses QGSJET-III or EPOS.LHC-R for the high-energy inelastic final states of protons, neutrons, π±, K±, K0L, K0S and positive nuclei. QGSJET-III supports nuclei up to A = 208; EPOS.LHC-R supports nuclei up to A = 210. Other hadrons (including π0, K0/anti-K0 and anti-nucleons), anti-nuclei and ions above the selected model's A limit are not handled by CRMC.
+
+These A values are hard limits of the model arrays. Because Geant4 groups eligible and ineligible ions together, a configuration containing ions above the A limit can lose the Geant4 high-energy model above the transition upper edge. It can also disable CRMC for other ions in the same group. Keep ion projectiles within the model A limit, or below the transition upper edge. The practically usable heavy-ion range is usually narrower than the limit, so leave some margin.
 
 Registered CRMC model lists:
 
-- `QGSJET-III_{FTFP_BERT,QGSP_BERT,FTFQGSP_BERT,FTFP_INCLXX,QGSP_INCLXX}`,
-- `EPOS.LHC-R_{FTFP_BERT,QGSP_BERT,FTFQGSP_BERT,FTFP_INCLXX,QGSP_INCLXX}`,
+- `QGSJET-III_{FTFP_BERT,QGSP_BERT,FTFQGSP_BERT,FTFP_INCLXX,QGSP_INCLXX}`;
+- `EPOS.LHC-R_{FTFP_BERT,QGSP_BERT,FTFQGSP_BERT,FTFP_INCLXX,QGSP_INCLXX}`;
 - `EPOS.LHC-R-noHS_{FTFP_BERT,QGSP_BERT,FTFQGSP_BERT,FTFP_INCLXX,QGSP_INCLXX}`.
 
-The `noHS` lists use the EPOS.LHC-R variant without hadronic rescattering. Any Geant4 physics list is also accepted; its electromagnetic constructor is replaced by `EM Opt1`.
+The `noHS` lists use the EPOS.LHC-R variant without hadronic rescattering. Any Geant4 physics list is also accepted; MusAirS replaces its electromagnetic constructor with `EM Opt1`.
 
-Each CRMC model has a transition range, 100–300 GeV/n by default. Set it before `/run/initialize`:
+### Transition range
+
+Each CRMC model uses a transition range, which is 100–300 GeV/n by default. Set it before `/run/initialize`:
 
 ```text
 /MusAirS/Physics/CRMC/QGSJET-III/TransitionMin 100 GeV
@@ -150,24 +168,34 @@ Each CRMC model has a transition range, 100–300 GeV/n by default. Set it befor
 /MusAirS/Physics/CRMC/EPOS.LHC-R/TransitionMax 300 GeV
 ```
 
-Below 50 GeV/n, Geant4 models are used. In the transition range, the Geant4 and CRMC cross sections are blended; above it, the CRMC final-state model is used. The lower edge must be at least 50 GeV/n, and the upper edge must be above the lower edge and below the replaced Geant4 model limit and 1 PeV/n. For supported projectiles, the CRMC inelastic cross section replaces the Geant4 one above the transition range.
+Below 50 GeV/n, MusAirS uses Geant4 models. Between the two transition edges, the Geant4 and CRMC cross sections are blended. The final state is also mixed: MusAirS selects the CRMC model with probability
 
-The current CRMC configuration and cross-section tables stop at 1 PeV/n. The safe upper limit for primary cosmic-ray kinetic energy is slightly below 1 PeV per nucleon (slightly below 1 PeV total for protons).
+$$
+\frac{E-\text{transitionMin}}{\text{transitionMax}-\text{transitionMin}}
+$$
+
+and the Geant4 high-energy model otherwise. Above the transition range, it uses the CRMC final-state model.
+
+The lower edge must be at least 50 GeV/n. The upper edge must be above the lower edge, below the replaced Geant4 model limit and below 1 PeV/n.
+
+For projectiles with a CRMC cross-section table (the supported hadrons and D, T, ³He and ⁴He), the CRMC inelastic cross section replaces the Geant4 one above the transition range. Other model-supported nuclei keep their Geant4 cross sections.
+
+The current CRMC configuration and cross-section tables stop at 1 PeV/n. Keep primary cosmic-ray energies slightly below 1 PeV per nucleon (slightly below 1 PeV total for protons). The same limit applies to PCR and GPS primaries.
 
 ### Physics configuration and cuts
 
 Every physics list uses the same MusAirS physics configuration.
 
 - Production cuts default to 340 m for e−, 360 m for e+, 2.5 km for gamma and 1 m for protons. Restore them with `/MusAirS/Cut/RestoreDefaultProductionCut`.
-- Stable particles below 100 MeV kinetic energy are killed at production and after each step; primaries are included and muons and pions are tracked normally. Set the threshold with `/MusAirS/Cut/TrackingCut`; `0 MeV` disables the cut.
-- Neutrons have a 10 ms tracking time limit and the same kinetic-energy limit as `/MusAirS/Cut/TrackingCut`. Setting `TrackingCut 0 MeV` disables the kinetic-energy cut and keeps the 10 ms limit.
-- Hadronic and electromagnetic tables are extended to 1 PeV. `G4EmExtraPhysics` enables gamma-to-muon-pair, positron-to-muon-pair, muon-to-muon-pair and positron-to-hadrons processes, which can be switched off with Geant4 commands before `/run/initialize`.
+- Stable particles below 100 MeV kinetic energy are killed at production and during tracking. Primaries are included; muons and pions are tracked normally. Set the threshold with `/MusAirS/Cut/TrackingCut`; `0 MeV` disables the cut.
+- Neutrons have a 10 ms tracking time limit and the same kinetic-energy limit as `/MusAirS/Cut/TrackingCut`. Setting `TrackingCut 0 MeV` disables the kinetic-energy cut but keeps the 10 ms limit.
+- Hadronic and electromagnetic tables are extended to 1 PeV. `G4EmExtraPhysics` enables gamma-to-muon-pair, positron-to-muon-pair, muon-to-muon-pair and positron-to-hadrons processes. You can switch them off with Geant4 commands before `/run/initialize`.
 - Spin-dependent muon decay, the hadron decay tables and the hadron decay-with-spin extension are registered.
-- `/MusAirS/Cut/KillEMShower` and `/MusAirS/Cut/KillNeutrino` discard the corresponding particles right after production. `KillEMShower yes` sets the gamma, e− and e+ range cuts to the maximum range cut and kills electromagnetic showers; `no` restores the default cuts (340 m, 360 m and 2.5 km) and prints a warning. The `lite` example macros use `yes`.
+- `/MusAirS/Cut/KillEMShower` and `/MusAirS/Cut/KillNeutrino` discard the corresponding particles right after production. `KillEMShower yes` sets the gamma, e− and e+ range cuts to the maximum range cut and kills electromagnetic showers. `no` restores the default cuts (340 m, 360 m and 2.5 km) and prints a warning. The `lite` example macros set `KillEMShower yes`.
 
 ## Cross-section tables and generator
 
-The QGSJET-III and EPOS.LHC-R inelastic cross-section tables are stored in `data/crmc/` and installed under `share/MusAirS/data/crmc/`. To regenerate them:
+MusAirS stores the QGSJET-III and EPOS.LHC-R inelastic cross-section tables in `data/crmc/` and installs them under `share/MusAirS/data/crmc/`. To regenerate them:
 
 ```sh
 source build/musairs-env-qgsjet-iii.sh
@@ -178,21 +206,23 @@ mpiexec -n <nproc> ./build/MusAirSGenCRMCXSTable \
     --model EPOS.LHC-R --output data/crmc/epos-lhc-r-inelastic-xs.csv
 ```
 
-`--model` and `--output` are required. `--points`, `--energy-min` and `--energy-max` default to 431 points and [50 GeV/n, 1 PeV/n]. QGSJET-III table generation is much slower than EPOS.LHC-R.
+`--model` and `--output` are required. `--points`, `--energy-min` and `--energy-max` default to the selected model's settings (431 points over 50 GeV/n to 1 PeV/n for both models). QGSJET-III table generation is much slower than EPOS.LHC-R generation.
+
+The tables store canonical PDG IDs for projectiles and targets. They also record `crmc_version` and the MusAirS CRMC `crmc_patch_version`. Tables written by earlier MusAirS versions used a different column layout and `z:a` target notation; they are incompatible and must be regenerated with the current generator.
 
 ## Example macros
 
-Example Geant4 macros are in `scripts/`. `run-AMS-full.mac` and `run-GSF-full.mac` use the AMS-02 and GSF spectra, and their `lite` variants add `KillEMShower yes`. `make-example-macros.py` generates the full and lite sets; the remaining macros are handwritten.
+Example Geant4 macros are in `scripts/`. `run-AMS-full.mac` and `run-GSF-full.mac` use the AMS-02 and GSF spectra; their `lite` variants add `KillEMShower yes`. `make-example-macros.py` generates the full and lite sets. The remaining macros are handwritten.
 
 ## Geometry and field
 
-Geometry and field are configured in [scripts/MusAirS.yaml](scripts/MusAirS.yaml), which uses Geant4 units (MeV, mm, ns). A modified file can be imported with `/Mustard/Detector/Description/Import another.yaml` or passed with `--import-dd`, `--export-dd` or `--emport-dd` before `/run/initialize`.
+Geometry and field are configured in [scripts/MusAirS.yaml](scripts/MusAirS.yaml), which uses Geant4 units (MeV, mm, ns). To use a modified file, import it with `/Mustard/Detector/Description/Import another.yaml`, or pass `--import-dd`, `--export-dd` or `--emport-dd` before `/run/initialize`.
 
-The atmosphere follows the International Standard Atmosphere up to 90 km by default and is built from `G4_AIR` slices. `SliceMode` selects equal-altitude or equal-pressure slicing. `EarthMaterial` (ground) and `WorldMaterial` (world) also use `G4_AIR`, at solid density and the universe mean density, respectively. A uniform magnetic field is set by a vector in `MusAirS.yaml`, and the ground altitude can be set between 0 and the atmosphere top.
+By default, the atmosphere follows the International Standard Atmosphere up to 90 km and is built from `G4_AIR` slices. `SliceMode` selects equal-altitude or equal-pressure slicing. The ground (`EarthMaterial`) and world (`WorldMaterial`) also use `G4_AIR`; the ground uses solid density and the world uses the universe mean density. A uniform magnetic field is set by a vector in `MusAirS.yaml`. The ground altitude can be set between 0 and the atmosphere top.
 
 ## Primary particles
 
-MusAirS provides two primary generators. The default is the built-in primary cosmic ray (PCR) generator; the other is the Geant4 [General Particle Source](https://geant4-userdoc.web.cern.ch/UsersGuides/ForApplicationDeveloper/html/GettingStarted/generalParticleSource.html) (GPS).
+MusAirS provides two primary generators: the built-in primary cosmic ray (PCR) generator and the Geant4 [General Particle Source](https://geant4-userdoc.web.cern.ch/UsersGuides/ForApplicationDeveloper/html/GettingStarted/generalParticleSource.html) (GPS). The PCR generator is the default generator object and is used by the example batch macros. The built-in startup macro switches to GPS. You can switch explicitly at any time before a run with `/MusAirS/Generator/SwitchToPCR` or `/MusAirS/Generator/SwitchToGPSX`.
 
 ### Primary cosmic ray generator
 
@@ -205,44 +235,50 @@ MusAirS provides two primary generators. The default is the built-in primary cos
 /MusAirS/PCR/Energy/Max                  1 TeV
 ```
 
-The particle, spectrum and energy range can be changed between runs. The current model and cross-section tables stop at 1 PeV/n; the safe primary kinetic-energy limit is slightly below 1 PeV per nucleon (slightly below 1 PeV total for protons). This limit applies to energies set with `/MusAirS/PCR/Energy/Max` or GPS. `primary-cosmic-ray.root` is generated during the build and installed under `share/MusAirS/`. It contains AMS-02 histograms and GSF 2026 graphs.
+You can change the particle, spectrum and energy range between runs. The default is a proton with the spectrum $E^{-2.7}$ from 3 GeV to 10 TeV, with `EnergyFlux` energy sampling and `Direct` direction sampling.
+
+The CRMC configuration and tables stop at 1 PeV/n, so the primary kinetic energy must stay slightly below 1 PeV per nucleon (slightly below 1 PeV total for protons). This limit applies to `/MusAirS/PCR/Energy/Max` and to GPS energies.
+
+The build generates `primary-cosmic-ray.root` and installs it under `share/MusAirS/`. It contains AMS-02 histograms and GSF 2026 graphs.
 
 - AMS-02 provides `AMS_Proton`, `AMS_Helium4`, `AMS_Deuteron`, `AMS_Helium3`, plus the totals `AMS_Hydrogen` and `AMS_Helium` (Phys. Rept. **894** (2021) 1; ratios from Phys. Rev. Lett. **132** (2024) 261001).
 - GSF provides `GSF_Proton`, `GSF_Deuteron`, `GSF_Helium4`, `GSF_Helium3` and `GSF_Helium` (GSF 2026, arXiv:2609.32649; `globalsplinefit` 2.1.0, data set 2026.1).
 
-The primary vertex lies on the atmosphere top, along the line through the ground center `(0, 0, GroundAltitude)` in the sampled direction. For an isotropic cosmic-ray flux at the atmosphere top, the zenith distribution of primaries aimed at the ground center is proportional to $\cos\theta$ over the range accepted by the world volume, with uniform azimuth. `Direct` is the default proposal and samples this distribution directly; proposals and weights are given under Direction sampling. Charged primaries are deflected by the geomagnetic field during tracking.
+Primary vertices are placed on top of the atmosphere. Each vertex lies on the line from the ground center `(0, 0, GroundAltitude)` in the sampled direction. For an isotropic cosmic-ray flux at the atmosphere top, primaries aimed at the ground center follow a zenith distribution proportional to $\cos\theta$ over the range accepted by the world volume; the azimuth is uniform. `Direct` is the default direction proposal and samples this distribution directly. See [Direction sampling](#direction-sampling) for the proposals and weights. Charged primaries are deflected by the geomagnetic field during tracking.
 
 #### Energy sampling
 
-`EnergyFlux` is the default sampling mode. Sampling is selected with:
+The default mode is `EnergyFlux`. Select the mode with:
 
 ```sh
 /MusAirS/PCR/Energy/Sampling/Mode  EnergyFlux
 ```
 
-For spectrum $f(E)$ and proposal $g(E)$, the energy weight is $w_E(E)=f(E)/g(E)$. Direction sampling adds $w_\Omega(\Omega)$, so the stored weight is $w_E(E)w_\Omega(\Omega)$.
+Let $f(E)$ be the energy spectrum and $g(E)$ the proposal density. MusAirS draws an energy from $g(E)$ and stores the importance weight $w_E(E)=f(E)/g(E)$. Direction sampling adds $w_\Omega(\Omega)$, so the total stored weight is $w_E(E)w_\Omega(\Omega)$.
 
-| Mode         | $g(E)$                               | $w_E(E)$                                 | Notes                                                                  |
-| ------------ | ------------------------------------ | ---------------------------------------- | ---------------------------------------------------------------------- |
-| `Direct`     | $f(E)/I_f$                           | $I_f$                                    | reference proposal                                                     |
-| `EnergyFlux` | $E f(E)/I_{Ef}$                      | $I_{Ef}/E$                               | equal expected signal if the mean ground signal scales with energy     |
-| `LogUniform` | $1/[E\ln(E_{\max}/E_{\min})]$        | $f(E)E\ln(E_{\max}/E_{\min})$            | equal number of generated events per decade of energy                  |
-| `Uniform`    | $1/(E_{\max}-E_{\min})$              | $f(E)(E_{\max}-E_{\min})$                | uniform proposal in kinetic energy                                     |
-| `Custom`     | $g_{\text{user}}(E)/I_{\text{user}}$ | $f(E)I_{\text{user}}/g_{\text{user}}(E)$ | user-defined proposal                                                  |
+| Mode | $g(E)$ | $w_E(E)$ | Notes |
+| --- | --- | --- | --- |
+| `Direct` | $f(E)/I_f$ | $I_f$ | Samples the spectrum directly. |
+| `EnergyFlux` | $E f(E)/I_{Ef}$ | $I_{Ef}/E$ | Samples the differential energy flux. Every event has the same expected ground signal if that signal scales with energy. |
+| `LogUniform` | $1/[E\ln(E_{\max}/E_{\min})]$ | $f(E)E\ln(E_{\max}/E_{\min})$ | Gives equal numbers of events per decade of energy. |
+| `Uniform` | $1/(E_{\max}-E_{\min})$ | $f(E)(E_{\max}-E_{\min})$ | Uniform in kinetic energy. |
+| `Custom` | $g_{\text{user}}(E)/I_{\text{user}}$ | $f(E)I_{\text{user}}/g_{\text{user}}(E)$ | Uses a user-defined proposal. |
 
-Here $I_f=\int f(E)\,\mathrm{d}E$, $I_{Ef}=\int E f(E)\,\mathrm{d}E$ and $I_{\text{user}}=\int g_{\text{user}}(E)\,\mathrm{d}E$ are taken over the sampled range. `EnergyFlux` samples the differential energy flux $E f(E)$; if the mean ground signal is proportional to energy, every event has the same expected signal. The stored weight is the combined importance weight; its energy part includes the normalization, so combining runs needs exposure or composition weights. $w_\Omega(\Omega)$ is dimensionless.
+Here $I_f=\int f(E)\,\mathrm{d}E$, $I_{Ef}=\int E f(E)\,\mathrm{d}E$ and $I_{\text{user}}=\int g_{\text{user}}(E)\,\mathrm{d}E$, integrated over the sampled range.
 
-Custom energy histograms and graphs are densities in $E$; divide counts by bin width, cover the sampling range, and use positive values with a finite positive integral.
+The stored weight is the combined importance weight. Its energy part includes the normalization, so combining runs with different sampled spectra requires exposure or composition weights rather than raw event counts. $w_\Omega(\Omega)$ is dimensionless.
+
+Custom energy histograms and graphs are densities in $E$. Divide counts by the bin width, cover the sampling range, and use positive values with a finite positive integral.
 
 #### Direction sampling
 
-The zenith angle is sampled over $\cos\theta\in[\cos\theta_{\max},1]$, where $\theta_{\max}$ follows from the world height and width; the azimuth is uniform. `Direct` is the default mode and samples the physical $\cos\theta$ distribution directly, with constant acceptance weight $1-u_{\min}^2$. Select the mode with:
+MusAirS samples the zenith angle over $\cos\theta\in[\cos\theta_{\max},1]$, where $\theta_{\max}$ follows from the world height and width. The azimuth is uniform. `Direct` is the default mode; it samples the physical $\cos\theta$ distribution directly, with constant acceptance weight $1-u_{\min}^2$.
 
 ```sh
 /MusAirS/PCR/Direction/Sampling/Mode  Direct
 ```
 
-The `ZenithPower` exponent, custom proposal and sampling resolution are set by:
+Set the `ZenithPower` exponent, custom proposal and sampling resolution with:
 
 ```sh
 /MusAirS/PCR/Direction/Sampling/Power             2
@@ -254,19 +290,23 @@ The `ZenithPower` exponent, custom proposal and sampling resolution are set by:
 
 Let $f(\Omega)=\cos\theta/\pi$ be the physical angular distribution over the downward hemisphere, $g(\Omega)$ the proposal and $u_{\min}=\cos\theta_{\max}$. The world accepts the fraction $1-u_{\min}^2$ of $f(\Omega)$.
 
-| Mode          | $g(\Omega)$                           | $w_\Omega(\Omega)$                                                        |
-| ------------- | ------------------------------------- | ------------------------------------------------------------------------- |
-| `Direct`      | $\propto\cos\theta$                   | $1-u_{\min}^2$                                                            |
-| `ZenithPower` | $\propto\cos^n\theta$                 | $\frac{2}{n+1}(1-u_{\min}^{n+1})\cos^{1-n}\theta$                         |
-| `Custom`      | $\propto g_{\text{user}}(\cos\theta)$ | $\frac{2\cos\theta\,I_{\text{user},\Omega}}{g_{\text{user}}(\cos\theta)}$ |
+| Mode | $g(\Omega)$ | $w_\Omega(\Omega)$ |
+| --- | --- | --- |
+| `Direct` | $\propto\cos\theta$ | $1-u_{\min}^2$ |
+| `ZenithPower` | $\propto\cos^n\theta$ | $\frac{2}{n+1}(1-u_{\min}^{n+1})\cos^{1-n}\theta$ |
+| `Custom` | $\propto g_{\text{user}}(\cos\theta)$ | $\frac{2\cos\theta\,I_{\text{user},\Omega}}{g_{\text{user}}(\cos\theta)}$ |
 
-Here $I_{\text{user},\Omega}=\int_{u_{\min}}^{1} g_{\text{user}}(u)\,\mathrm{d}u$. The `ZenithPower` exponent must be finite and non-negative; its default is $n=2$, so `Power` can be omitted when `ZenithPower` is selected. $n=1$ gives `Direct`, and $n=0$ gives a uniform distribution in $\cos\theta$. The custom proposal must have positive values and a finite positive integral over the sampled range.
+Here $I_{\text{user},\Omega}=\int_{u_{\min}}^{1} g_{\text{user}}(u)\,\mathrm{d}u$.
 
-For `Custom`, $g_{\text{user}}(\cos\theta)$ is a formula in $x=\cos\theta$, or a histogram or graph over $[\cos\theta_{\max},1]$; histograms and graphs are densities in $x$. `NPoint` sets the CDF resolution (default 10000, allowed 10–1000000), and the CDF is rebuilt when the spectrum, `NPoint` or geometry changes.
+For `ZenithPower`, the exponent $n$ must be finite and non-negative. Its default is $n=2$, so you can omit `Power` when you select `ZenithPower`. $n=1$ gives `Direct`, and $n=0$ gives a uniform distribution in $\cos\theta$.
+
+For `Custom`, $g_{\text{user}}(\cos\theta)$ is a formula in $x=\cos\theta$, or a histogram or graph over $[\cos\theta_{\max},1]$. Histograms and graphs are densities in $x$. The proposal must have positive values and a finite positive integral over the sampled range. `NPoint` sets the CDF resolution (default 10000; allowed 10–1000000). The CDF is rebuilt when the spectrum, `NPoint` or geometry changes.
 
 #### Units
 
-MusAirS uses Geant4's unit system (MeV, mm, ns). Spectrum formulas take kinetic energy in MeV, so explicit energy scales must use MeV; a 10 TeV cutoff is `exp(-x/1e7)`. Scale-free power laws such as `x^-2.7` are unaffected. The same convention applies to `/MusAirS/PCR/Energy/Sampling/Custom/Formula` and to histogram or graph abscissae. `/MusAirS/PCR/Energy/Min` and `/MusAirS/PCR/Energy/Max` take a value with a unit. Values outside a histogram or graph axis range are clamped with a warning; formula spectra use $[0, \text{DBL\_MAX}]$. The minimum must be positive and below the current maximum, and the maximum above the current minimum. Direction custom distributions use $x=\cos\theta$.
+MusAirS uses Geant4's unit system (MeV, mm, ns). Spectrum formulas take kinetic energy in MeV, so explicit energy scales must use MeV: a 10 TeV cutoff is `exp(-x/1e7)`. Scale-free power laws such as `x^-2.7` are unaffected. The same convention applies to `/MusAirS/PCR/Energy/Sampling/Custom/Formula` and to histogram or graph abscissae.
+
+`/MusAirS/PCR/Energy/Min` and `/MusAirS/PCR/Energy/Max` take a value with a unit. Values outside a histogram or graph axis range are clamped with a warning. Formula spectra use $[0, \text{DBL\_MAX}]$. The minimum must be positive and below the current maximum; the maximum must be above the current minimum. Direction custom distributions use $x=\cos\theta$.
 
 ### General Particle Source
 
@@ -296,7 +336,7 @@ Neutrinos are killed at production by default. To track them:
 /MusAirS/Cut/KillNeutrino no
 ```
 
-The default tracking cut of 100 MeV also removes neutrinos below 100 MeV; set `/MusAirS/Cut/TrackingCut 0 MeV` to transport them.
+The default tracking cut of 100 MeV also removes neutrinos below 100 MeV. Set `/MusAirS/Cut/TrackingCut 0 MeV` to transport them.
 
 ## Output
 
@@ -307,38 +347,47 @@ MusAirS writes a ROOT file. Set the output path and mode before `/run/beamOn`:
 /Mustard/Analysis/FileMode NEW
 ```
 
-The defaults are `MusAirS_untitled` and `NEW`; `FileMode` accepts `NEW`, `RECREATE` and `UPDATE`. A run that reuses the previous path in the same session opens the file in `UPDATE` mode; a new path uses the configured mode.
+The defaults are `MusAirS_untitled` and `NEW`. `FileMode` accepts `NEW`, `RECREATE` and `UPDATE`. If a run reuses the previous path in the same session, the file is opened in `UPDATE` mode; a new path uses the configured mode.
 
 ### File layout and backends
 
-Each run writes objects with the prefix `G4Run<id>-`, where `<id>` is the Geant4 run number. Each `/run/beamOn` starts a new run; multiple runs can share one file, and each run has its own collections. `EvtID` is the Geant4 event number within the run.
+Each run writes objects with the prefix `G4Run<id>-`, where `<id>` is the Geant4 run number. Every `/run/beamOn` starts a new run. Multiple runs can share one file, and each run has its own collections. `EvtID` is the Geant4 event number within the run.
 
-The file stores collections as top-level ROOT `RNTuple` objects by default. Set `MUSTARD_DATA_WRITER_DEFAULT_TARGET=TTree` before `/run/beamOn` to write top-level `TTree` objects with the same names and fields. Integer fields are 32-bit signed integers, scalar floating-point fields are 32-bit floats, array fields hold three 32-bit floats (x, y, z), and process fields are strings. TTree branch titles and RNTuple field descriptions include the type and units, for example `(f32) [MeV] Final kinetic energy`.
+By default, the file stores collections as top-level ROOT `RNTuple` objects. To write top-level `TTree` objects with the same names and fields instead, set `MUSTARD_DATA_WRITER_DEFAULT_TARGET=TTree` before `/run/beamOn`.
 
-When a new output file is opened, rank 0 also writes a `TMacro` named `MusAirS_gdml`; executing it writes the geometry to `MusAirS.gdml`.
+Field types are fixed:
 
-In MPI runs each rank writes its own file. A requested `MusAirS.root` becomes `MusAirS/MusAirS_p0.root`, `MusAirS/MusAirS_p1.root`, and so on; cluster runs add a node subdirectory. Per-rank files hold independent event samples; combine or read them together. Rank 0's file contains `MusAirS_gdml`.
+- integer fields are 32-bit signed integers;
+- scalar floating-point fields are 32-bit floats;
+- array fields hold three 32-bit floats (x, y, z);
+- process fields are strings.
+
+TTree branch titles and RNTuple field descriptions include the type and units, for example `(f32) [MeV] Final kinetic energy`.
+
+When a new output file is opened, rank 0 also writes a `TMacro` named `MusAirS_gdml`. Executing it writes the geometry to `MusAirS.gdml`.
+
+In MPI runs, each rank writes its own file. A requested `MusAirS.root` becomes `MusAirS/MusAirS_p0.root`, `MusAirS/MusAirS_p1.root`, and so on; cluster runs add a node subdirectory. Per-rank files hold independent event samples; combine or read them together. Rank 0's file contains `MusAirS_gdml`.
 
 Use `rootls -l MusAirS.root` or a ROOT browser to list the objects in a file.
 
 ### Collections
 
-Each run writes the collections in the table. Fields are listed in stored order.
+Each run writes the collections in this table. Fields are stored in the listed order.
 
 | Object | Contents |
 | --- | --- |
-| `G4Run<id>-PrimaryVertex` | One row per primary particle; written when `/MusAirS/Analysis/SavePrimaryVertexData yes` is set before the run. |
-| `G4Run<id>-ReactionChain(<PDG ID>)` | Every ground-hitting track with that PDG ID and its complete ancestor chain up to the primary. |
+| `G4Run<id>-PrimaryVertex` | One row per primary particle. Written when `/MusAirS/Analysis/SavePrimaryVertexData yes` is set before the run. |
+| `G4Run<id>-ReactionChain(<PDG ID>)` | Every ground-hitting track with that PDG ID, together with its complete ancestor chain up to the primary. |
 
-`PrimaryVertex` is absent when the option is disabled. `ReactionChain` collections are created only for PDG IDs that reach the ground at least once in the run, so a run with no ground hits produces no `ReactionChain` collections. The file stores these ground-hit chains and, when enabled, primary-vertex rows.
+`PrimaryVertex` is absent when the option is disabled. `ReactionChain` collections are created only for PDG IDs that reach the ground at least once in the run, so a run with no ground hits produces no `ReactionChain` collections.
 
 `<PDG ID>` in a `ReactionChain` name is the PDG code of the ground-hitting particle. For example, `(13)` and `(-13)` are μ− and μ+, `(22)` is γ, `(11)` and `(-11)` are e− and e+, `(211)` and `(-211)` are π+ and π−, `(2212)` is the proton and `(2112)` the neutron. Neutrinos use `(12)`, `(14)`, `(16)` and their antiparticles. Nuclei use Geant4 ion PDG codes, for example `(1000020040)` for ⁴He. Parentheses and minus signs are part of the collection name; quote the name in ROOT or shell commands.
 
-Rows are written event by event in beam-on order. Within one event of a `ReactionChain` collection they are sorted by `TrkID`, so parents precede their children. `(EvtID, TrkID)` identifies a track within a collection and event. A track can appear in several `ReactionChain` collections of the same run (a shared ancestor or a primary can belong to multiple chains), so deduplicate by `(EvtID, TrkID)` within a run; include the run prefix and rank file across runs or files. Within one collection and event, each track appears once.
+Rows are written event by event in beam-on order. Within one event of a `ReactionChain` collection, they are sorted by `TrkID`, so parents precede their children. `(EvtID, TrkID)` identifies a track within a collection and event. A track can appear in several `ReactionChain` collections of the same run, for example a shared ancestor or a primary can belong to multiple chains. Deduplicate by `(EvtID, TrkID)` within a run, and include the run prefix and rank file across runs or files. Within one collection and event, each track appears once.
 
-Each row carries its actual `PDGID`; an ancestor can have a different particle type from the collection name, and an ancestor can itself be a ground hit. Select ground hits of the named species with `PDGID == <PDG ID> && KillProc == "<0|"` (for example `PDGID == 13 && KillProc == "<0|"` for μ−).
+The `PDGID` field holds the track's actual PDG code. An ancestor can have a different particle type from the collection name, and an ancestor can itself be a ground hit. To select ground hits of the named species, require `PDGID == <PDG ID> && KillProc == "<0|"`; for μ−, this is `PDGID == 13 && KillProc == "<0|"`.
 
-A ground hit is a track whose step enters the ground volume. It is stopped at the ground surface, and its final-state fields are recorded there. Tracks created inside the ground volume are excluded from ground hits.
+A ground hit is a track whose last step enters the ground volume. It is stopped at the ground surface, and its final-state fields are recorded there. Tracks created inside the ground volume are not ground hits.
 
 ### PrimaryVertex fields
 
@@ -360,9 +409,9 @@ Enable primary-vertex output before the run:
 
 Rows are written event by event and in primary-particle order. Events with several primary particles repeat `EvtID`; each row describes one primary particle. The primary momentum direction is `p0 / |p0|`.
 
-`Weight` is the primary-vertex weight. The PCR generator sets it to the product of the energy and direction importance weights, $w_E w_\Omega$; GPS uses the Geant4 default of 1 unless its source sets a weight. Tracks from that primary inherit the vertex weight.
+`Weight` is the primary-vertex weight. The PCR generator sets it to the product of the energy and direction importance weights, $w_E w_\Omega$. GPS uses the Geant4 default of 1 unless its source sets a weight. Tracks from that primary inherit the vertex weight.
 
-A primary that starts a stored chain also appears as the root row of a `ReactionChain` with `ParTrkID == -1`, `CreatProc == "|0>"` and `ParPDGID == 0`. In a single-primary event the `PrimaryVertex` row matches the chain root by `EvtID`; with multiple primaries, compare `PDGID`, `t0`, `x0` and `p0`.
+A primary that starts a stored chain also appears as the root row of a `ReactionChain` with `ParTrkID == -1`, `CreatProc == "|0>"` and `ParPDGID == 0`. In a single-primary event, the `PrimaryVertex` row matches the chain root by `EvtID`. With multiple primaries, compare `PDGID`, `t0`, `x0` and `p0`.
 
 ### ReactionChain fields
 
@@ -396,11 +445,25 @@ Track fields use Geant4 units: time in ns, position in mm, energy in MeV, moment
 
 A row with `KillProc == "<0|"` is a track that reached the ground. Its final fields (`t`, `x`, `Ek`, `p`, `Sigma`, `Helicity`, `Zenith`, `phi`, `TrkLen`) are evaluated at the ground surface. A row with another `KillProc` is an ancestor that ended earlier; its final fields are evaluated at its actual track end.
 
-`CreatProc`, `KillProc` and `ParPDGID` mark structure and origin. `ParTrkID == -1`, `CreatProc == "|0>"` and `ParPDGID == 0` identify a primary track; a primary that reaches the ground carries both `CreatProc == "|0>"` and `KillProc == "<0|"`. For secondary tracks, `CreatProc` is the Geant4 process that created the track. For non-ground ends, `KillProc` is the Geant4 process of the last step; ground hits use the special code `"<0|"`. `ParTrkID` points to the direct parent track, which is present in the same collection and event. Tracks removed before tracking starts, such as tracks rejected by the stacking cut, have no row.
+`CreatProc`, `KillProc` and `ParPDGID` describe the track's origin and end:
 
-`Zenith` is $-\hat p_z$ and `phi` is $\mathrm{atan2}(\hat p_x, \hat p_y)+\pi$ at the track end, following the coordinate convention above. `Zenith` is the cosine of the zenith angle. If Geant4 leaves the final momentum direction zero, the pre-step direction of the last step is used. `TrkLen` is the accumulated path length along the track. `Sigma0` and `Sigma` are spin direction vectors, and `Helicity0` and `Helicity` are their dot products with the momentum direction. Spin and helicity are zero for spinless or unpolarized tracks. `Ek` and `Ek0` are kinetic energies, and `p` and `p0` are momentum vectors; a track stopped at rest can have zero final `Ek` and `p`.
+- A primary track has `ParTrkID == -1`, `CreatProc == "|0>"` and `ParPDGID == 0`. If it reaches the ground, it also has `KillProc == "<0|"`.
+- For a secondary track, `CreatProc` is the Geant4 process that created it. For a non-ground end, `KillProc` is the Geant4 process of the last step. Ground hits use the special code `"<0|"`.
+- `ParTrkID` points to the direct parent track, which is present in the same collection and event.
+- Tracks removed before tracking starts, such as tracks rejected by the stacking cut, have no row.
 
-`Weight` is the Geant4 track weight. PCR tracks inherit the primary-vertex importance weight $w_E w_\Omega$; GPS tracks have weight 1 unless the source sets a weight. Events with multiple primaries can contain tracks with different weights. Histogram and sum entries with `Weight` as the weight; row counts alone reflect the importance-sampling proposal. The energy weight includes its normalization, so combining runs with different sampled spectra needs exposure or composition weights; see Energy sampling.
+Angles and path length:
+
+- `Zenith` is $-\hat p_z$ and `phi` is $\mathrm{atan2}(\hat p_x, \hat p_y)+\pi$ at the track end, following the coordinate convention above. `Zenith` is the cosine of the zenith angle.
+- If Geant4 leaves the final momentum direction zero, the pre-step direction of the last step is used.
+- `TrkLen` is the accumulated path length along the track.
+
+Spin and kinematics:
+
+- `Sigma0` and `Sigma` are spin direction vectors; `Helicity0` and `Helicity` are their dot products with the momentum direction. Spin and helicity are zero for spinless or unpolarized tracks.
+- `Ek` and `Ek0` are kinetic energies, and `p` and `p0` are momentum vectors. A track stopped at rest can have zero final `Ek` and `p`.
+
+`Weight` is the Geant4 track weight. PCR tracks inherit the primary-vertex importance weight $w_E w_\Omega$. GPS tracks have weight 1 unless the source sets a weight. Events with multiple primaries can contain tracks with different weights. Use `Weight` as the histogram weight for histograms and sums; raw row counts reflect the importance-sampling proposal. The energy weight includes its normalization, so combining runs with different sampled spectra requires exposure or composition weights; see [Energy sampling](#energy-sampling).
 
 ### Reading the output
 

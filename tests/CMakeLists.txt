@@ -40,13 +40,25 @@ if(MUSAIRS_USE_CRMC)
 
     add_test(NAME MusAirSCRMC.TestNuclide COMMAND MusAirSCRMCTest TestNuclide)
     add_test(NAME MusAirSCRMC.TestProjectile COMMAND MusAirSCRMCTest TestProjectile)
+    add_test(NAME MusAirSCRMC.TestCRMCUnifiedRNG COMMAND MusAirSCRMCTest TestCRMCUnifiedRNG)
     add_test(NAME MusAirSCRMC.TestCrossSectionTable COMMAND MusAirSCRMCTest TestCrossSectionTable)
+    add_test(NAME MusAirSCRMC.TestXSTableWriter COMMAND MusAirSCRMCTest TestXSTableWriter)
     add_test(NAME MusAirSCRMC.TestQGSJETIIIConfiguration COMMAND MusAirSCRMCTest TestQGSJETIIIConfiguration)
     add_test(NAME MusAirSCRMC.TestQGSJETIIICrossSection
         COMMAND bash ${MUSAIRS_QGSJETIII_TEST_ENV_WRAPPER} $<TARGET_FILE:MusAirSCRMCTest> TestQGSJETIIICrossSection)
     add_test(NAME MusAirSCRMC.TestEPOSLHCRConfiguration COMMAND MusAirSCRMCTest TestEPOSLHCRConfiguration)
     add_test(NAME MusAirSCRMC.TestEPOSLHCRCrossSection
         COMMAND bash ${MUSAIRS_EPOSLHCR_TEST_ENV_WRAPPER} $<TARGET_FILE:MusAirSCRMCTest> TestEPOSLHCRCrossSection)
+    add_test(NAME MusAirSCRMC.TestCRMCQuiet
+        COMMAND bash ${MUSAIRS_EPOSLHCR_TEST_ENV_WRAPPER} $<TARGET_FILE:MusAirSCRMCTest> TestCRMCQuiet)
+    add_test(NAME MusAirSCRMC.TestCRMCVerbose
+        COMMAND bash ${MUSAIRS_EPOSLHCR_TEST_ENV_WRAPPER} $<TARGET_FILE:MusAirSCRMCTest> TestCRMCQuiet)
+    set_tests_properties(MusAirSCRMC.TestCRMCQuiet PROPERTIES
+        ENVIRONMENT "MUSAIRS_CRMC_VERBOSE=0"
+        TIMEOUT 120)
+    set_tests_properties(MusAirSCRMC.TestCRMCVerbose PROPERTIES
+        ENVIRONMENT "MUSAIRS_CRMC_VERBOSE=1"
+        TIMEOUT 120)
     add_test(NAME MusAirSCRMC.TestCrossSectionTableMPI
         COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 2 ${MPIEXEC_PREFLAGS} $<TARGET_FILE:MusAirSCRMCTest> TestCrossSectionTable ${MPIEXEC_POSTFLAGS})
     set_tests_properties(MusAirSCRMC.TestCrossSectionTableMPI PROPERTIES
@@ -55,7 +67,9 @@ if(MUSAIRS_USE_CRMC)
     set_tests_properties(
         MusAirSCRMC.TestNuclide
         MusAirSCRMC.TestProjectile
+        MusAirSCRMC.TestCRMCUnifiedRNG
         MusAirSCRMC.TestCrossSectionTable
+        MusAirSCRMC.TestXSTableWriter
         MusAirSCRMC.TestQGSJETIIIConfiguration
         MusAirSCRMC.TestEPOSLHCRConfiguration
         PROPERTIES TIMEOUT 120)

@@ -28,17 +28,26 @@
 
 namespace MusAirSCRMC {
 
-/// @brief Conversions between Geant4 projectile data and CRMC conventions.
+/// @brief Projectile and target helpers for canonical PDG identifiers and Geant4 data.
 ///
-/// All numeric inputs and outputs of this class use Geant4 units.
+/// Projectiles and targets are identified outside the CRMC boundary by
+/// canonical PDG IDs: hadrons, including protons and neutrons, use signed PDG
+/// IDs, and nuclei other than protons and neutrons use PDG ion IDs. All numeric
+/// inputs and outputs of this class use Geant4 units.
 class Projectile : public Mustard::NonconstructibleBase {
 public:
-    /// @brief Return the CRMC projectile identifier for a Geant4 projectile.
-    /// @param projectile Geant4 particle definition.
-    /// @return PDG ID for a non-nuclear projectile, or Z*10000+A*10 for a positive nucleus.
-    /// @throws Mustard::Geant4X::Exception<FatalException> for an anti-nucleus or an invalid nucleus.
-    /// Model-specific mass-number limits are enforced by the model service/configuration, not here.
-    static auto CRMCID(const G4ParticleDefinition& projectile) -> int;
+    /// @brief Return the canonical PDG identifier for a target nucleus.
+    /// @param z Atomic number.
+    /// @param a Mass number.
+    /// @return 2212 for a proton, 2112 for a neutron, or the PDG ion identifier otherwise.
+    /// @pre Either a == 1 and z in {0, 1}, or 1 <= z <= a and a > 1.
+    static auto TargetPDGID(int z, int a) -> int;
+
+    /// @brief Return the Geant4 particle definition for a canonical PDG identifier.
+    /// @param pdgID Canonical PDG projectile identifier.
+    /// @return The matching Geant4 definition, or nullptr if Geant4 has no matching definition.
+    /// @pre A Geant4 run manager with a user physics list has initialized the Geant4 particle and ion tables.
+    static auto ParticleDefinition(int pdgID) -> const G4ParticleDefinition*;
 
     /// @brief Return the number of nucleons used by Geant4's hadronic energy range.
     /// @param projectile Geant4 particle definition.

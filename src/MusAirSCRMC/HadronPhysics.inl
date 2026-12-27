@@ -19,9 +19,10 @@
 namespace MusAirSCRMC {
 
 template<CRMCConfiguration AConfiguration>
-HadronPhysics<AConfiguration>::HadronPhysics(int verbose) :
+HadronPhysics<AConfiguration>::HadronPhysics(int verbose) // clang-format off
+    requires CRMCVariantlessConfiguration<AConfiguration> : // clang-format on
     G4VHadronPhysics{G4String{AConfiguration::name}, verbose},
-    fService{std::make_unique<typename AConfiguration::Service>()},
+    fService{std::make_unique<CRMCService>(AConfiguration::ServiceOptions())},
     fCRMCModels{},
     fHighEnergyModels{},
     fCrossSectionTable{},
@@ -36,10 +37,10 @@ HadronPhysics<AConfiguration>::HadronPhysics(int verbose) :
 
 template<CRMCConfiguration AConfiguration>
 template<typename AVariant>
-    requires std::constructible_from<typename AConfiguration::Service, AVariant>
+    requires CRMCVariantConfigurationFor<AConfiguration, AVariant>
 HadronPhysics<AConfiguration>::HadronPhysics(AVariant variant, int verbose) :
     G4VHadronPhysics{G4String{AConfiguration::name}, verbose},
-    fService{std::make_unique<typename AConfiguration::Service>(std::move(variant))},
+    fService{std::make_unique<CRMCService>(AConfiguration::ServiceOptions(std::move(variant)))},
     fCRMCModels{},
     fHighEnergyModels{},
     fCrossSectionTable{},
@@ -58,7 +59,7 @@ auto HadronPhysics<AConfiguration>::ConstructProcess() -> void {
         return;
     }
     const auto hadronicMax{G4HadronicParameters::Instance()->GetMaxEnergy()};
-    if (hadronicMax > AConfiguration::maxEnergy) {
+    if (hadronicMax > AConfiguration::maxEnergy) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "The Geant4 hadronic maximum energy {:.6g} GeV exceeds the {} limit {:.6g} GeV; "
             "reduce /process/had/maxEnergy.",
@@ -106,18 +107,18 @@ auto HadronPhysics<AConfiguration>::CurrentMaxEnergy() const -> double {
 template<CRMCConfiguration AConfiguration>
 auto HadronPhysics<AConfiguration>::ValidateBasicTransition() const -> void {
     if (not std::isfinite(fTransitionMin) or not std::isfinite(fTransitionMax) or
-        fTransitionMin <= 0 or fTransitionMin >= fTransitionMax) {
+        fTransitionMin <= 0 or fTransitionMin >= fTransitionMax) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "The {} transition lower edge {:.6g} GeV must be positive and below the upper edge {:.6g} GeV.",
             AConfiguration::name, fTransitionMin / CLHEP::GeV, fTransitionMax / CLHEP::GeV));
     }
-    if (fTransitionMin < AConfiguration::minTransitionEnergy) {
+    if (fTransitionMin < AConfiguration::minTransitionEnergy) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "The {} transition lower edge {:.6g} GeV must be at least {:.6g} GeV.",
             AConfiguration::name, fTransitionMin / CLHEP::GeV,
             AConfiguration::minTransitionEnergy / CLHEP::GeV));
     }
-    if (fTransitionMax >= fMaxEnergy) {
+    if (fTransitionMax >= fMaxEnergy) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "The {} transition upper edge {:.6g} GeV must be below the {} maximum {:.6g} GeV.",
             AConfiguration::name, fTransitionMax / CLHEP::GeV,
@@ -127,13 +128,13 @@ auto HadronPhysics<AConfiguration>::ValidateBasicTransition() const -> void {
 
 template<CRMCConfiguration AConfiguration>
 auto HadronPhysics<AConfiguration>::ValidateTransitionLimits() const -> void {
-    if (fTransitionMinLimit > 0 and fTransitionMin <= fTransitionMinLimit) {
+    if (fTransitionMinLimit > 0 and fTransitionMin <= fTransitionMinLimit) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "The {} transition lower edge {:.6g} GeV must be above the lower-energy model limit {:.6g} GeV.",
             AConfiguration::name, fTransitionMin / CLHEP::GeV,
             fTransitionMinLimit / CLHEP::GeV));
     }
-    if (std::isfinite(fTransitionMaxLimit) and fTransitionMax >= fTransitionMaxLimit) {
+    if (std::isfinite(fTransitionMaxLimit) and fTransitionMax >= fTransitionMaxLimit) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "The {} transition upper edge {:.6g} GeV must be below the high-energy model maximum {:.6g} GeV.",
             AConfiguration::name, fTransitionMax / CLHEP::GeV,
@@ -141,7 +142,7 @@ auto HadronPhysics<AConfiguration>::ValidateTransitionLimits() const -> void {
     }
     if (fCrossSectionTable != nullptr and
         (fCrossSectionTable->EnergyMin() > fTransitionMin or
-         fCrossSectionTable->EnergyMax() < fMaxEnergy)) {
+         fCrossSectionTable->EnergyMax() < fMaxEnergy)) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "The {} cross-section table range [{:.6g}, {:.6g}] GeV per nucleon does not cover "
             "the required range [{:.6g}, {:.6g}] GeV per nucleon.",
@@ -273,18 +274,11 @@ template<CRMCConfiguration AConfiguration>
 auto HadronPhysics<AConfiguration>::SelectCrossSectionEntries(
     const CandidateHighModels& candidates, const ModelGroupMap& groups) const -> CrossSectionEntries {
     CrossSectionEntries entries{};
-    const auto& tableProjectiles{AConfiguration::tableProjectiles};
+    const auto& projectilesWithCRMCXS{AConfiguration::projectilesWithCRMCXS};
     for (auto&& high : candidates) {
         for (auto&& entry : groups.at(high).entries) {
             const auto pdgID{entry.projectile->GetPDGEncoding()};
-            if (pdgID == 0) [[unlikely]] {
-                continue;
-            }
-            if (pdgID < 0 and std::abs(pdgID) > Nuclide::PDGIonBase()) [[unlikely]] {
-                continue;
-            }
-            if (std::ranges::find(tableProjectiles, Projectile::CRMCID(*entry.projectile)) ==
-                tableProjectiles.end()) {
+            if (std::ranges::find(projectilesWithCRMCXS, pdgID) == projectilesWithCRMCXS.end()) {
                 continue;
             }
             entries.push_back(entry);
@@ -297,13 +291,13 @@ template<CRMCConfiguration AConfiguration>
 auto HadronPhysics<AConfiguration>::LoadCrossSectionTable() -> std::filesystem::path {
     const auto tableFile{TableFilePath()};
     fCrossSectionTable = std::make_unique<InelasticCrossSectionTable>(tableFile);
-    if (fCrossSectionTable->ModelName() != AConfiguration::name) {
+    if (fCrossSectionTable->ModelName() != AConfiguration::name) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "The inelastic cross-section table '{}' is for model '{}', expected '{}'.",
             tableFile.string(), fCrossSectionTable->ModelName(), AConfiguration::name));
     }
-    for (auto&& projectileID : AConfiguration::tableProjectiles) {
-        if (not fCrossSectionTable->ProjectileTabulated(projectileID)) {
+    for (auto&& projectileID : AConfiguration::projectilesWithCRMCXS) {
+        if (not fCrossSectionTable->ProjectileHasCRMCXS(projectileID)) [[unlikely]] {
             Mustard::Geant4X::Exception<FatalException>(fmt::format(
                 "The inelastic cross-section table '{}' has no entry for projectile ID {}.",
                 tableFile.string(), projectileID));
@@ -321,12 +315,12 @@ auto HadronPhysics<AConfiguration>::ValidateTableTargets(const std::filesystem::
             const auto isotopeCount{static_cast<int>(element->GetNumberOfIsotopes())};
             for (int j{}; j < isotopeCount; ++j) {
                 const auto isotope{element->GetIsotope(j)};
-                const Nuclide target{isotope->GetZ(), isotope->GetN()};
-                if (not fCrossSectionTable->TargetTabulated(target)) {
+                const auto targetID{Projectile::TargetPDGID(isotope->GetZ(), isotope->GetN())};
+                if (not fCrossSectionTable->TargetHasCRMCXS(targetID)) [[unlikely]] {
                     Mustard::Geant4X::Exception<FatalException>(fmt::format(
                         "The inelastic cross-section table '{}' has no entry for target nuclide "
                         "({}, {}) used by material '{}' element '{}'.",
-                        tableFile.string(), target.z, target.a, material->GetName(), element->GetName()));
+                        tableFile.string(), isotope->GetZ(), isotope->GetN(), material->GetName(), element->GetName()));
                 }
             }
         }
@@ -339,7 +333,7 @@ auto HadronPhysics<AConfiguration>::InstallCrossSectionDataSets(
     fCrossSectionDataSets.reserve(entries.size());
     for (auto&& entry : entries) {
         const auto processStore{entry.process->GetCrossSectionDataStore()};
-        if (processStore == nullptr) {
+        if (processStore == nullptr) [[unlikely]] {
             Mustard::Geant4X::Exception<FatalException>(fmt::format(
                 "The inelastic process for '{}' has no cross-section data store.",
                 entry.projectile->GetParticleName()));
@@ -418,16 +412,8 @@ auto HadronPhysics<AConfiguration>::RegisterModels() -> void {
 
 template<CRMCConfiguration AConfiguration>
 auto HadronPhysics<AConfiguration>::TableFilePath() -> std::filesystem::path {
-    std::string value;
-    try {
-        value = envparse::parse<envparse::not_set_option::left_blank>(
-            "${MUSAIRS_CRMC_CROSS_SECTION_TABLE}");
-    } catch (const std::exception& error) {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "Cannot parse MUSAIRS_CRMC_CROSS_SECTION_TABLE: {}. Source the {} environment script.",
-            error.what(), AConfiguration::environmentScriptName));
-    }
-    if (value.empty()) {
+    const gsl::czstring value{std::getenv("MUSAIRS_CRMC_CROSS_SECTION_TABLE")};
+    if (value == nullptr or value[0] == '\0') [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "The CRMC cross-section table environment variable MUSAIRS_CRMC_CROSS_SECTION_TABLE is not set. "
             "Source the {} environment script.",
@@ -452,15 +438,14 @@ auto HadronPhysics<AConfiguration>::GeometryMaterials() -> std::vector<const G4M
 
 template<CRMCConfiguration AConfiguration>
 auto HadronPhysics<AConfiguration>::CollectVolumeMaterials(
-    const G4VPhysicalVolume& volume,
-    std::vector<const G4Material*>& materials) -> void {
+    const G4VPhysicalVolume& volume, std::vector<const G4Material*>& materials) -> void {
     const auto logical{volume.GetLogicalVolume()};
     if (logical == nullptr) {
         return;
     }
     const auto material{logical->GetMaterial()};
     if (material != nullptr and
-        std::find(materials.begin(), materials.end(), material) == materials.end()) {
+        std::ranges::find(materials, material) == materials.end()) {
         materials.push_back(material);
     }
     const auto daughterCount{static_cast<int>(logical->GetNoDaughters())};

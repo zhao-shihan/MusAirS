@@ -25,6 +25,8 @@ namespace MusAirSCRMC {
 /// A nuclide is an aggregate with public z and a members. The CRMC nuclear
 /// identifier Z*10000+A*10 and the PDG ion identifier are available from the
 /// corresponding accessors; FromCRMCID and FromPDGID decode those identifiers.
+/// A PDG ion identifier is not the canonical PDG ID of a free proton or
+/// neutron; those are hadron IDs handled by Projectile and CRMCService.
 struct Nuclide {
     int z; ///< Atomic number.
     int a; ///< Mass number.

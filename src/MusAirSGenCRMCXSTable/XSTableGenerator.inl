@@ -28,9 +28,11 @@ template<MusAirSCRMC::CRMCConfiguration AConfiguration>
 auto XSTableGenerator<AConfiguration>::Run() -> void {
     const auto service{[] {
         if constexpr (MusAirSCRMC::CRMCVariantConfiguration<AConfiguration>) {
-            return std::make_unique<typename AConfiguration::Service>(AConfiguration::tableVariant);
+            return std::make_unique<MusAirSCRMC::CRMCService>(
+                AConfiguration::ServiceOptions(AConfiguration::crmcXSVariant));
         } else {
-            return std::make_unique<typename AConfiguration::Service>();
+            return std::make_unique<MusAirSCRMC::CRMCService>(
+                AConfiguration::ServiceOptions());
         }
     }()};
     const auto values{ComputeCrossSections(*service)};
@@ -49,7 +51,7 @@ auto XSTableGenerator<AConfiguration>::Run() -> void {
 }
 
 template<MusAirSCRMC::CRMCConfiguration AConfiguration>
-auto XSTableGenerator<AConfiguration>::ComputeCrossSections(typename AConfiguration::Service& service) const -> std::vector<double> {
+auto XSTableGenerator<AConfiguration>::ComputeCrossSections(MusAirSCRMC::CRMCService& service) const -> std::vector<double> {
     const auto projectileCount{fSpecification.ProjectileCount()};
     const auto targetCount{fSpecification.TargetCount()};
     const auto pointCount{fSpecification.PointCount()};
@@ -69,12 +71,12 @@ auto XSTableGenerator<AConfiguration>::ComputeCrossSections(typename AConfigurat
         const auto momentumPerNucleon{MusAirSCRMC::Projectile::MomentumPerNucleon(*projectile.definition, energy)};
         Mustard::Env::RandomEngine().seed(static_cast<std::uint64_t>(task) + 1); // For reproducibility.
         const auto crossSection{service.InelasticCrossSection(
-            momentumPerNucleon, projectile.id, target.CRMCID())};
+            momentumPerNucleon, projectile.id, target)};
         if (not std::isfinite(crossSection) or crossSection <= 0) {
             Mustard::Throw<std::runtime_error>(fmt::format(
-                "CRMC returned an invalid inelastic cross section {:g} mb for projectile {} "
-                "on target ({}, {}) at kinetic energy {:g} GeV per nucleon.",
-                crossSection / CLHEP::millibarn, projectile.id, target.z, target.a,
+                "CRMC returned an invalid inelastic cross section {:g} mb for projectile PDG ID {} "
+                "on target PDG ID {} at kinetic energy {:g} GeV per nucleon.",
+                crossSection / CLHEP::millibarn, projectile.id, target,
                 energy / CLHEP::GeV));
         }
         localValues[task] = crossSection;

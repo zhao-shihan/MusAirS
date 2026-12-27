@@ -14,7 +14,7 @@
 # You should have received a copy of the GNU General Public License along with
 # MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
-cmake_minimum_required(VERSION 3.25)
+cmake_minimum_required(VERSION 3.27)
 
 # Enable MSVC_RUNTIME_LIBRARY target property
 # See https://cmake.org/cmake/help/latest/policy/CMP0091.html
@@ -124,7 +124,7 @@ include(MusAirSCompileConfig)
 # Shared CRMC libraries resolve the external RNG entry points from the
 # executable that loads them.
 if(MUSAIRS_USE_CRMC AND NOT MUSAIRS_CRMC_STATIC)
-    set(CMAKE_ENABLE_EXPORTS ON)
+    set(CMAKE_EXECUTABLE_ENABLE_EXPORTS ON)
 endif()
 
 # Common usage requirements for every MusAirS target. Keeping them on one
@@ -196,7 +196,9 @@ if(MUSAIRS_USE_CRMC)
     if(MUSAIRS_CRMC_INCLUDE_DIRECTORIES)
         target_include_directories(MusAirSCRMC SYSTEM PRIVATE ${MUSAIRS_CRMC_INCLUDE_DIRECTORIES})
     endif()
-    target_compile_definitions(MusAirSCRMC PUBLIC "MUSAIRS_CRMC_VERSION=\"${MUSAIRS_CRMC_VERSION}\"")
+    target_compile_definitions(MusAirSCRMC PUBLIC
+        "MUSAIRS_CRMC_VERSION=\"${MUSAIRS_CRMC_VERSION}\""
+        "MUSAIRS_CRMC_PATCH_VERSION=${MUSAIRS_CRMC_PATCH_VERSION}")
     musairs_apply_build_settings(MusAirSCRMC)
 endif()
 

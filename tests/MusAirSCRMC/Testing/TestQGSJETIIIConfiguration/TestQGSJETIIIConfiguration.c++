@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU General Public License along with
 // MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
+#include "MusAirSCRMC/HadronPhysics.h++"
 #include "MusAirSCRMC/QGSJETIII/Configuration.h++"
 #include "MusAirSCRMC/Testing/TestQGSJETIIIConfiguration/TestQGSJETIIIConfiguration.h++"
 
@@ -25,6 +26,7 @@
 #include "Mustard/Utility/LiteralUnit.h++"
 
 #include <cstdlib>
+#include <type_traits>
 
 namespace MusAirS::Testing {
 
@@ -35,18 +37,22 @@ using namespace Mustard::LiteralUnit;
 static_assert(MusAirSCRMC::CRMCConfiguration<QGSJETIII::Configuration>);
 static_assert(MusAirSCRMC::CRMCVariantlessConfiguration<QGSJETIII::Configuration>);
 static_assert(not MusAirSCRMC::CRMCVariantConfiguration<QGSJETIII::Configuration>);
+static_assert(std::is_constructible_v<MusAirSCRMC::HadronPhysics<QGSJETIII::Configuration>>);
 static_assert(QGSJETIII::Configuration::name == "QGSJET-III");
 static_assert(QGSJETIII::Configuration::commandDirectory == "/MusAirS/Physics/CRMC/QGSJET-III/");
 static_assert(QGSJETIII::Configuration::environmentScriptName == "musairs-env-qgsjet-iii.sh");
-static_assert(QGSJETIII::Configuration::maxEnergy == 1'000'000_GeV);
+static_assert(QGSJETIII::Configuration::maxEnergy == 1_PeV);
 static_assert(QGSJETIII::Configuration::minTransitionEnergy == 50_GeV);
 static_assert(QGSJETIII::Configuration::defaultTransitionMin == 100_GeV);
 static_assert(QGSJETIII::Configuration::defaultTransitionMax == 300_GeV);
-static_assert(QGSJETIII::Configuration::maxNucleusMassNumber == 208);
-static_assert(QGSJETIII::Configuration::tableProjectiles.size() == 12);
+static_assert(QGSJETIII::Configuration::maxSupportedNucleusMassNumber == 208);
+static_assert(QGSJETIII::Configuration::projectilesWithCRMCXS.size() == 12);
+static_assert(QGSJETIII::Configuration::projectilesWithCRMCXS[8] == 1000010020);
+static_assert(QGSJETIII::Configuration::supportedHadronProjectiles.size() == 8);
+static_assert(QGSJETIII::Configuration::supportedHadronProjectiles.front() == -321);
 static_assert(QGSJETIII::Configuration::defaultPointCount == 431);
 static_assert(QGSJETIII::Configuration::defaultEnergyMin == 50_GeV);
-static_assert(QGSJETIII::Configuration::defaultEnergyMax == 1'000'000_GeV);
+static_assert(QGSJETIII::Configuration::defaultEnergyMax == 1_PeV);
 
 TestQGSJETIIIConfiguration::TestQGSJETIIIConfiguration() :
     Subprogram{"TestQGSJETIIIConfiguration", "Test QGSJET-III configuration and CRMC configuration concepts."} {}

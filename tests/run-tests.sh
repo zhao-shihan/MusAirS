@@ -133,7 +133,7 @@ run_case() {
         exit 1
     fi
     expect_log "$name" "G4Run 0 completed"
-    expect_log "$name" "Physics List $expected_list is built"
+    reject_log "$name" "Reference Physics List"
     if [[ "$crmc" == ON && ( "$expected_list" == QGSJET-III* || "$expected_list" == EPOS.LHC-R* ) ]]; then
         expect_log "$name" "loaded the inelastic cross-section table"
     fi

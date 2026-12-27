@@ -19,6 +19,7 @@
 #include "MusAirS/CLI/PhysicsListModule.h++"
 
 #include "Mustard/Env/BasicEnv.h++"
+#include "Mustard/Geant4X/Utility/ScopedG4coutSilencer.h++"
 #include "Mustard/IO/PrettyLog.h++"
 
 #include "G4PhysListFactoryAlt.hh"
@@ -57,6 +58,7 @@ auto PhysicsListModule::PhysicsList() -> gsl::owner<G4VModularPhysicsList*> {
     const auto physicsListName{TheCLI()->get("--physics-list")};
     const G4String physicsList{physicsListName};
     const auto verbose{muc::to_underlying(Mustard::Env::BasicEnv::Instance().VerboseLevel())};
+    Mustard::Geant4X::ScopedG4coutSilencer silencer;
     g4alt::G4PhysListFactory physicsListFactory{verbose};
 
     if (not physicsListFactory.IsReferencePhysList(physicsList)) {

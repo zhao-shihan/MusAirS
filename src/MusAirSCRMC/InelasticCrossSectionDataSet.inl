@@ -25,14 +25,14 @@ InelasticCrossSectionDataSet<AConfiguration>::InelasticCrossSectionDataSet(
     double transitionMin, double transitionMax) :
     G4VCrossSectionDataSet{fmt::format("{} inelastic cross section ({})", AConfiguration::name, projectile.GetParticleName())},
     fTable{table},
-    fProjectileID{Projectile::CRMCID(projectile)},
+    fProjectileID{projectile.GetPDGEncoding()},
     fProjectileMassNumber{Projectile::MassNumber(projectile)},
     fProjectileDefinition{&projectile},
     fGeant4Store{std::move(geant4Store)},
     fGeant4Last{},
     fTransitionMin{transitionMin},
     fTransitionMax{transitionMax} {
-    if (fGeant4Store == nullptr or fGeant4Store->GetDataSetList().empty()) {
+    if (fGeant4Store == nullptr or fGeant4Store->GetDataSetList().empty()) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "{} has no Geant4 cross section for the inelastic process of '{}'.",
             AConfiguration::name, projectile.GetParticleName()));
@@ -60,8 +60,8 @@ auto InelasticCrossSectionDataSet<AConfiguration>::IsIsoApplicable(
         return fGeant4Last->IsIsoApplicable(projectile, z, a, element, material);
     }
     return energy <= fTable.EnergyMax() and
-           fTable.ProjectileTabulated(fProjectileID) and
-           fTable.TargetTabulated({z, a});
+           fTable.ProjectileHasCRMCXS(fProjectileID) and
+           fTable.TargetHasCRMCXS(Projectile::TargetPDGID(z, a));
 }
 
 template<CRMCConfiguration AConfiguration>
@@ -72,7 +72,7 @@ auto InelasticCrossSectionDataSet<AConfiguration>::GetElementCrossSection(
         return fGeant4Last->GetElementCrossSection(projectile, z, material);
     }
     const auto element{FindElement(z, material)};
-    if (element == nullptr) {
+    if (element == nullptr) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "Cannot find the target element with Z={} for the {} cross-section blend.",
             z, AConfiguration::name));
@@ -90,7 +90,7 @@ auto InelasticCrossSectionDataSet<AConfiguration>::GetIsoCrossSection(
     if (energy <= fTransitionMin) {
         return fGeant4Last->GetIsoCrossSection(projectile, z, a, isotope, element, material);
     }
-    const auto crmcCrossSection{fTable.CrossSection(fProjectileID, {z, a}, energy)};
+    const auto crmcCrossSection{fTable.CrossSection(fProjectileID, Projectile::TargetPDGID(z, a), energy)};
     if (energy >= fTransitionMax) {
         return crmcCrossSection;
     }
@@ -114,7 +114,7 @@ auto InelasticCrossSectionDataSet<AConfiguration>::SelectIsotope(
     const auto [geant4Rate, crmcRate]{
         ElementCrossSectionRates(projectile, *element, nullptr, energy)};
     const auto totalRate{geant4Rate + crmcRate};
-    if (totalRate <= 0) {
+    if (totalRate <= 0) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "{} has a non-positive target cross section during the transition.",
             AConfiguration::name));
@@ -167,7 +167,8 @@ auto InelasticCrossSectionDataSet<AConfiguration>::CRMCElementCrossSection(
     for (int i{}; i < isotopeCount; ++i) {
         const auto isotope{element.GetIsotope(i)};
         crossSection += abundance[i] * fTable.CrossSection(
-                                           fProjectileID, {isotope->GetZ(), isotope->GetN()}, energy);
+                                           fProjectileID,
+                                           Projectile::TargetPDGID(isotope->GetZ(), isotope->GetN()), energy);
     }
     return crossSection;
 }
@@ -181,7 +182,8 @@ auto InelasticCrossSectionDataSet<AConfiguration>::SampleCRMCIsotope(
     for (int i{}; i < isotopeCount; ++i) {
         const auto isotope{element.GetIsotope(i)};
         total += abundance[i] * fTable.CrossSection(
-                                    fProjectileID, {isotope->GetZ(), isotope->GetN()}, energy);
+                                    fProjectileID,
+                                    Projectile::TargetPDGID(isotope->GetZ(), isotope->GetN()), energy);
     }
     if (total <= 0) {
         return element.GetIsotope(0);
@@ -191,7 +193,8 @@ auto InelasticCrossSectionDataSet<AConfiguration>::SampleCRMCIsotope(
     for (int i{}; i < isotopeCount; ++i) {
         const auto isotope{element.GetIsotope(i)};
         sum += abundance[i] * fTable.CrossSection(
-                                  fProjectileID, {isotope->GetZ(), isotope->GetN()}, energy);
+                                  fProjectileID,
+                                  Projectile::TargetPDGID(isotope->GetZ(), isotope->GetN()), energy);
         if (selected <= sum) {
             return isotope;
         }

@@ -101,7 +101,7 @@ private:
 
 private:
     const InelasticCrossSectionTable& fTable;              ///< Shared cross-section table.
-    int fProjectileID;                                     ///< CRMC projectile identifier.
+    int fProjectileID;                                     ///< Canonical PDG projectile identifier.
     int fProjectileMassNumber;                             ///< Projectile mass number.
     const G4ParticleDefinition* fProjectileDefinition;     ///< Projectile definition.
     std::unique_ptr<G4CrossSectionDataStore> fGeant4Store; ///< Owning snapshot of the Geant4 data sets.

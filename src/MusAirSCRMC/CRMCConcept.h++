@@ -22,41 +22,19 @@
 #include <ranges>
 #include <string_view>
 #include <type_traits>
-#include <vector>
 
 namespace MusAirSCRMC {
 
-/// @brief Interface required from a CRMC model service.
+/// @brief Common metadata required from every CRMC model configuration.
 ///
-/// The common Geant4 layer queries the supported projectiles and generates
-/// final states; the table generator queries the inelastic cross section. All
-/// service inputs and outputs use Geant4 units, and each service converts at
-/// its CRMC boundary.
-template<typename AService>
-concept CRMCService = requires(const AService& service, AService& mutableService,
-                               const typename AService::FinalState& finalState,
-                               std::vector<typename AService::FinalState>& finalStates) {
-    typename AService::FinalState;
-    finalState.pdgID;
-    finalState.momentum;
-    { service.ProjectileSupported(int{}) } -> std::convertible_to<bool>;
-    { mutableService.Generate(0., 0, 0, finalStates) } -> std::same_as<void>;
-    { mutableService.InelasticCrossSection(0., 0, 0) } -> std::convertible_to<double>;
-};
-
-/// @brief Interface required from a CRMC model configuration.
-///
-/// A configuration is stateless: all model constants are public static
-/// constexpr data members. The common Geant4 layer reads the model name,
-/// transition defaults, mass-number limit and table projectiles; the generator
-/// additionally reads the table defaults. Configurations may declare additional
-/// model-specific fields; this concept constrains only the common interface.
-/// Variant support is optional and is described by CRMCVariantConfiguration or
-/// CRMCVariantlessConfiguration.
+/// A configuration is stateless: all model data are public static constexpr
+/// data members. The common Geant4 layer reads the model name, transition
+/// defaults, mass-number limit and supported hadron projectiles; the table
+/// generator additionally reads the CRMC cross-section projectile list and
+/// table defaults. Configurations may declare additional model-specific
+/// fields; this concept constrains only the common metadata.
 template<typename AConfiguration>
-concept CRMCConfiguration = requires {
-    typename AConfiguration::Service;
-    requires CRMCService<typename AConfiguration::Service>;
+concept CRMCConfigurationBase = requires {
     { AConfiguration::name } -> std::convertible_to<std::string_view>;
     { AConfiguration::commandDirectory } -> std::convertible_to<std::string_view>;
     { AConfiguration::environmentScriptName } -> std::convertible_to<std::string_view>;
@@ -64,35 +42,60 @@ concept CRMCConfiguration = requires {
     { AConfiguration::minTransitionEnergy } -> std::convertible_to<double>;
     { AConfiguration::defaultTransitionMin } -> std::convertible_to<double>;
     { AConfiguration::defaultTransitionMax } -> std::convertible_to<double>;
-    { AConfiguration::maxNucleusMassNumber } -> std::convertible_to<int>;
+    { AConfiguration::maxSupportedNucleusMassNumber } -> std::convertible_to<int>;
     { AConfiguration::defaultPointCount } -> std::convertible_to<int>;
     { AConfiguration::defaultEnergyMin } -> std::convertible_to<double>;
     { AConfiguration::defaultEnergyMax } -> std::convertible_to<double>;
-    { AConfiguration::tableProjectiles } -> std::ranges::input_range;
+    { AConfiguration::supportedHadronProjectiles } -> std::ranges::input_range;
     requires std::convertible_to<
-        std::ranges::range_value_t<std::remove_cvref_t<decltype(AConfiguration::tableProjectiles)>>,
+        std::ranges::range_value_t<std::remove_cvref_t<decltype(AConfiguration::supportedHadronProjectiles)>>,
+        int>;
+    { AConfiguration::projectilesWithCRMCXS } -> std::ranges::input_range;
+    requires std::convertible_to<
+        std::ranges::range_value_t<std::remove_cvref_t<decltype(AConfiguration::projectilesWithCRMCXS)>>,
         int>;
 };
 
 /// @brief Interface required from a CRMC model configuration with model variants.
 ///
-/// A variant configuration declares an enum Variant member, constructs its
-/// service from a Variant and chooses the table-generation variant.
+/// A variant configuration declares an enum Variant member, chooses its
+/// CRMC cross-section table variant and returns model-specific service options
+/// for a Variant.
 template<typename AConfiguration>
 concept CRMCVariantConfiguration =
-    CRMCConfiguration<AConfiguration> and requires {
+    CRMCConfigurationBase<AConfiguration> and requires {
         typename AConfiguration::Variant;
         requires std::is_enum_v<typename AConfiguration::Variant>;
-        requires std::constructible_from<typename AConfiguration::Service, typename AConfiguration::Variant>;
-        { AConfiguration::tableVariant } -> std::convertible_to<typename AConfiguration::Variant>;
+        { AConfiguration::crmcXSVariant } -> std::convertible_to<typename AConfiguration::Variant>;
+        { AConfiguration::ServiceOptions(AConfiguration::crmcXSVariant) };
     };
+
+/// @brief Interface required from a variant configuration and its requested variant type.
+template<typename AConfiguration, typename AVariant>
+concept CRMCVariantConfigurationFor =
+    CRMCVariantConfiguration<AConfiguration> and
+    std::convertible_to<AVariant, typename AConfiguration::Variant>;
 
 /// @brief Interface required from a CRMC model configuration without model variants.
 ///
-/// A variantless configuration has a default-constructible service; the common
-/// Geant4 layer and generator construct it directly.
+/// A variantless configuration provides model-specific service options without
+/// a variant argument; the common Geant4 layer and generator construct the
+/// model service directly.
 template<typename AConfiguration>
 concept CRMCVariantlessConfiguration =
-    CRMCConfiguration<AConfiguration> and std::default_initializable<typename AConfiguration::Service>;
+    CRMCConfigurationBase<AConfiguration> and requires {
+        { AConfiguration::ServiceOptions() };
+    };
+
+/// @brief Complete CRMC model configuration.
+///
+/// A complete configuration provides the common metadata and model-specific
+/// service options in one of the forms described by CRMCVariantConfiguration
+/// or CRMCVariantlessConfiguration. Consumers that construct a CRMCService
+/// should constrain on this concept.
+template<typename AConfiguration>
+concept CRMCConfiguration =
+    CRMCConfigurationBase<AConfiguration> and
+    (CRMCVariantConfiguration<AConfiguration> or CRMCVariantlessConfiguration<AConfiguration>);
 
 } // namespace MusAirSCRMC

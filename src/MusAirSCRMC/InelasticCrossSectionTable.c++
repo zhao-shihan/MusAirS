@@ -56,7 +56,7 @@ InelasticCrossSectionTable::InelasticCrossSectionTable(const std::filesystem::pa
     fPointCount{},
     fValues{} {
     std::ifstream input{file};
-    if (not input) {
+    if (not input) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "Cannot open the inelastic cross-section table file '{}'.", file.string()));
     }
@@ -82,9 +82,9 @@ InelasticCrossSectionTable::InelasticCrossSectionTable(const std::filesystem::pa
 }
 
 auto InelasticCrossSectionTable::CrossSection(
-    int projectileID, const Nuclide& target, double energy) const -> double {
+    int projectileID, int targetID, double energy) const -> double {
     energy = std::clamp(energy, fEnergyMin, fEnergyMax);
-    const auto base{Offset(IndexOfProjectile(projectileID), IndexOfTarget(target))};
+    const auto base{Offset(IndexOfProjectile(projectileID), IndexOfTarget(targetID))};
     if (energy == fEnergyMin) {
         return fValues[base];
     }
@@ -106,17 +106,17 @@ auto InelasticCrossSectionTable::IndexOfProjectile(int projectileID) const -> in
         }
     }
     Mustard::Throw<std::runtime_error>(fmt::format(
-        "The CRMC projectile {} is not in the cross-section table.", projectileID));
+        "The projectile {} is not in the cross-section table.", projectileID));
 }
 
-auto InelasticCrossSectionTable::IndexOfTarget(const Nuclide& target) const -> int {
+auto InelasticCrossSectionTable::IndexOfTarget(int targetID) const -> int {
     for (int i{}; i < ssize(fTargets); ++i) {
-        if (fTargets[i] == target) {
+        if (fTargets[i] == targetID) {
             return i;
         }
     }
     Mustard::Throw<std::runtime_error>(fmt::format(
-        "The CRMC target nuclide ({}, {}) is not in the cross-section table.", target.z, target.a));
+        "The target {} is not in the cross-section table.", targetID));
 }
 
 auto InelasticCrossSectionTable::Offset(int projectileIndex, int targetIndex) const -> gsl::index {
@@ -148,7 +148,7 @@ auto InelasticCrossSectionTable::Split(std::string_view text, char delimiter) ->
 auto InelasticCrossSectionTable::ParseInt(std::string_view text) -> int {
     int value{};
     const auto [end, error]{std::from_chars(text.data(), text.data() + text.size(), value)};
-    if (error != std::errc{} or end != text.data() + text.size()) {
+    if (error != std::errc{} or end != text.data() + text.size()) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(
             fmt::format("Cannot parse the table integer value '{}'.", text));
     }
@@ -158,7 +158,7 @@ auto InelasticCrossSectionTable::ParseInt(std::string_view text) -> int {
 auto InelasticCrossSectionTable::ParseDouble(std::string_view text) -> double {
     double value{};
     const auto [end, error]{std::from_chars(text.data(), text.data() + text.size(), value)};
-    if (error != std::errc{} or end != text.data() + text.size() or not std::isfinite(value)) {
+    if (error != std::errc{} or end != text.data() + text.size() or not std::isfinite(value)) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(
             fmt::format("Cannot parse the table floating-point value '{}'.", text));
     }
@@ -196,16 +196,11 @@ auto InelasticCrossSectionTable::ReadMetadata(std::ifstream& input) -> Metadata 
         } else if (key == TableFormat::TargetsKey()) {
             metadata.targets.emplace();
             for (auto&& field : Split(value, ',')) {
-                const auto parts{Split(field, ':')};
-                if (ssize(parts) != 2) {
-                    Mustard::Geant4X::Exception<FatalException>(fmt::format(
-                        "Malformed target nuclide entry '{}' in the table metadata.", field));
-                }
-                metadata.targets->emplace_back(ParseInt(parts[0]), ParseInt(parts[1]));
+                metadata.targets->push_back(ParseInt(field));
             }
         }
     }
-    if (not foundHeader) {
+    if (not foundHeader) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(
             "The inelastic cross-section table header line is missing.");
     }
@@ -214,7 +209,7 @@ auto InelasticCrossSectionTable::ReadMetadata(std::ifstream& input) -> Metadata 
         not metadata.energyMin or *metadata.energyMin <= 0 or
         not metadata.energyMax or *metadata.energyMax <= *metadata.energyMin or
         not metadata.projectiles or metadata.projectiles->empty() or
-        not metadata.targets or metadata.targets->empty()) {
+        not metadata.targets or metadata.targets->empty()) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(
             "The inelastic cross-section table metadata is missing or invalid.");
     }
@@ -229,14 +224,14 @@ auto InelasticCrossSectionTable::ReadValues(std::ifstream& input, int expected) 
         if (line.empty()) {
             continue;
         }
-        if (std::ranges::count(line, ',') != 4) {
+        if (std::ranges::count(line, ',') != 3) [[unlikely]] {
             Mustard::Geant4X::Exception<FatalException>(
                 "The inelastic cross-section table contains a malformed data row.");
         }
         const auto value{Trim(std::string_view{line}.substr(line.rfind(',') + 1))};
         values.push_back(ParseDouble(value) * CLHEP::millibarn);
     }
-    if (ssize(values) != expected) {
+    if (ssize(values) != expected) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "The inelastic cross-section table has {} data rows, expected {}.", ssize(values), expected));
     }

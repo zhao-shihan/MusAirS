@@ -19,10 +19,10 @@
 #pragma once
 
 #include "MusAirSCRMC/CRMCConcept.h++"
+#include "MusAirSCRMC/CRMCService.h++"
 #include "MusAirSCRMC/HadronicInteraction.h++"
 #include "MusAirSCRMC/InelasticCrossSectionDataSet.h++"
 #include "MusAirSCRMC/InelasticCrossSectionTable.h++"
-#include "MusAirSCRMC/Nuclide.h++"
 #include "MusAirSCRMC/Projectile.h++"
 #include "MusAirSCRMC/TransitionMessenger.h++"
 
@@ -52,7 +52,7 @@
 
 #include "gtl/phmap.hpp"
 
-#include "envparse/parse.h++"
+#include "gsl/gsl"
 
 #include "fmt/format.h"
 
@@ -75,21 +75,21 @@ namespace MusAirSCRMC {
 /// hadronic processes by shared high-energy string model, validates each whole
 /// group, caps the high-energy string model at the transition upper edge, and
 /// registers one model instance for the group. For projectiles in the
-/// configuration's table projectile list, it also loads the pre-generated CRMC
-/// inelastic cross-section table and installs a data set: the Geant4 cross
-/// section is used below the transition lower edge, the Geant4 and CRMC cross
-/// sections are blended over the transition range, and the CRMC isotope-level
-/// cross section is used above it. Low-energy models and the Geant4 cross
-/// sections below the transition remain unchanged.
+/// configuration's projectilesWithCRMCXS list, it also loads the pre-generated
+/// CRMC inelastic cross-section table and installs a data set: the Geant4
+/// cross section is used below the transition lower edge, the Geant4 and CRMC
+/// cross sections are blended over the transition range, and the CRMC
+/// isotope-level cross section is used above it. Low-energy models and the
+/// Geant4 cross sections below the transition remain unchanged.
 ///
 /// Other model-supported positive projectiles use the CRMC final-state model
 /// (up to the model's mass-number limit) but keep Geant4 cross sections.
 /// Elastic scattering is not replaced and keeps the Geant4 models and cross
 /// sections. Photons, leptons and projectiles unsupported by the model remain on
-/// the Geant4 path. For each table projectile and each target
-/// isotope present in a placed geometry material (main world and parallel
-/// worlds), the loaded table must contain an entry; otherwise table validation
-/// is fatal.
+/// the Geant4 path. For each projectile in projectilesWithCRMCXS and each
+/// target isotope present in a placed geometry material (main world and
+/// parallel worlds), the loaded table must contain an entry; otherwise table
+/// validation is fatal.
 ///
 /// The transition range defaults to configuration-defined values and can be
 /// changed with the unit-bearing `TransitionMin` and `TransitionMax` commands in
@@ -100,12 +100,13 @@ class HadronPhysics : public G4VHadronPhysics {
 public:
     /// @brief Construct a variantless CRMC model physics constructor.
     /// @param verbose Geant4 verbose level.
-    explicit HadronPhysics(int verbose = 0);
+    explicit HadronPhysics(int verbose = 0)
+        requires CRMCVariantlessConfiguration<AConfiguration>;
     /// @brief Construct the CRMC model physics constructor for one model variant.
     /// @param variant Model variant.
     /// @param verbose Geant4 verbose level.
     template<typename AVariant>
-        requires std::constructible_from<typename AConfiguration::Service, AVariant>
+        requires CRMCVariantConfigurationFor<AConfiguration, AVariant>
     explicit HadronPhysics(AVariant variant, int verbose = 0);
 
     /// @brief Construct particles; the CRMC model adds no new particle definitions.
@@ -167,10 +168,10 @@ private:
     /// @param invalidHighModels High-energy models excluded by multiple-model processes.
     /// @return Candidate high-energy models and the number of skipped groups.
     auto SelectModelGroups(const ModelGroupMap& groups, const HighModelSet& invalidHighModels) -> std::pair<CandidateHighModels, int>;
-    /// @brief Select process entries that use the CRMC cross-section table.
+    /// @brief Select process entries whose projectile has a CRMC cross-section table.
     /// @param candidates Eligible high-energy models.
     /// @param groups Collected model groups.
-    /// @return Process entries with a tabulated projectile.
+    /// @return Process entries with a projectile in projectilesWithCRMCXS.
     auto SelectCrossSectionEntries(const CandidateHighModels& candidates, const ModelGroupMap& groups) const -> CrossSectionEntries;
     /// @brief Load the cross-section table and validate its model and projectile set.
     /// @return Path of the loaded table.
@@ -179,7 +180,7 @@ private:
     /// @param tableFile Path of the loaded table, used in error messages.
     auto ValidateTableTargets(const std::filesystem::path& tableFile) const -> void;
     /// @brief Install CRMC cross-section data sets on the selected processes.
-    /// @param entries Process entries with a tabulated projectile.
+    /// @param entries Process entries whose projectile has a CRMC cross-section table.
     /// @param tableFile Path of the loaded table, used in the log message.
     auto InstallCrossSectionDataSets(const CrossSectionEntries& entries, const std::filesystem::path& tableFile) -> void;
     /// @brief Register one CRMC interaction instance per candidate model group.
@@ -189,16 +190,16 @@ private:
     auto RegisterHadronicInteractions(const CandidateHighModels& candidates, const ModelGroupMap& groups) -> int;
     /// @brief Find and register the CRMC model for the owned model groups.
     auto RegisterModels() -> void;
+
     /// @brief Return the path of the pre-generated inelastic cross-section table.
     static auto TableFilePath() -> std::filesystem::path;
     /// @brief Return the materials used by placed geometry volumes.
     static auto GeometryMaterials() -> std::vector<const G4Material*>;
     /// @brief Recursively collect materials from a placed volume tree.
-    static auto CollectVolumeMaterials(const G4VPhysicalVolume& volume,
-                                       std::vector<const G4Material*>& materials) -> void;
+    static auto CollectVolumeMaterials(const G4VPhysicalVolume& volume, std::vector<const G4Material*>& materials) -> void;
 
 private:
-    std::unique_ptr<typename AConfiguration::Service> fService;                                       ///< Model service.
+    std::unique_ptr<CRMCService> fService;                                                            ///< CRMC service.
     std::vector<std::unique_ptr<HadronicInteraction<AConfiguration>>> fCRMCModels;                    ///< Registered CRMC models.
     std::vector<G4HadronicInteraction*> fHighEnergyModels;                                            ///< Capped high-energy models.
     std::unique_ptr<InelasticCrossSectionTable> fCrossSectionTable;                                   ///< Shared cross-section table.

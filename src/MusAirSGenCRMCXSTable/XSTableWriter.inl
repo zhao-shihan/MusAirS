@@ -34,50 +34,45 @@ auto XSTableWriter<AConfiguration>::Write(const std::vector<double>& values) con
             "Cannot write the inelastic cross-section table '{}': got {} values, expected {}.",
             fOutput.string(), ssize(values), expected));
     }
-    std::ofstream file{fOutput, std::ios::trunc};
-    if (not file) {
+    Mustard::File<std::FILE> file{fOutput, "w"};
+    if (not file.Opened()) {
         Mustard::Throw<std::runtime_error>(
             fmt::format("Cannot write the inelastic cross-section table file '{}'.", fOutput.string()));
     }
-    file << MusAirSCRMC::TableFormat::Title() << '\n';
-    file << "# " << MusAirSCRMC::TableFormat::ModelKey() << " = " << AConfiguration::name << '\n';
-    file << "# " << MusAirSCRMC::TableFormat::CRMCVersionKey() << " = " << MUSAIRS_CRMC_VERSION << '\n';
-    file << "# " << MusAirSCRMC::TableFormat::PointsKey() << " = " << fSpecification.PointCount() << '\n';
-    file << "# " << MusAirSCRMC::TableFormat::EnergyMinKey() << " = " << std::setprecision(17)
-         << fSpecification.EnergyMin() / CLHEP::GeV << '\n';
-    file << "# " << MusAirSCRMC::TableFormat::EnergyMaxKey() << " = " << std::setprecision(17)
-         << fSpecification.EnergyMax() / CLHEP::GeV << '\n';
-    file << "# " << MusAirSCRMC::TableFormat::EnergyUnitKey() << " = "
-         << MusAirSCRMC::TableFormat::EnergyUnit() << '\n';
-    file << "# " << MusAirSCRMC::TableFormat::CrossSectionUnitKey() << " = "
-         << MusAirSCRMC::TableFormat::CrossSectionUnit() << '\n';
-    file << "# " << MusAirSCRMC::TableFormat::EnergyIsPerNucleonKey() << " = "
-         << MusAirSCRMC::TableFormat::EnergyIsPerNucleon() << '\n';
-    file << "# " << MusAirSCRMC::TableFormat::ProjectilesKey() << " = ";
+    fmt::println(file, "{}", MusAirSCRMC::TableFormat::Title());
+    fmt::println(file, "# {} = {}", MusAirSCRMC::TableFormat::ModelKey(), AConfiguration::name);
+    fmt::println(file, "# {} = {}", MusAirSCRMC::TableFormat::CRMCVersionKey(), MUSAIRS_CRMC_VERSION);
+    fmt::println(file, "# {} = {}", MusAirSCRMC::TableFormat::CRMCPatchVersionKey(), MUSAIRS_CRMC_PATCH_VERSION);
+    fmt::println(file, "# {} = {}", MusAirSCRMC::TableFormat::PointsKey(), fSpecification.PointCount());
+    fmt::println(file, "# {} = {:.17g}", MusAirSCRMC::TableFormat::EnergyMinKey(), fSpecification.EnergyMin() / CLHEP::GeV);
+    fmt::println(file, "# {} = {:.17g}", MusAirSCRMC::TableFormat::EnergyMaxKey(), fSpecification.EnergyMax() / CLHEP::GeV);
+    fmt::println(file, "# {} = {}", MusAirSCRMC::TableFormat::EnergyUnitKey(), MusAirSCRMC::TableFormat::EnergyUnit());
+    fmt::println(file, "# {} = {}", MusAirSCRMC::TableFormat::CrossSectionUnitKey(), MusAirSCRMC::TableFormat::CrossSectionUnit());
+    fmt::println(file, "# {} = {}", MusAirSCRMC::TableFormat::EnergyIsPerNucleonKey(), MusAirSCRMC::TableFormat::EnergyIsPerNucleon());
+    fmt::print(file, "# {} = ", MusAirSCRMC::TableFormat::ProjectilesKey());
     for (int i{}; i < fSpecification.ProjectileCount(); ++i) {
         if (i != 0) {
-            file << ',';
+            fmt::print(file, ",");
         }
-        file << fSpecification.Projectiles()[i].id;
+        fmt::print(file, "{}", fSpecification.Projectiles()[i].id);
     }
-    file << '\n';
-    file << "# " << MusAirSCRMC::TableFormat::TargetsKey() << " = ";
+    fmt::print(file, "\n");
+    fmt::print(file, "# {} = ", MusAirSCRMC::TableFormat::TargetsKey());
     for (int i{}; i < fSpecification.TargetCount(); ++i) {
         if (i != 0) {
-            file << ',';
+            fmt::print(file, ",");
         }
-        file << fSpecification.Targets()[i].z << ':' << fSpecification.Targets()[i].a;
+        fmt::print(file, "{}", fSpecification.Targets()[i]);
     }
-    file << '\n';
-    file << MusAirSCRMC::TableFormat::Header() << '\n';
+    fmt::print(file, "\n");
+    fmt::println(file, "{}", MusAirSCRMC::TableFormat::Header());
 
     int row{};
     for (auto&& projectile : fSpecification.Projectiles()) {
         for (auto&& target : fSpecification.Targets()) {
             for (int point{}; point < fSpecification.PointCount(); ++point) {
-                file << projectile.id << ',' << target.z << ',' << target.a << ','
-                     << std::setprecision(12) << fSpecification.Energy(point) / CLHEP::GeV << ','
-                     << std::setprecision(17) << values[row++] / CLHEP::millibarn << '\n';
+                fmt::println(file, "{},{},{:.12g},{:.17g}",
+                             projectile.id, target, fSpecification.Energy(point) / CLHEP::GeV, values[row++] / CLHEP::millibarn);
             }
         }
     }

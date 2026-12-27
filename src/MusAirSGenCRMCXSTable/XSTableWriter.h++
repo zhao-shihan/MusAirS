@@ -20,18 +20,17 @@
 
 #include "MusAirSCRMC/CRMCConcept.h++"
 #include "MusAirSCRMC/TableFormat.h++"
-
 #include "MusAirSGenCRMCXSTable/XSTableSpecification.h++"
+
+#include "Mustard/IO/File.h++"
 #include "Mustard/IO/PrettyLog.h++"
 
 #include "CLHEP/Units/SystemOfUnits.h"
 
 #include "fmt/format.h"
 
+#include <cstdio>
 #include <filesystem>
-#include <fstream>
-#include <iomanip>
-#include <iterator>
 #include <stdexcept>
 #include <utility>
 #include <vector>

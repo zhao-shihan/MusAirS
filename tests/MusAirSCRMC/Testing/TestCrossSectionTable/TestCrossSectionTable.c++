@@ -47,6 +47,10 @@ auto IsClose(double actual, double expected, double relativeTolerance) -> bool {
 }
 
 auto WriteTable(const std::filesystem::path& file) -> void {
+    const auto nitrogenTarget{
+        MusAirSCRMC::Nuclide{7, 14}
+            .PDGID()
+    };
     std::ofstream output{file, std::ios::trunc};
     output << MusAirSCRMC::TableFormat::Title() << '\n';
     output << "# " << MusAirSCRMC::TableFormat::ModelKey() << " = TEST\n";
@@ -61,12 +65,12 @@ auto WriteTable(const std::filesystem::path& file) -> void {
     output << "# " << MusAirSCRMC::TableFormat::EnergyIsPerNucleonKey() << " = "
            << MusAirSCRMC::TableFormat::EnergyIsPerNucleon() << '\n';
     output << "# " << MusAirSCRMC::TableFormat::ProjectilesKey() << " = -211,2212\n";
-    output << "# " << MusAirSCRMC::TableFormat::TargetsKey() << " = 1:1,7:14\n";
+    output << "# " << MusAirSCRMC::TableFormat::TargetsKey() << " = 2212," << nitrogenTarget << '\n';
     output << MusAirSCRMC::TableFormat::Header() << '\n';
-    output << "-211,1,1,1,100\n-211,1,1,100,1000\n-211,1,1,10000,10000\n";
-    output << "-211,7,14,1,200\n-211,7,14,100,2000\n-211,7,14,10000,20000\n";
-    output << "2212,1,1,1,300\n2212,1,1,100,3000\n2212,1,1,10000,30000\n";
-    output << "2212,7,14,1,400\n2212,7,14,100,4000\n2212,7,14,10000,40000\n";
+    output << "-211,2212,1,100\n-211,2212,100,1000\n-211,2212,10000,10000\n";
+    output << "-211," << nitrogenTarget << ",1,200\n-211," << nitrogenTarget << ",100,2000\n-211," << nitrogenTarget << ",10000,20000\n";
+    output << "2212,2212,1,300\n2212,2212,100,3000\n2212,2212,10000,30000\n";
+    output << "2212," << nitrogenTarget << ",1,400\n2212," << nitrogenTarget << ",100,4000\n2212," << nitrogenTarget << ",10000,40000\n";
 }
 
 } // namespace TestCrossSectionTableSection
@@ -91,6 +95,11 @@ auto TestCrossSectionTable::Main(int argc, char* argv[]) const -> int {
     mp1::barrier(mp1::comm_world());
 
     const MusAirSCRMC::InelasticCrossSectionTable table{file};
+    constexpr auto protonTarget{2212};
+    const auto nitrogenTarget{
+        Nuclide{7, 14}
+            .PDGID()
+    };
     bool failed{};
     const auto check{[&failed](bool condition) {
         failed = failed or not condition;
@@ -100,22 +109,23 @@ auto TestCrossSectionTable::Main(int argc, char* argv[]) const -> int {
     check(table.ProjectileCount() == 2);
     check(table.TargetCount() == 2);
     check(table.PointCount() == 3);
-    check(not table.ProjectileTabulated(0));
-    check(table.ProjectileTabulated(-211));
-    check(table.ProjectileTabulated(2212));
-    check(not table.TargetTabulated({1, 2}));
-    check(table.TargetTabulated({1, 1}));
-    check(table.TargetTabulated({7, 14}));
+    check(not table.ProjectileHasCRMCXS(0));
+    check(table.ProjectileHasCRMCXS(-211));
+    check(table.ProjectileHasCRMCXS(2212));
+    check(not table.TargetHasCRMCXS(Nuclide{1, 2}.PDGID()));
+    check(not table.TargetHasCRMCXS(Nuclide{1, 1}.PDGID()));
+    check(table.TargetHasCRMCXS(protonTarget));
+    check(table.TargetHasCRMCXS(nitrogenTarget));
     check(IsClose(table.EnergyMin(), 1_GeV, 1e-12));
     check(IsClose(table.EnergyMax(), 10000_GeV, 1e-12));
-    check(IsClose(table.CrossSection(-211, {1, 1}, 1_GeV), 100. * mb, 1e-12));
-    check(IsClose(table.CrossSection(2212, {7, 14}, 100_GeV), 4000. * mb, 1e-12));
-    check(IsClose(table.CrossSection(-211, {1, 1}, 10_GeV),
+    check(IsClose(table.CrossSection(-211, protonTarget, 1_GeV), 100. * mb, 1e-12));
+    check(IsClose(table.CrossSection(2212, nitrogenTarget, 100_GeV), 4000. * mb, 1e-12));
+    check(IsClose(table.CrossSection(-211, protonTarget, 10_GeV),
                   std::sqrt(100. * 1000.) * mb, 1e-12));
-    check(IsClose(table.CrossSection(2212, {7, 14}, 1000. * CLHEP::GeV),
+    check(IsClose(table.CrossSection(2212, nitrogenTarget, 1000. * CLHEP::GeV),
                   std::sqrt(4000. * 40000.) * mb, 1e-12));
-    check(IsClose(table.CrossSection(-211, {1, 1}, 0.1_GeV), 100. * mb, 1e-12));
-    check(IsClose(table.CrossSection(2212, {7, 14}, 1e6_GeV), 40000. * mb, 1e-12));
+    check(IsClose(table.CrossSection(-211, protonTarget, 0.1_GeV), 100. * mb, 1e-12));
+    check(IsClose(table.CrossSection(2212, nitrogenTarget, 1e6_GeV), 40000. * mb, 1e-12));
 
     mp1::barrier(mp1::comm_world());
     if (mp1::comm_world().rank() == 0) {

@@ -19,36 +19,53 @@
 #include "MusAirSCRMC/Nuclide.h++"
 #include "MusAirSCRMC/Projectile.h++"
 
-#include "Mustard/Geant4X/Management/Exception.h++"
-
-#include "G4DynamicParticle.hh"
+#include "G4IonTable.hh"
 #include "G4ParticleDefinition.hh"
+#include "G4ParticleTable.hh"
 
-#include "fmt/format.h"
+#include "gsl/gsl"
 
 #include <cstdlib>
 
 namespace MusAirSCRMC {
 
-auto Projectile::CRMCID(const G4ParticleDefinition& projectile) -> int {
-    const auto pdgID{projectile.GetPDGEncoding()};
-    if (std::abs(pdgID) < Nuclide::PDGIonBase()) {
-        return pdgID;
+auto Projectile::TargetPDGID(int z, int a) -> int {
+    Expects((a == 1 and (z == 0 or z == 1)) or (a > 1 and 1 <= z and z <= a));
+    constexpr auto protonPDGID{2212};
+    constexpr auto neutronPDGID{2112};
+    if (z == 1 and a == 1) {
+        return protonPDGID;
     }
-    if (pdgID < 0) {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "The anti-nucleus '{}' (PDG ID {}) has no CRMC projectile identifier.",
-            projectile.GetParticleName(), pdgID));
+    if (z == 0 and a == 1) {
+        return neutronPDGID;
+    }
+    return Nuclide{z, a}.PDGID();
+}
+
+auto Projectile::ParticleDefinition(int pdgID) -> const G4ParticleDefinition* {
+    if (pdgID == 0) {
+        return nullptr;
+    }
+    const auto particleTable{G4ParticleTable::GetParticleTable()};
+    if (std::abs(pdgID) < Nuclide::PDGIonBase()) {
+        return particleTable->FindParticle(pdgID);
+    }
+    if (pdgID <= Nuclide::PDGIonBase()) {
+        return nullptr;
     }
     const auto nuclide{Nuclide::FromPDGID(pdgID)};
-    if (nuclide.z <= 0 or nuclide.a <= 0 or nuclide.z > nuclide.a or
-        Nuclide::FromCRMCID(nuclide.CRMCID()) != nuclide) {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "The nucleus '{}' (PDG ID {}) decodes to an invalid (Z, A) = ({}, {}); "
-            "it cannot be represented by the CRMC nuclear identifier.",
-            projectile.GetParticleName(), pdgID, nuclide.z, nuclide.a));
+    if (nuclide.a <= 1 or nuclide.z <= 0 or nuclide.z > nuclide.a or
+        nuclide.PDGID() != pdgID) {
+        return nullptr;
     }
-    return nuclide.CRMCID();
+    if (const auto particle{particleTable->FindParticle(pdgID)}) {
+        return particle;
+    }
+    const auto ion{particleTable->GetIonTable()->GetIon(nuclide.z, nuclide.a)};
+    if (ion != nullptr and ion->GetPDGEncoding() == pdgID) {
+        return ion;
+    }
+    return nullptr;
 }
 
 } // namespace MusAirSCRMC

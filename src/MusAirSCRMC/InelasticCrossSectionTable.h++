@@ -18,8 +18,6 @@
 
 #pragma once
 
-#include "MusAirSCRMC/Nuclide.h++"
-
 #include "Mustard/Parallel/ShmArray.h++"
 
 #include "gsl/gsl"
@@ -43,10 +41,10 @@ namespace MusAirSCRMC {
 /// energies the cross section is interpolated linearly in log energy and log
 /// cross section; energies outside the tabulated range are clamped to its edges.
 ///
-/// The metadata supplies the model name, energy grid, projectile IDs and target
-/// isotopes. Rows are read in the documented (projectile, target, energy) order;
-/// the loader validates the fields it needs, the CSV column count and the total
-/// row count.
+/// The metadata supplies the model name, energy grid, and canonical PDG
+/// projectile and target IDs. Rows are read in the documented (projectile,
+/// target, energy) order; the loader validates the fields it needs, the CSV
+/// column count and the total row count.
 class InelasticCrossSectionTable {
 public:
     /// @brief Load a table file.
@@ -55,19 +53,21 @@ public:
 
     /// @brief Return the model name recorded in the table metadata.
     auto ModelName() const -> const auto& { return fModel; }
-    /// @brief Return whether a signed CRMC projectile ID is tabulated.
-    auto ProjectileTabulated(int projectileID) const -> bool { return std::ranges::find(fProjectiles, projectileID) != fProjectiles.end(); }
-    /// @brief Return whether a target nuclide is tabulated.
-    auto TargetTabulated(const Nuclide& target) const -> bool { return std::ranges::find(fTargets, target) != fTargets.end(); }
+    /// @brief Return whether a projectile has a CRMC cross-section table entry.
+    /// @param projectileID Canonical PDG projectile identifier.
+    auto ProjectileHasCRMCXS(int projectileID) const -> bool { return std::ranges::find(fProjectiles, projectileID) != fProjectiles.end(); }
+    /// @brief Return whether a target has a CRMC cross-section table entry.
+    /// @param targetID Canonical PDG target identifier.
+    auto TargetHasCRMCXS(int targetID) const -> bool { return std::ranges::find(fTargets, targetID) != fTargets.end(); }
     /// @brief Return a cross section by log-log linear interpolation.
     ///
     /// Energies outside the tabulated range are clamped to its edges. The
     /// projectile and target must be tabulated.
-    /// @param projectileID Signed CRMC projectile ID.
-    /// @param target Target nuclide.
+    /// @param projectileID Canonical PDG projectile identifier.
+    /// @param targetID Canonical PDG target identifier.
     /// @param energy Kinetic energy per nucleon in Geant4 energy units.
     /// @return Cross section in Geant4 area units.
-    auto CrossSection(int projectileID, const Nuclide& target, double energy) const -> double;
+    auto CrossSection(int projectileID, int targetID, double energy) const -> double;
 
     /// @brief Return the lower edge of the tabulated energy range.
     auto EnergyMin() const -> auto { return fEnergyMin; }
@@ -86,12 +86,12 @@ private:
         std::optional<int> points;                   ///< Number of energy points.
         std::optional<double> energyMin;             ///< Lower energy per nucleon in Geant4 units.
         std::optional<double> energyMax;             ///< Upper energy per nucleon in Geant4 units.
-        std::optional<std::vector<int>> projectiles; ///< CRMC projectile IDs.
-        std::optional<std::vector<Nuclide>> targets; ///< Target nuclides.
+        std::optional<std::vector<int>> projectiles; ///< Canonical PDG projectile IDs.
+        std::optional<std::vector<int>> targets;     ///< Canonical PDG target IDs.
     };
 
     auto IndexOfProjectile(int projectileID) const -> int;
-    auto IndexOfTarget(const Nuclide& target) const -> int;
+    auto IndexOfTarget(int targetID) const -> int;
     auto Offset(int projectileIndex, int targetIndex) const -> gsl::index;
 
     static auto Trim(std::string_view text) -> std::string_view;
@@ -103,8 +103,8 @@ private:
 
 private:
     std::string fModel;                          ///< Model name from the table metadata.
-    std::vector<int> fProjectiles;               ///< Tabulated CRMC projectile IDs.
-    std::vector<Nuclide> fTargets;               ///< Tabulated target nuclides.
+    std::vector<int> fProjectiles;               ///< Tabulated canonical PDG projectile IDs.
+    std::vector<int> fTargets;                   ///< Tabulated canonical PDG target IDs.
     double fEnergyMin;                           ///< Lower tabulated energy per nucleon.
     double fEnergyMax;                           ///< Upper tabulated energy per nucleon.
     double fLogEnergyMin;                        ///< Natural logarithm of fEnergyMin.

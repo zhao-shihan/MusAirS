@@ -17,6 +17,7 @@
 // MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
 #include "MusAirSCRMC/EPOSLHCR/Configuration.h++"
+#include "MusAirSCRMC/HadronPhysics.h++"
 #include "MusAirSCRMC/Testing/TestEPOSLHCRConfiguration/TestEPOSLHCRConfiguration.h++"
 
 #include "Mustard/CLI/BasicCLI.h++"
@@ -25,6 +26,7 @@
 #include "Mustard/Utility/LiteralUnit.h++"
 
 #include <cstdlib>
+#include <type_traits>
 
 namespace MusAirS::Testing {
 
@@ -35,18 +37,23 @@ using namespace Mustard::LiteralUnit;
 static_assert(MusAirSCRMC::CRMCConfiguration<EPOSLHCR::Configuration>);
 static_assert(MusAirSCRMC::CRMCVariantConfiguration<EPOSLHCR::Configuration>);
 static_assert(not MusAirSCRMC::CRMCVariantlessConfiguration<EPOSLHCR::Configuration>);
+static_assert(not std::is_constructible_v<MusAirSCRMC::HadronPhysics<EPOSLHCR::Configuration>>);
 static_assert(EPOSLHCR::Configuration::name == "EPOS.LHC-R");
 static_assert(EPOSLHCR::Configuration::commandDirectory == "/MusAirS/Physics/CRMC/EPOS.LHC-R/");
 static_assert(EPOSLHCR::Configuration::environmentScriptName == "musairs-env-epos-lhc-r.sh");
-static_assert(EPOSLHCR::Configuration::maxEnergy == 1'000'000_GeV);
+static_assert(EPOSLHCR::Configuration::maxEnergy == 1_PeV);
 static_assert(EPOSLHCR::Configuration::minTransitionEnergy == 50_GeV);
 static_assert(EPOSLHCR::Configuration::defaultTransitionMin == 100_GeV);
 static_assert(EPOSLHCR::Configuration::defaultTransitionMax == 300_GeV);
-static_assert(EPOSLHCR::Configuration::maxNucleusMassNumber == 210);
-static_assert(EPOSLHCR::Configuration::tableProjectiles.size() == 12);
+static_assert(EPOSLHCR::Configuration::maxSupportedNucleusMassNumber == 210);
+static_assert(EPOSLHCR::Configuration::projectilesWithCRMCXS.size() == 12);
+static_assert(EPOSLHCR::Configuration::projectilesWithCRMCXS[8] == 1000010020);
+static_assert(EPOSLHCR::Configuration::supportedHadronProjectiles.size() == 8);
+static_assert(EPOSLHCR::Configuration::supportedHadronProjectiles.front() == -321);
+static_assert(EPOSLHCR::Configuration::crmcXSVariant == EPOSLHCR::Variant::Full);
 static_assert(EPOSLHCR::Configuration::defaultPointCount == 431);
 static_assert(EPOSLHCR::Configuration::defaultEnergyMin == 50_GeV);
-static_assert(EPOSLHCR::Configuration::defaultEnergyMax == 1'000'000_GeV);
+static_assert(EPOSLHCR::Configuration::defaultEnergyMax == 1_PeV);
 
 TestEPOSLHCRConfiguration::TestEPOSLHCRConfiguration() :
     Subprogram{"TestEPOSLHCRConfiguration", "Test EPOS.LHC-R configuration and CRMC configuration concepts."} {}

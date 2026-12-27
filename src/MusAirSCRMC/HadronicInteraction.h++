@@ -19,6 +19,7 @@
 #pragma once
 
 #include "MusAirSCRMC/CRMCConcept.h++"
+#include "MusAirSCRMC/CRMCService.h++"
 #include "MusAirSCRMC/Nuclide.h++"
 #include "MusAirSCRMC/Projectile.h++"
 
@@ -30,12 +31,9 @@
 #include "G4HadFinalState.hh"
 #include "G4HadProjectile.hh"
 #include "G4HadronicInteraction.hh"
-#include "G4IonTable.hh"
 #include "G4LorentzVector.hh"
 #include "G4NucleiProperties.hh"
 #include "G4Nucleus.hh"
-#include "G4ParticleDefinition.hh"
-#include "G4ParticleTable.hh"
 #include "G4String.hh"
 
 #include "gtl/phmap.hpp"
@@ -49,7 +47,7 @@
 
 namespace MusAirSCRMC {
 
-/// @brief Geant4 hadronic-interaction adapter for a CRMC model service.
+/// @brief Geant4 hadronic-interaction adapter for a CRMC service.
 ///
 /// The interaction is registered in place of the high-energy string model for a
 /// shared Geant4 model group. It converts the model's final states, received
@@ -62,9 +60,9 @@ namespace MusAirSCRMC {
 template<CRMCConfiguration AConfiguration>
 class HadronicInteraction : public G4HadronicInteraction {
 public:
-    /// @brief Construct the adapter for a model service.
-    /// @param service Model service.
-    explicit HadronicInteraction(typename AConfiguration::Service& service);
+    /// @brief Construct the adapter for a CRMC service.
+    /// @param service CRMC service.
+    explicit HadronicInteraction(CRMCService& service);
 
     /// @brief Generate Geant4 secondaries for one model interaction.
     /// @param projectile Incident projectile in the local frame.
@@ -86,15 +84,12 @@ public:
     auto GetFatalEnergyCheckLevels() const -> const std::pair<double, double> override;
 
 private:
-    static auto ParticleDefinition(int pdgID) -> G4ParticleDefinition*;
-
-private:
-    typename AConfiguration::Service& fService;                                ///< CRMC model service.
-    G4HadFinalState fFinalState;                                               ///< Reused Geant4 final state.
-    std::vector<typename AConfiguration::Service::FinalState> fFinalStateList; ///< Reused model final-state buffer.
-    bool fUnknownDropped;                                                      ///< Whether the last interaction dropped an unknown particle.
-    bool fEnergyDeficit;                                                       ///< Whether the last interaction deposited a significant energy deficit locally.
-    gtl::flat_hash_map<int, int> fUnknownCount;                                ///< Number of dropped particles per PDG ID.
+    CRMCService& fService;                                ///< CRMC service.
+    G4HadFinalState fFinalState;                          ///< Reused Geant4 final state.
+    std::vector<CRMCService::FinalState> fFinalStateList; ///< Reused model final-state buffer.
+    bool fUnknownDropped;                                 ///< Whether the last interaction dropped an unknown particle.
+    bool fEnergyDeficit;                                  ///< Whether the last interaction deposited a significant energy deficit locally.
+    gtl::flat_hash_map<int, int> fUnknownCount;           ///< Number of dropped particles per PDG ID.
 };
 
 } // namespace MusAirSCRMC

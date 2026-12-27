@@ -26,18 +26,30 @@ namespace MusAirSCRMCRNG {
 extern "C" {
 
 auto dranf_(double*) -> double {
-    return Mustard::Random::Uniform<double>{}(Mustard::Env::RandomEngine());
+    Mustard::Random::Uniform<double> uniform{};
+    auto& engine{Mustard::Env::RandomEngine()};
+    auto value{uniform(engine)};
+    while (value == 0.) {
+        value = uniform(engine);
+    }
+    return value;
 }
 
 auto rmmard_(double* vector, int* length, int*) -> void {
     Mustard::Random::Uniform<double> uniform{};
     auto& engine{Mustard::Env::RandomEngine()};
     for (int i{}; i < *length; ++i) {
-        vector[i] = uniform(engine);
+        auto value{uniform(engine)};
+        while (value == 0.) {
+            value = uniform(engine);
+        }
+        vector[i] = value;
     }
 }
 
-auto ranfgt_(double*) -> void {}
+auto ranfgt_(double* seed) -> void {
+    *seed = 1.;
+}
 
 auto ranfst_(double*) -> void {}
 

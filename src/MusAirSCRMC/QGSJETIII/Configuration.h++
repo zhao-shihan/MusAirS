@@ -19,46 +19,52 @@
 #pragma once
 
 #include "MusAirSCRMC/CRMCConcept.h++"
-#include "MusAirSCRMC/QGSJETIII/Service.h++"
+#include "MusAirSCRMC/CRMCService.h++"
 
 #include "Mustard/Utility/ClassSemanticHelper.h++"
 
 #include "CLHEP/Units/SystemOfUnits.h"
 
 #include <array>
+#include <span>
 #include <string_view>
 
 namespace MusAirSCRMC::QGSJETIII {
 
 /// @brief Compile-time QGSJET-III model configuration.
 ///
-/// All configuration fields are static constexpr data members; the
+/// All configuration data are public static constexpr data members; the
 /// configuration has no state and needs no instance. QGSJET-III has a single
 /// model variant.
 struct Configuration : Mustard::NonconstructibleBase {
-    using Service = QGSJETIII::Service;
+    // Common fields required by CRMCConfigurationBase.
 
-    // Common fields required by CRMCConfiguration.
-
-    static constexpr std::string_view name{"QGSJET-III"};                                                                          ///< CRMC model name.
-    static constexpr std::string_view commandDirectory{"/MusAirS/Physics/CRMC/QGSJET-III/"};                                       ///< UI directory of the transition commands.
-    static constexpr std::string_view environmentScriptName{"musairs-env-qgsjet-iii.sh"};                                          ///< Environment script for the CRMC inputs.
-    static constexpr double maxEnergy{1'000'000. * CLHEP::GeV};                                                                    ///< Maximum kinetic energy per nucleon.
-    static constexpr double minTransitionEnergy{50. * CLHEP::GeV};                                                                 ///< Minimum allowed transition lower edge.
-    static constexpr double defaultTransitionMin{100. * CLHEP::GeV};                                                               ///< Default transition lower edge.
-    static constexpr double defaultTransitionMax{300. * CLHEP::GeV};                                                               ///< Default transition upper edge.
-    static constexpr int maxNucleusMassNumber{208};                                                                                ///< Largest mass number supported by QGSJET-III.
-    static constexpr int defaultPointCount{431};                                                                                   ///< Default number of table energy points.
-    static constexpr double defaultEnergyMin{50. * CLHEP::GeV};                                                                    ///< Default lower table kinetic energy per nucleon.
-    static constexpr double defaultEnergyMax{1'000'000. * CLHEP::GeV};                                                             ///< Default upper table kinetic energy per nucleon.
-    static constexpr std::array<int, 12> tableProjectiles{-321, -211, 130, 211, 310, 321, 2112, 2212, 10020, 10030, 20030, 20040}; ///< Table projectile CRMC IDs, ordered by ID (K-, pi-, K0L, pi+, K0S, K+, n, p, d, t, He-3, alpha).
+    static constexpr std::string_view name{"QGSJET-III"};
+    static constexpr std::string_view commandDirectory{"/MusAirS/Physics/CRMC/QGSJET-III/"};
+    static constexpr std::string_view environmentScriptName{"musairs-env-qgsjet-iii.sh"};
+    static constexpr double maxEnergy{1 * CLHEP::PeV};
+    static constexpr double minTransitionEnergy{50. * CLHEP::GeV};
+    static constexpr double defaultTransitionMin{100. * CLHEP::GeV};
+    static constexpr double defaultTransitionMax{300. * CLHEP::GeV};
+    static constexpr int maxSupportedNucleusMassNumber{208};
+    static constexpr int defaultPointCount{431};
+    static constexpr double defaultEnergyMin{50. * CLHEP::GeV};
+    static constexpr double defaultEnergyMax{1 * CLHEP::PeV};
+    static constexpr std::array<int, 8> supportedHadronProjectiles{-321, -211, 130, 211, 310, 321, 2112, 2212};
+    static constexpr std::array<int, 12> projectilesWithCRMCXS{-321, -211, 130, 211, 310, 321, 2112, 2212, 1000010020, 1000010030, 1000020030, 1000020040};
 
     // Model-specific fields.
 
-    static constexpr int modelCode{13};                                ///< CRMC model code of QGSJET-III.
-    static constexpr double initializationEnergy{30000. * CLHEP::GeV}; ///< CRMC initialization energy.
-    static constexpr int hadronicEventCount{2};                        ///< Event count for hadronic generation.
-    static constexpr int crossSectionEventCount{1};                    ///< Event count for cross-section calculation.
+    static constexpr int modelCode{13};
+    static constexpr double initializationEnergy{30000. * CLHEP::GeV};
+    static constexpr int hadronicEventCount{2};
+    static constexpr int crossSectionEventCount{1};
+
+    /// @brief Return the CRMC service options for this configuration.
+    static constexpr auto ServiceOptions() -> CRMCService::Options {
+        return {modelCode, initializationEnergy, hadronicEventCount, crossSectionEventCount,
+                name, environmentScriptName, supportedHadronProjectiles, maxSupportedNucleusMassNumber};
+    }
 };
 
 static_assert(CRMCVariantlessConfiguration<Configuration>);

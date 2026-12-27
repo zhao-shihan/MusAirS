@@ -65,6 +65,20 @@ endif()
 set(_musairs_cmake_module_path "${CMAKE_MODULE_PATH}")
 list(REMOVE_ITEM _musairs_cmake_module_path "${MUSAIRS_CMAKE_MODULE_PATH}")
 set(MUSAIRS_CRMC_MINIMUM_REQUIRED 2.2.1)
+set(_musairs_crmc_patch_file
+    "${MUSAIRS_CMAKE_MODULE_PATH}/patches/crmc-v${MUSAIRS_CRMC_MINIMUM_REQUIRED}-musairs.patch")
+file(READ "${_musairs_crmc_patch_file}" _musairs_crmc_patch_text)
+string(REGEX MATCH "#define[ \t]+CRMC_MUSAIRS_PATCH_VERSION[ \t]+([0-9]+)"
+    _musairs_crmc_patch_version_match "${_musairs_crmc_patch_text}")
+if(NOT _musairs_crmc_patch_version_match)
+    message(FATAL_ERROR
+        "Cannot determine the CRMC patch version from '${_musairs_crmc_patch_file}'.")
+endif()
+set(MUSAIRS_CRMC_PATCH_VERSION "${CMAKE_MATCH_1}")
+unset(_musairs_crmc_patch_text)
+unset(_musairs_crmc_patch_version_match)
+file(SHA256 "${_musairs_crmc_patch_file}" _musairs_crmc_patch_sha256)
+string(SUBSTRING "${_musairs_crmc_patch_sha256}" 0 16 _musairs_crmc_patch_key)
 # Do not generate install rules for the CPM-built CRMC; MusAirS installs the
 # CRMC raw data and cross-section tables itself.
 if(DEFINED CMAKE_SKIP_INSTALL_RULES)
@@ -76,7 +90,8 @@ CPMFindPackage(
     VERSION ${MUSAIRS_CRMC_MINIMUM_REQUIRED}
     GIT_REPOSITORY https://gitlab.iap.kit.edu/AirShowerPhysics/crmc.git
     GIT_TAG v${MUSAIRS_CRMC_MINIMUM_REQUIRED}
-    PATCHES ${MUSAIRS_CMAKE_MODULE_PATH}/patches/crmc-v${MUSAIRS_CRMC_MINIMUM_REQUIRED}-musairs.patch
+    PATCHES ${_musairs_crmc_patch_file}
+    CUSTOM_CACHE_KEY "${MUSAIRS_CRMC_MINIMUM_REQUIRED}-${_musairs_crmc_patch_key}"
     OPTIONS
         "CRMC_STATIC ON"
         "CRMC_PROG OFF"

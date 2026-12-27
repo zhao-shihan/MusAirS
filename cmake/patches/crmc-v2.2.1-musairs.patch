@@ -1,7 +1,8 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 0f06c4e..aee75e9 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -55,8 +55,8 @@
+@@ -55,8 +55,8 @@ if (CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
    set (CMAKE_INSTALL_PREFIX $ENV{PWD} CACHE PATH "default install path" FORCE )
  endif()
  
@@ -12,7 +13,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
  MESSAGE (STATUS "install ${CMAKE_INSTALL_PREFIX}")
  
  ## The version number. Only nummeric PLEASE!
-@@ -80,7 +80,7 @@
+@@ -80,7 +80,7 @@ message("FFLAGS: ${CMAKE_FORTRAN_FLAGS}")
  #add some warning to the compiler flags
  FOREACH(lang C CXX Fortran)
    IF(CMAKE_${lang}_COMPILER_ID STREQUAL GNU)
@@ -21,7 +22,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
    ENDIF()
  ENDFOREACH()
  
-@@ -147,7 +147,7 @@
+@@ -147,7 +147,7 @@ ENDFOREACH()
  
  
  ## find packages
@@ -30,7 +31,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
    CACHE PATH "Module Path" FORCE)
  
  SET (CRMC_SOURCES
-@@ -164,7 +164,7 @@
+@@ -164,7 +164,7 @@ SET (CRMC_HEADERS
    src/OutputPolicyNone.h
    src/OutputPolicyLHE.h
    src/CRMCoptions.h
@@ -39,7 +40,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
  
  set(CMAKE_CXX_STANDARD 14)
  set(CMAKE_CXX_STANDARD_REQUIRED ON)
-@@ -206,10 +206,6 @@
+@@ -206,10 +206,6 @@ if (CRMC_ENABLE_ROOT)
  endif (CRMC_ENABLE_ROOT)
  
  
@@ -50,7 +51,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
  IF (CRMC_ENABLE_HepMC3)
  FIND_PACKAGE (HepMC3)
  if (HepMC3_FOUND)
-@@ -260,7 +256,12 @@
+@@ -260,7 +256,12 @@ if (HEPMC_FOUND)
  endif (HEPMC_FOUND)
  ENDIF (CRMC_ENABLE_HepMC)
  
@@ -64,7 +65,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
  
  FIND_PACKAGE (Fastjet COMPONENTS fastjet)
  if (Fastjet_FOUND)
-@@ -294,24 +295,25 @@
+@@ -294,24 +295,25 @@ configure_file(src/dpmjet/3.0-6/pythia6115dpm3v1.f-HEPMCTEMPLATE
  
  ## configure a header file to pass some of the CMake settings to the source code
  CONFIGURE_FILE (
@@ -93,7 +94,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 -  ${CMAKE_SOURCE_DIR}/src/models.F)
 +  ${PROJECT_SOURCE_DIR}/src/crmc-aaa.f
 +  ${PROJECT_SOURCE_DIR}/src/models.F
-+  ${PROJECT_SOURCE_DIR}/src/CRMCreseed.f)
++  ${PROJECT_SOURCE_DIR}/src/CRMCOutput.f)
  
  IF (NOT CRMC_EXT_RNDM)
 -  LIST(APPEND base_files ${CMAKE_SOURCE_DIR}/src/crmc-rndm.f)
@@ -101,7 +102,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
  ENDIF (NOT CRMC_EXT_RNDM)
  
  # The base and EPOS library used by all EGs (contain EPOS)
-@@ -347,7 +349,9 @@
+@@ -347,7 +349,9 @@ if (HepMC3_FOUND)
      TARGET_COMPILE_OPTIONS (Crmc PUBLIC ${RIVET_CXXFLAGS})
    endif(Rivet_FOUND)
  endif(HepMC3_FOUND)
@@ -112,7 +113,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
  if (Root_FOUND)
    TARGET_LINK_LIBRARIES (Crmc ${ROOT_LIBRARIES})
  endif (Root_FOUND)
-@@ -392,7 +396,7 @@
+@@ -392,7 +396,7 @@ IF (${dpmjet_count} GREATER 1)
  ENDIF()
  
  IF (CRMC_QGSJET01)
@@ -121,7 +122,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
    LIST(APPEND TABS qgsjet.dat)
    LIST(APPEND TABS qgsjet.ncs)
    LIST(APPEND STATIC_LIBS Qgsjet01)
-@@ -401,42 +405,42 @@
+@@ -401,42 +405,42 @@ IF (CRMC_QGSJET01)
  ENDIF (CRMC_QGSJET01)
  
  IF (CRMC_GHEISHA)
@@ -170,7 +171,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
    LIST(APPEND TABS dpmjpar.dat_higher_diff)
    LIST(APPEND TABS dpmjpar.dat)
    LIST(APPEND TABS CT14LL.pds)
-@@ -449,7 +453,7 @@
+@@ -449,7 +453,7 @@ IF (CRMC_DPMJET19)
    unset(CRMC_DPMJET06)
    MESSAGE("DPMJet 3-2019 enabled")
  ELSEIF (CRMC_DPMJET17)
@@ -179,7 +180,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
    LIST(APPEND TABS dpmjet.dat)
    LIST(APPEND TABS dpmjpar17.dat)
    LIST(APPEND TABS dpmCT14LL.pds)
-@@ -461,7 +465,7 @@
+@@ -461,7 +465,7 @@ ELSEIF (CRMC_DPMJET17)
    unset(CRMC_DPMJET06)
    MESSAGE("DPMJet 3-2017 enabled")
  ELSEIF (CRMC_DPMJET06)
@@ -188,7 +189,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
    LIST(APPEND TABS dpmjet.dat)
    LIST(APPEND TABS phojet_fitpar.dat)
    LIST(APPEND STATIC_LIBS Dpmjet06)
-@@ -477,7 +481,7 @@
+@@ -477,7 +481,7 @@ ENDIF (CRMC_DPMJET19)
  #put definition outside "if" because it is always in crmc.param file
  SET (QGSJETII_TABS "03")
  IF (CRMC_QGSJETII03)
@@ -197,7 +198,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
    LIST(APPEND TABS qgsdat-II-03.lzma)
    LIST(APPEND TABS sectnu-II-03)
    LIST(APPEND STATIC_LIBS QgsjetII03)
-@@ -487,7 +491,7 @@
+@@ -487,7 +491,7 @@ IF (CRMC_QGSJETII03)
  ENDIF (CRMC_QGSJETII03)
  
  IF (CRMC_QGSJETII04)
@@ -206,7 +207,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
    LIST(APPEND TABS qgsdat-II-04.lzma)
    LIST(APPEND TABS sectnu-II-04)
    LIST(APPEND STATIC_LIBS QgsjetII04)
-@@ -498,7 +502,7 @@
+@@ -498,7 +502,7 @@ IF (CRMC_QGSJETII04)
  ENDIF (CRMC_QGSJETII04)
  
  IF (CRMC_QGSJETIII)
@@ -215,7 +216,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
    LIST(APPEND TABS qgsdat-III.lzma)
    LIST(APPEND TABS sectnu-III)
    LIST(APPEND STATIC_LIBS QgsjetIII)
-@@ -509,14 +513,16 @@
+@@ -509,14 +513,16 @@ IF (CRMC_QGSJETIII)
  ENDIF (CRMC_QGSJETIII)
  
  get_property(HELPER SOURCE src/models.F PROPERTY COMPILE_DEFINITIONS)
@@ -237,7 +238,7 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
  
  if (CRMC_GEANT4 OR CRMC_GEANT4PHYS)
    # require Geant4
-@@ -562,29 +568,35 @@
+@@ -562,29 +568,35 @@ ENDIF (CRMC_PROG)
  
  ## installation
  # configure the parameter file
@@ -283,10 +284,60 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
    src/ak.h
    src/epos.incems
    src/epos.inchy
+diff --git a/src/CRMCOutput.f b/src/CRMCOutput.f
+new file mode 100644
+index 0000000..60eec68
+--- /dev/null
++++ b/src/CRMCOutput.f
+@@ -0,0 +1,6 @@
++      subroutine musairs_crmc_flush6()
++c Flush CRMC Fortran console output before redirecting standard output.
++      implicit none
++      flush(6)
++      return
++      end
+diff --git a/src/CRMCconfig.h.in b/src/CRMCconfig.h.in
+index e16e50f..241e537 100644
+--- a/src/CRMCconfig.h.in
++++ b/src/CRMCconfig.h.in
+@@ -5,6 +5,7 @@
+ #define CRMC_VERSION_PATCH @CRMC_VERSION_PATCH@
+ 
+ #cmakedefine CRMC_STATIC
++#cmakedefine CRMC_EXT_RNDM
+ 
+ #cmakedefine CRMC_EPOS
+ #cmakedefine CRMC_SIBYLL
 diff --git a/src/CRMCinterface.cc b/src/CRMCinterface.cc
+index 7de209e..dbece2f 100644
 --- a/src/CRMCinterface.cc
 +++ b/src/CRMCinterface.cc
-@@ -95,7 +95,6 @@
+@@ -4,6 +4,8 @@
+ #include <sstream>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <fcntl.h>
++#include <unistd.h>
+ #include <dlfcn.h>
+ #if defined(CRMC_DPMJET06) and defined(CRMC_DPMJET17)
+ # error "DPMJet 6 and 17 both enabled - please select only one version"
+@@ -24,12 +26,14 @@ CRMCinterface::CRMCinterface() :
+   crmc_set(NULL),
+   crmc_init(NULL),
+   crmc_xsection(NULL),
+-  fLibrary(NULL)
++  fLibrary(NULL),
++  fSavedStdout(-1)
+ {
+ }
+ 
+ CRMCinterface::~CRMCinterface()
+ {
++  if (fSavedStdout >= 0) restore_output();
+   if (fLibrary)
+     {
+       dlclose(fLibrary);
+@@ -95,7 +99,6 @@ bool CRMCinterface::init(int HEmodel)
          }
        libname << ".so";
        fLibrary = dlopen(libname.str().c_str(), RTLD_NOW);
@@ -294,71 +345,106 @@ diff --git a/src/CRMCinterface.cc b/src/CRMCinterface.cc
        if (!fLibrary )
  	  throw std::runtime_error("\n cannot open shared library "
  				   + libname.str() + "\'\n\n"
-@@ -145,3 +144,27 @@
+@@ -145,3 +148,51 @@ bool CRMCinterface::init(int HEmodel)
  #endif
    return 1;
  }
 +
-+void CRMCinterface::reseed(double seed)
++void CRMCinterface::flush6()
 +{
 +#ifdef CRMC_STATIC
-+  musairs_crmc_reseed_(&seed);
++  musairs_crmc_flush6_();
 +#else
 +  if (!fLibrary) throw std::runtime_error("CRMC library is not open.");
-+  typedef void (*reseed_t)(double*);
-+  reseed_t reseed = reinterpret_cast<reseed_t>(find_symbol("musairs_crmc_reseed_"));
-+  reseed(&seed);
++  typedef void (*flush6_t)();
++  reinterpret_cast<flush6_t>(find_symbol("musairs_crmc_flush6_"))();
 +#endif
 +}
 +
 +void CRMCinterface::quiet()
 +{
-+#ifdef CRMC_STATIC
-+  musairs_crmc_quiet_();
-+#else
-+  if (!fLibrary) throw std::runtime_error("CRMC library is not open.");
-+  typedef void (*quiet_t)();
-+  quiet_t quiet = reinterpret_cast<quiet_t>(find_symbol("musairs_crmc_quiet_"));
-+  quiet();
-+#endif
++  if (fSavedStdout >= 0) return;
++  flush6();
++  cout.flush();
++  fflush(stdout);
++  const int saved = dup(STDOUT_FILENO);
++  if (saved < 0) throw std::runtime_error("Cannot duplicate standard output.");
++  const int nullDescriptor = open("/dev/null", O_WRONLY);
++  if (nullDescriptor < 0 || dup2(nullDescriptor, STDOUT_FILENO) < 0)
++    {
++      if (nullDescriptor >= 0) close(nullDescriptor);
++      close(saved);
++      throw std::runtime_error("Cannot redirect standard output.");
++    }
++  close(nullDescriptor);
++  fSavedStdout = saved;
++}
++
++void CRMCinterface::restore_output()
++{
++  flush6();
++  cout.flush();
++  fflush(stdout);
++  if (fSavedStdout >= 0)
++    {
++      if (dup2(fSavedStdout, STDOUT_FILENO) < 0)
++        {
++          close(fSavedStdout);
++          fSavedStdout = -1;
++          throw std::runtime_error("Cannot restore standard output.");
++        }
++      close(fSavedStdout);
++      fSavedStdout = -1;
++    }
 +}
 diff --git a/src/CRMCinterface.h-HEPMC-TEMPLATE b/src/CRMCinterface.h-HEPMC-TEMPLATE
+index bf3e29b..9d1d223 100644
 --- a/src/CRMCinterface.h-HEPMC-TEMPLATE
 +++ b/src/CRMCinterface.h-HEPMC-TEMPLATE
 @@ -4,6 +4,9 @@
  
  #include <CRMCconfig.h>
  
-+#define CRMC_MUSAIRS_PATCH_VERSION 3
++#define CRMC_MUSAIRS_PATCH_VERSION 5
 +#define CRMC_MUSAIRS_PATCH_BASE_VERSION "2.2.1"
 +
  // to exchange data between fortran and c++
  
  #ifdef CRMC_STATIC
-@@ -21,6 +24,8 @@
+@@ -21,6 +24,7 @@ extern "C"
    void ainit_();
    void eposinput_(const char*,const int&);
    int  idtrafo_(const char*,const char*,const int&,const int&,const int&);
-+  void musairs_crmc_reseed_(double*);
-+  void musairs_crmc_quiet_();
++  void musairs_crmc_flush6_();
  }
  #endif
  
-@@ -182,6 +187,10 @@
+@@ -182,6 +186,10 @@ class CRMCinterface
    ~CRMCinterface();
    
    bool init(int HEmodel);
-+  /** Reseed the CRMC random number generators. */
-+  void reseed(double seed);
 +  /** Redirect CRMC Fortran console output to /dev/null. */
 +  void quiet();
++  /** Restore CRMC Fortran console output to its previous stream. */
++  void restore_output();
    /** Generate a single event 
     *
     * Parameters are 
+@@ -286,7 +294,9 @@ class CRMCinterface
+     
+  private:
+   void* fLibrary;
++  int fSavedStdout;
+ 
++  void flush6();
+   void* find_symbol(const char* sym);
+ 
+ };
 diff --git a/src/crmc-aaa.f b/src/crmc-aaa.f
+index a97b10d..680cc87 100644
 --- a/src/crmc-aaa.f
 +++ b/src/crmc-aaa.f
-@@ -256,10 +256,18 @@
+@@ -256,10 +256,18 @@ c     Input values
  c     Calculations of energy of the center-of-mass in the detector frame
        call idmass(1120,m2)      !target mass = proton
        m1=m2                     !projectile mass
@@ -378,10 +464,34 @@ diff --git a/src/crmc-aaa.f b/src/crmc-aaa.f
  
        e1=dsqrt(dble(m1)**2+pproj**2)
        e2=dsqrt(dble(m2)**2+ptarg**2)
+diff --git a/src/epos/epos-bas.f b/src/epos/epos-bas.f
+index 1453a3f..c3e5a56 100644
+--- a/src/epos/epos-bas.f
++++ b/src/epos/epos-bas.f
+@@ -11,6 +11,8 @@ c-----------------------------------------------------------------------
+       include 'epos.incho'
+       common/chnbcreate/ihnbcreate
+       common/record/maxrec(2),irecty(30,2)
++      integer irndmseq
++      common/eporansto2/irndmseq
+       common/cfacmss/facmss /cr3pomi/r3pomi,r4pomi/cifset/ifset
+       common /ems12/bidiba,amhdibar,iodiba  ! defaut iodiba=0. if iodiba=1, study H-Dibaryon
+       character*500 fndat,fnncs,fnIIdat,fnIIncs,fnII03dat,fnII03ncs
+@@ -85,6 +87,9 @@ c      common/cnparticip/jproj(2,mamx),jtarg(2,mamx),efluct(6,mamx)
+       data (wgss(7,i),i=1,7)/ .03511946,.08015809,.1215186,.1572032
+      *                       ,.1855384,.2051985,.2152639           /
+ 
++c Initialize the EPOS sequence index unused by the external RNG.
++      irndmseq=1
++
+       if(iop.eq.1)write(ifmt,'(a)')'default settings ...'
+       if(iop.eq.1)goto 1001
+       if(iop.eq.2)goto 1002
 diff --git a/src/qgsjetIII/CMakeLists.txt b/src/qgsjetIII/CMakeLists.txt
+index fa6c919..a1b49dd 100644
 --- a/src/qgsjetIII/CMakeLists.txt
 +++ b/src/qgsjetIII/CMakeLists.txt
-@@ -3,7 +3,7 @@
+@@ -3,7 +3,7 @@ INCLUDE_DIRECTORIES("${CMAKE_CURRENT_BINARY_DIR}")
  FILE(GLOB files
    ${CMAKE_CURRENT_SOURCE_DIR}/*.f
    ${CMAKE_CURRENT_BINARY_DIR}/*.f
@@ -391,6 +501,7 @@ diff --git a/src/qgsjetIII/CMakeLists.txt b/src/qgsjetIII/CMakeLists.txt
  #CHECK_CXX_COMPILER_FLAG("-std=c++17" COMPILER_CXX_MCMODEL)
  
 diff --git a/tabs/idt.dt b/tabs/idt.dt
+index fe86b30..9feb33b 100644
 --- a/tabs/idt.dt
 +++ b/tabs/idt.dt
 @@ -619,5 +619,5 @@
@@ -400,32 +511,3 @@ diff --git a/tabs/idt.dt b/tabs/idt.dt
 -       19         1000010040  99   402  1004  Alpha                 0  0   0   0  3.72700    2.00000   0.0000E+00  2  1  N
 +       19         1000020040  99   402  1004  Alpha                 0  0   0   0  3.72700    2.00000   0.0000E+00  2  1  N
      
-diff --git a/src/CRMCreseed.f b/src/CRMCreseed.f
-new file mode 100644
---- /dev/null
-+++ b/src/CRMCreseed.f
-@@ -0,0 +1,24 @@
-+      subroutine musairs_crmc_reseed(seed)
-+      implicit none
-+      double precision seed
-+      include "epos.inc"
-+      common/eporansto/diu0(100),iiseed(3)
-+      double precision diu0
-+      integer iiseed
-+      iwseed = 0
-+      iiseed(2) = 0
-+      iiseed(3) = 0
-+      seedj = seed
-+      call ranfini(seedi, iseqini, 1)
-+      call ranfini(seedj, iseqsim, 2)
-+      return
-+      end
-+
-+      subroutine musairs_crmc_quiet()
-+c Redirect CRMC Fortran console output to /dev/null.
-+      implicit none
-+      flush(6)
-+      close(6)
-+      open(unit=6, file='/dev/null', status='old', action='write')
-+      return
-+      end

@@ -23,15 +23,31 @@ namespace MusAirSCRMCRNG {
 /// @brief CRMC random-number entry points backed by the unified Mustard engine.
 ///
 /// CRMC is built with CRMC_EXT_RNDM and calls these Fortran-ABI functions.
-/// CRMC's sequence, seeding and state save/restore calls are no-ops.
+/// Seeding, sequence selection and state restore are no-ops; state save
+/// writes a deterministic positive placeholder seed.
 extern "C" {
-/// @brief Draw a uniform random number in [0, 1).
+/// @brief Draw a uniform random number in (0, 1).
+/// @param dummy Unused Fortran ABI argument.
+/// @return A uniform random number in (0, 1).
 auto dranf_(double* dummy) -> double;
-/// @brief Fill @p vector with uniform random numbers in [0, 1).
+/// @brief Fill @p vector with uniform random numbers in (0, 1).
+/// @param vector Output array.
+/// @param length Number of values to draw.
+/// @param sequence Ignored CRMC random sequence index.
 auto rmmard_(double* vector, int* length, int* sequence) -> void;
+/// @brief Write a deterministic positive placeholder seed (1).
+/// @param seed Output seed placeholder.
 auto ranfgt_(double* seed) -> void;
+/// @brief Ignore a restored random seed.
+/// @param seed Ignored seed.
 auto ranfst_(double* seed) -> void;
+/// @brief Ignore a random-state conversion request.
+/// @param seed Ignored seed.
 auto ranfcv_(double* seed) -> void;
+/// @brief Ignore a random-sequence initialization request.
+/// @param seed Ignored seed.
+/// @param sequence Ignored random sequence index.
+/// @param option Ignored initialization option.
 auto ranfini_(double* seed, int* sequence, int* option) -> void;
 } // extern "C"
 

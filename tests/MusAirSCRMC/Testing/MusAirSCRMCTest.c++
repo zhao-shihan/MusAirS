@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU General Public License along with
 // MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
+#include "MusAirSCRMC/Testing/TestCRMCQuiet/TestCRMCQuiet.h++"
+#include "MusAirSCRMC/Testing/TestCRMCUnifiedRNG/TestCRMCUnifiedRNG.h++"
 #include "MusAirSCRMC/Testing/TestCrossSectionTable/TestCrossSectionTable.h++"
 #include "MusAirSCRMC/Testing/TestEPOSLHCRConfiguration/TestEPOSLHCRConfiguration.h++"
 #include "MusAirSCRMC/Testing/TestEPOSLHCRCrossSection/TestEPOSLHCRCrossSection.h++"
@@ -23,11 +25,14 @@
 #include "MusAirSCRMC/Testing/TestProjectile/TestProjectile.h++"
 #include "MusAirSCRMC/Testing/TestQGSJETIIIConfiguration/TestQGSJETIIIConfiguration.h++"
 #include "MusAirSCRMC/Testing/TestQGSJETIIICrossSection/TestQGSJETIIICrossSection.h++"
+#include "MusAirSCRMC/Testing/TestXSTableWriter/TestXSTableWriter.h++"
 
 #include "Mustard/Application/SubprogramLauncher.h++"
 
 auto main(int argc, char* argv[]) -> int {
     Mustard::Application::SubprogramLauncher launcher;
+    launcher.AddSubprogram<MusAirS::Testing::TestCRMCQuiet>();
+    launcher.AddSubprogram<MusAirS::Testing::TestCRMCUnifiedRNG>();
     launcher.AddSubprogram<MusAirS::Testing::TestNuclide>();
     launcher.AddSubprogram<MusAirS::Testing::TestProjectile>();
     launcher.AddSubprogram<MusAirS::Testing::TestCrossSectionTable>();
@@ -35,5 +40,6 @@ auto main(int argc, char* argv[]) -> int {
     launcher.AddSubprogram<MusAirS::Testing::TestQGSJETIIICrossSection>();
     launcher.AddSubprogram<MusAirS::Testing::TestEPOSLHCRConfiguration>();
     launcher.AddSubprogram<MusAirS::Testing::TestEPOSLHCRCrossSection>();
+    launcher.AddSubprogram<MusAirS::Testing::TestXSTableWriter>();
     return launcher.Launch(argc, argv);
 }
