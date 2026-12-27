@@ -45,8 +45,9 @@
 // in that kinetic-energy interval; a graph is interpolated between its points.
 //
 // The numerical input is committed in data/primary-cosmic-ray/ (one header
-// row, then numeric rows); the column formats are documented in README.md and
-// in the docstring of scripts/make-gsf-spectrum-table.py.  The macro takes the
+// row, then numeric rows): the AMS-02 files have columns
+// R_min_GV,R_max_GV,flux_per_GV (or ...,ratio for the ratio tables), and the
+// GSF files have columns E_k_GeV,dPhi_dE_k.  The macro takes the
 // data directory and an optional output file; to regenerate an existing file,
 // remove it first and run from the build directory:
 //
@@ -131,8 +132,8 @@ auto OpenDataFile(const char* path) -> std::ifstream {
 
 // Read a CSV table with one header row and numeric data rows: the first
 // non-empty line is the column header and is skipped, every other non-empty
-// line is a row of `columns` comma-separated numbers.  The column order and
-// units are documented in README.md.  Returns an empty
+// line is a row of `columns` comma-separated numbers.  The column formats and
+// units are documented at the top of this file.  Returns an empty
 // vector on error.
 auto ReadNumericTable(const char* path, std::size_t columns) -> std::vector<std::vector<double>> {
     auto file{OpenDataFile(path)};

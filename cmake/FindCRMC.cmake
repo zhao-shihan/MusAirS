@@ -68,6 +68,13 @@ if(_crmc_patch_version_matches EQUAL 0 OR _crmc_base_version_matches EQUAL 0)
     return()
 endif()
 
+if(NOT EXISTS "${CRMC_INCLUDE_DIR}/CRMCconfig.h")
+    message(STATUS
+        "Ignoring the CRMC installation at '${CRMC_INCLUDE_DIR}': CRMCconfig.h is missing.")
+    set(CRMC_FOUND FALSE)
+    return()
+endif()
+
 file(STRINGS "${CRMC_INCLUDE_DIR}/CRMCconfig.h" _crmc_config_lines)
 list(FILTER _crmc_config_lines INCLUDE REGEX "^#define[ \t]+CRMC_EXT_RNDM[ \t]*$")
 list(LENGTH _crmc_config_lines _crmc_ext_rndm_matches)

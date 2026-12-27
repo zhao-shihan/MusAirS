@@ -69,7 +69,10 @@ auto XSTableGenerator<AConfiguration>::ComputeCrossSections(MusAirSCRMC::CRMCSer
         const auto& target{fSpecification.Targets()[targetIndex]};
         const auto energy{fSpecification.Energy(pointIndex)};
         const auto momentumPerNucleon{MusAirSCRMC::Projectile::MomentumPerNucleon(*projectile.definition, energy)};
-        Mustard::Env::RandomEngine().seed(static_cast<std::uint64_t>(task) + 1); // For reproducibility.
+        // The current QGSJet-III CRMC cross-section code retains a nuclear-radius
+        // state between calls, so hadron projectiles must be evaluated before
+        // nuclei. The projectile-major task order guarantees this.
+        Mustard::Env::RandomEngine().seed(static_cast<std::uint64_t>(task) + 1); // For parallel reproducibility.
         const auto crossSection{service.InelasticCrossSection(
             momentumPerNucleon, projectile.id, target)};
         if (not std::isfinite(crossSection) or crossSection <= 0) {

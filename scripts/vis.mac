@@ -44,7 +44,7 @@
 
 # Colors
 /vis/geometry/set/colour Atmosphere          0     1     1     1     0.005
-/vis/geometry/set/colour Earth               0     0     0     1     1
+/vis/geometry/set/colour Earth               0     0.545 0.353 0.169 1
 /vis/geometry/set/colour World               0     1     1     1     0.001
 
 /vis/scene/add/date

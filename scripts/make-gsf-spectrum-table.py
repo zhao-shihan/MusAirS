@@ -70,7 +70,7 @@ increasing kinetic energy.  The two columns are
     dPhi_dE_k    flux density, m^-2 s^-1 sr^-1 GeV^-1
 
 There are no comment lines; the provenance, units and conventions are
-documented here and in ``README.md``.
+documented here.
 
 Species definitions
 -------------------

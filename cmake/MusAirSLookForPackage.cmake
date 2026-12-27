@@ -77,8 +77,14 @@ endif()
 set(MUSAIRS_CRMC_PATCH_VERSION "${CMAKE_MATCH_1}")
 unset(_musairs_crmc_patch_text)
 unset(_musairs_crmc_patch_version_match)
+# CPM's default source-cache key hashes the origin arguments, which include the
+# patch file path passed through PATCH_COMMAND. Use a content-addressed patch
+# path so the default key changes with the patch contents.
+set(_musairs_crmc_patch_dir "${PROJECT_SOURCE_DIR}/.cache/musairs/patches")
+file(MAKE_DIRECTORY "${_musairs_crmc_patch_dir}")
 file(SHA256 "${_musairs_crmc_patch_file}" _musairs_crmc_patch_sha256)
-string(SUBSTRING "${_musairs_crmc_patch_sha256}" 0 16 _musairs_crmc_patch_key)
+set(_musairs_crmc_patch_copy "${_musairs_crmc_patch_dir}/${_musairs_crmc_patch_sha256}.patch")
+configure_file("${_musairs_crmc_patch_file}" "${_musairs_crmc_patch_copy}" COPYONLY)
 # Do not generate install rules for the CPM-built CRMC; MusAirS installs the
 # CRMC raw data and cross-section tables itself.
 if(DEFINED CMAKE_SKIP_INSTALL_RULES)
@@ -90,8 +96,7 @@ CPMFindPackage(
     VERSION ${MUSAIRS_CRMC_MINIMUM_REQUIRED}
     GIT_REPOSITORY https://gitlab.iap.kit.edu/AirShowerPhysics/crmc.git
     GIT_TAG v${MUSAIRS_CRMC_MINIMUM_REQUIRED}
-    PATCHES ${_musairs_crmc_patch_file}
-    CUSTOM_CACHE_KEY "${MUSAIRS_CRMC_MINIMUM_REQUIRED}-${_musairs_crmc_patch_key}"
+    PATCHES ${_musairs_crmc_patch_copy}
     OPTIONS
         "CRMC_STATIC ON"
         "CRMC_PROG OFF"

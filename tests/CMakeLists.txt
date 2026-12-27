@@ -22,10 +22,13 @@ add_executable(MusAirSTest
     ${MUSAIRS_TEST_SRC})
 target_include_directories(MusAirSTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(MusAirSTest PRIVATE MusAirS::Core)
+add_dependencies(MusAirSTest MusAirSCopyResources)
 musairs_apply_build_settings(MusAirSTest)
 
 add_test(NAME MusAirS.TestPhysicsListConfigurator COMMAND MusAirSTest TestPhysicsListConfigurator)
-set_tests_properties(MusAirS.TestPhysicsListConfigurator PROPERTIES TIMEOUT 120)
+set_tests_properties(MusAirS.TestPhysicsListConfigurator PROPERTIES
+    TIMEOUT 120
+    PASS_REGULAR_EXPRESSION "checks passed")
 
 if(MUSAIRS_USE_CRMC)
     file(GLOB_RECURSE MUSAIRS_CRMC_TEST_SRC CONFIGURE_DEPENDS
@@ -36,6 +39,7 @@ if(MUSAIRS_USE_CRMC)
         ${MUSAIRS_CRMC_TEST_SRC})
     target_include_directories(MusAirSCRMCTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_link_libraries(MusAirSCRMCTest PRIVATE MusAirS::Core)
+    add_dependencies(MusAirSCRMCTest MusAirSCopyResources)
     musairs_apply_build_settings(MusAirSCRMCTest)
 
     add_test(NAME MusAirSCRMC.TestNuclide COMMAND MusAirSCRMCTest TestNuclide)
@@ -44,11 +48,16 @@ if(MUSAIRS_USE_CRMC)
     add_test(NAME MusAirSCRMC.TestCrossSectionTable COMMAND MusAirSCRMCTest TestCrossSectionTable)
     add_test(NAME MusAirSCRMC.TestXSTableWriter COMMAND MusAirSCRMCTest TestXSTableWriter)
     add_test(NAME MusAirSCRMC.TestQGSJETIIIConfiguration COMMAND MusAirSCRMCTest TestQGSJETIIIConfiguration)
+    add_test(NAME MusAirSCRMC.TestInelasticCrossSectionDataSet COMMAND MusAirSCRMCTest TestInelasticCrossSectionDataSet)
     add_test(NAME MusAirSCRMC.TestQGSJETIIICrossSection
         COMMAND bash ${MUSAIRS_QGSJETIII_TEST_ENV_WRAPPER} $<TARGET_FILE:MusAirSCRMCTest> TestQGSJETIIICrossSection)
+    add_test(NAME MusAirSCRMC.TestHadronPhysicsTransition
+        COMMAND bash ${MUSAIRS_QGSJETIII_TEST_ENV_WRAPPER} $<TARGET_FILE:MusAirSCRMCTest> TestHadronPhysicsTransition)
     add_test(NAME MusAirSCRMC.TestEPOSLHCRConfiguration COMMAND MusAirSCRMCTest TestEPOSLHCRConfiguration)
     add_test(NAME MusAirSCRMC.TestEPOSLHCRCrossSection
         COMMAND bash ${MUSAIRS_EPOSLHCR_TEST_ENV_WRAPPER} $<TARGET_FILE:MusAirSCRMCTest> TestEPOSLHCRCrossSection)
+    add_test(NAME MusAirSCRMC.TestEPOSLHCRHadronPhysicsTransition
+        COMMAND bash ${MUSAIRS_EPOSLHCR_TEST_ENV_WRAPPER} $<TARGET_FILE:MusAirSCRMCTest> TestEPOSLHCRHadronPhysicsTransition)
     add_test(NAME MusAirSCRMC.TestCRMCQuiet
         COMMAND bash ${MUSAIRS_EPOSLHCR_TEST_ENV_WRAPPER} $<TARGET_FILE:MusAirSCRMCTest> TestCRMCQuiet)
     add_test(NAME MusAirSCRMC.TestCRMCVerbose
@@ -71,12 +80,34 @@ if(MUSAIRS_USE_CRMC)
         MusAirSCRMC.TestCrossSectionTable
         MusAirSCRMC.TestXSTableWriter
         MusAirSCRMC.TestQGSJETIIIConfiguration
+        MusAirSCRMC.TestInelasticCrossSectionDataSet
         MusAirSCRMC.TestEPOSLHCRConfiguration
         PROPERTIES TIMEOUT 120)
     set_tests_properties(
         MusAirSCRMC.TestQGSJETIIICrossSection
         MusAirSCRMC.TestEPOSLHCRCrossSection
+        MusAirSCRMC.TestHadronPhysicsTransition
+        MusAirSCRMC.TestEPOSLHCRHadronPhysicsTransition
         PROPERTIES TIMEOUT 300)
+    # CRMC turns fatal Fortran errors into process exits with status 0. Require
+    # each test to print its completion line so an early exit cannot pass CTest.
+    set_tests_properties(
+        MusAirSCRMC.TestNuclide
+        MusAirSCRMC.TestProjectile
+        MusAirSCRMC.TestCRMCUnifiedRNG
+        MusAirSCRMC.TestCrossSectionTable
+        MusAirSCRMC.TestXSTableWriter
+        MusAirSCRMC.TestQGSJETIIIConfiguration
+        MusAirSCRMC.TestQGSJETIIICrossSection
+        MusAirSCRMC.TestHadronPhysicsTransition
+        MusAirSCRMC.TestEPOSLHCRHadronPhysicsTransition
+        MusAirSCRMC.TestInelasticCrossSectionDataSet
+        MusAirSCRMC.TestEPOSLHCRConfiguration
+        MusAirSCRMC.TestEPOSLHCRCrossSection
+        MusAirSCRMC.TestCRMCQuiet
+        MusAirSCRMC.TestCRMCVerbose
+        MusAirSCRMC.TestCrossSectionTableMPI
+        PROPERTIES PASS_REGULAR_EXPRESSION "checks passed")
 endif()
 
 if(UNIX)
@@ -87,5 +118,7 @@ if(UNIX)
             ${CMAKE_CURRENT_BINARY_DIR}/regression
             ${MUSAIRS_QGSJETIII_BUILD_ENV_SCRIPT}
             ${MUSAIRS_EPOSLHCR_BUILD_ENV_SCRIPT})
-    set_tests_properties(MusAirS.Regression PROPERTIES TIMEOUT 1200)
+    set_tests_properties(MusAirS.Regression PROPERTIES
+        TIMEOUT 1200
+        PASS_REGULAR_EXPRESSION "All simulation regression tests passed")
 endif()

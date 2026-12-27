@@ -21,6 +21,9 @@
 #include "MusAirSCRMC/Testing/TestCrossSectionTable/TestCrossSectionTable.h++"
 #include "MusAirSCRMC/Testing/TestEPOSLHCRConfiguration/TestEPOSLHCRConfiguration.h++"
 #include "MusAirSCRMC/Testing/TestEPOSLHCRCrossSection/TestEPOSLHCRCrossSection.h++"
+#include "MusAirSCRMC/Testing/TestEPOSLHCRHadronPhysicsTransition/TestEPOSLHCRHadronPhysicsTransition.h++"
+#include "MusAirSCRMC/Testing/TestHadronPhysicsTransition/TestHadronPhysicsTransition.h++"
+#include "MusAirSCRMC/Testing/TestInelasticCrossSectionDataSet/TestInelasticCrossSectionDataSet.h++"
 #include "MusAirSCRMC/Testing/TestNuclide/TestNuclide.h++"
 #include "MusAirSCRMC/Testing/TestProjectile/TestProjectile.h++"
 #include "MusAirSCRMC/Testing/TestQGSJETIIIConfiguration/TestQGSJETIIIConfiguration.h++"
@@ -40,6 +43,9 @@ auto main(int argc, char* argv[]) -> int {
     launcher.AddSubprogram<MusAirS::Testing::TestQGSJETIIICrossSection>();
     launcher.AddSubprogram<MusAirS::Testing::TestEPOSLHCRConfiguration>();
     launcher.AddSubprogram<MusAirS::Testing::TestEPOSLHCRCrossSection>();
+    launcher.AddSubprogram<MusAirS::Testing::TestEPOSLHCRHadronPhysicsTransition>();
+    launcher.AddSubprogram<MusAirS::Testing::TestHadronPhysicsTransition>();
+    launcher.AddSubprogram<MusAirS::Testing::TestInelasticCrossSectionDataSet>();
     launcher.AddSubprogram<MusAirS::Testing::TestXSTableWriter>();
     return launcher.Launch(argc, argv);
 }

@@ -263,6 +263,10 @@ add_custom_target(MusAirSCopyResources ALL
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${MUSAIRS_SCRIPTS_DIR} ${CMAKE_BINARY_DIR}
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${MUSAIRS_DATA_DIR} ${CMAKE_BINARY_DIR}/data
     COMMENT "Copying MusAirS scripts and data to the build directory")
+add_dependencies(MusAirS MusAirSCopyResources)
+if(MUSAIRS_USE_CRMC)
+    add_dependencies(MusAirSGenCRMCXSTable MusAirSCopyResources)
+endif()
 
 # Build the example primary cosmic-ray spectra and install the resulting ROOT
 # file next to the example macros. The builder requires explicit input and

@@ -69,10 +69,8 @@ auto HadronicInteraction<AConfiguration>::ApplyYourself(const G4HadProjectile& p
     }
 
 #if MUSAIRS_CRMC_STRICT_ENERGY_CHECK
-    auto finalEnergy{localEnergyDeposit};
-    for (auto&& finalState : std::as_const(fFinalStateList)) {
-        finalEnergy += finalState.momentum.e();
-    }
+    // Dropped unknown particles are already included in localEnergyDeposit.
+    const auto finalEnergy{localEnergyDeposit + knownFinalEnergy};
     if (std::abs(finalEnergy - initialEnergy) > 1e-3 * initialEnergy) [[unlikely]] {
         Mustard::Geant4X::Exception<JustWarning>(fmt::format(
             "{} final-state energy {:.6g} GeV differs from the initial energy {:.6g} GeV.",

@@ -54,7 +54,11 @@ namespace MusAirSGenCRMCXSTable {
 /// hands the completed cross sections to XSTableWriter on the global root. Each
 /// point is evaluated after reseeding the unified random engine with a
 /// deterministic seed derived from its global task index, so the table does not
-/// depend on the MPI process count or the task schedule. This class is the
+/// depend on the MPI process count. The current QGSJet-III CRMC implementation
+/// retains a nuclear-radius state between cross-section evaluations, so hadron
+/// projectiles must be evaluated before nuclei: the specification's
+/// projectile-major order guarantees this, but do not reorder or filter the
+/// tasks for QGSJet-III without revalidating the table. This class is the
 /// producer side only; it does not load tables and does not use the runtime
 /// table class.
 /// @tparam AConfiguration CRMC model configuration.
