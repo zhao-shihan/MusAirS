@@ -35,6 +35,9 @@
 #include "Mustard/Utility/LiteralUnit.h++"
 
 #include "G4GeometryManager.hh"
+#if MUSAIRS_SUPPRESS_HAD_QGSPARTICIPANTS_002
+#    include "G4UImanager.hh"
+#endif
 
 #include "muc/utility"
 
@@ -76,6 +79,18 @@ auto main(int argc, char* argv[]) -> int {
     runManager.SetUserInitialization(new MusAirS::ActionInitialization);
     // Instantiate analysis
     MusAirS::Analysis analysis;
+#if MUSAIRS_SUPPRESS_HAD_QGSPARTICIPANTS_002
+    // Suppress the noisy negative projectile mass-squared warning emitted by
+    // G4QGSParticipants. Geant4 clamps the small negative value to zero and
+    // continues.
+    const auto commandStatus{G4UImanager::GetUIpointer()->ApplyCommand(
+        "/control/exception/maxExceptionWarning HAD_QGSPARTICIPANTS_002 0")};
+    if (commandStatus != 0) [[unlikely]] {
+        Mustard::MasterPrintLn<'W'>(
+            "Cannot set the Geant4 HAD_QGSPARTICIPANTS_002 warning limit (UI command status {}).",
+            commandStatus);
+    }
+#endif
     // Start UI session
     Mustard::Geant4X::MPIExecutive{}.StartSession(cli, MusAirS::defaultMacro);
     return EXIT_SUCCESS;

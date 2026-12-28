@@ -44,6 +44,7 @@ Common options:
 | `MUSAIRS_USE_CRMC` | `ON` | Enable CRMC support (Linux). |
 | `MUSAIRS_BUILD_TESTING` | `OFF` | Build the test suite. |
 | `MUSAIRS_CRMC_STRICT_ENERGY_CHECK` | `OFF` | Enable extra CRMC final-state energy diagnostics (debug option). |
+| `MUSAIRS_SUPPRESS_HAD_QGSPARTICIPANTS_002` | `ON` | Suppress Geant4's noisy `HAD_QGSPARTICIPANTS_002` negative-mass warning. |
 | `MUSAIRS_WERROR` | `OFF` | Treat compiler warnings as errors. |
 
 Other options are defined in `CMakeLists.txt`.
@@ -62,6 +63,8 @@ source <prefix>/share/MusAirS/musairs-env-epos-lhc-r.sh # EPOS.LHC-R, installed 
 The script tells MusAirS where to find that model's `crmc.param` and cross-section table. Use the physics list and the environment script for the same model. The default physics list is `QGSJET-III_FTFP_BERT` when CRMC is enabled and `FTFP_BERT` otherwise.
 
 CRMC prints its startup and event messages to standard output. MusAirS suppresses this output by default while keeping MusAirS output. Set `MUSAIRS_CRMC_VERBOSE=1` in the environment to show CRMC output. Any other value, or leaving the variable unset, keeps it silent. If CRMC fails to start, set `MUSAIRS_CRMC_VERBOSE=1` to see its messages.
+
+MusAirS suppresses Geant4's noisy `HAD_QGSPARTICIPANTS_002` warning by default. The QGS model emits it when finite-precision arithmetic makes the squared mass of a near-zero-mass projectile slightly negative; it is commonly seen for gamma-nuclear events. Geant4 clamps the value to zero and continues, but the warning is frequent and uninformative. Configure with `-DMUSAIRS_SUPPRESS_HAD_QGSPARTICIPANTS_002=OFF` to show it.
 
 `crmc.param` contains absolute paths. If you move a build or installation tree, rerun CMake and reinstall.
 
