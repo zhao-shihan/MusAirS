@@ -43,7 +43,7 @@
 
 namespace MusAirSCRMC {
 
-/// @brief Geant4 inelastic cross-section data set for a CRMC model.
+/// @brief Geant4 inelastic cross-section data set for one CRMC projectile.
 ///
 /// All energies use Geant4 energy units and all cross sections Geant4 area
 /// units. Below the transition lower edge the data set transparently proxies

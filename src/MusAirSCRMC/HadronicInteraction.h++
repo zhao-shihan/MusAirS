@@ -56,13 +56,21 @@ namespace MusAirSCRMC {
 /// without a Geant4 definition and a missing nuclear-remnant energy. This also
 /// protects the unknown-particle case from Geant4's fatal-energy resampling
 /// check.
+///
+/// Projectiles unsupported by the CRMC model are delegated to the original
+/// high-energy model above the transition upper edge. This lets one shared
+/// Geant4 model group contain CRMC-supported and CRMC-unsupported projectiles:
+/// the original high-energy model handles the unsupported projectiles below
+/// the transition upper edge and again above it through this fallback, up to
+/// the original high-energy model maximum.
 /// @tparam AConfiguration CRMC model configuration.
 template<CRMCConfiguration AConfiguration>
 class HadronicInteraction : public G4HadronicInteraction {
 public:
     /// @brief Construct the adapter for a CRMC service.
     /// @param service CRMC service.
-    explicit HadronicInteraction(CRMCService& service);
+    /// @param fallback Original high-energy model used for unsupported projectiles.
+    explicit HadronicInteraction(CRMCService& service, G4HadronicInteraction* fallback = nullptr);
 
     /// @brief Generate Geant4 secondaries for one model interaction.
     /// @param projectile Incident projectile in the local frame.
@@ -82,13 +90,19 @@ public:
     /// event-level energy balance.
     /// @return Relative and absolute energy-check levels.
     auto GetFatalEnergyCheckLevels() const -> const std::pair<double, double> override;
+    /// @brief Return the Geant4 energy-momentum check levels.
+    /// @return The fallback model's levels for a fallback interaction, or the base levels.
+    auto GetEnergyMomentumCheckLevels() const -> std::pair<double, double> override;
 
 private:
     CRMCService& fService;                                ///< CRMC service.
+    G4HadronicInteraction* fFallback;                     ///< Original high-energy model, or nullptr.
+    double fFallbackMaxEnergy;                            ///< Original high-energy model maximum energy.
     G4HadFinalState fFinalState;                          ///< Reused Geant4 final state.
     std::vector<CRMCService::FinalState> fFinalStateList; ///< Reused model final-state buffer.
     bool fUnknownDropped;                                 ///< Whether the last interaction dropped an unknown particle.
     bool fEnergyDeficit;                                  ///< Whether the last interaction deposited a significant energy deficit locally.
+    bool fFallbackUsed;                                   ///< Whether the last interaction used the fallback model.
     gtl::flat_hash_map<int, int> fUnknownCount;           ///< Number of dropped particles per PDG ID.
 };
 

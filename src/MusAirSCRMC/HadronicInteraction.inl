@@ -19,13 +19,16 @@
 namespace MusAirSCRMC {
 
 template<CRMCConfiguration AConfiguration>
-HadronicInteraction<AConfiguration>::HadronicInteraction(CRMCService& service) :
+HadronicInteraction<AConfiguration>::HadronicInteraction(CRMCService& service, G4HadronicInteraction* fallback) :
     G4HadronicInteraction{G4String{AConfiguration::name}},
     fService{service},
+    fFallback{fallback},
+    fFallbackMaxEnergy{fallback == nullptr ? 0. : fallback->GetMaxEnergy()},
     fFinalState{},
     fFinalStateList{},
     fUnknownDropped{false},
     fEnergyDeficit{false},
+    fFallbackUsed{false},
     fUnknownCount{} {}
 
 template<CRMCConfiguration AConfiguration>
@@ -34,10 +37,24 @@ auto HadronicInteraction<AConfiguration>::ApplyYourself(const G4HadProjectile& p
     fFinalState.SetStatusChange(stopAndKill);
     fUnknownDropped = false;
     fEnergyDeficit = false;
+    fFallbackUsed = false;
 
     const auto& definition{*projectile.GetDefinition()};
-    const Nuclide targetNuclide{target.GetZ_asInt(), target.GetA_asInt()};
     const auto projectileID{definition.GetPDGEncoding()};
+    if (projectileID == 0 or not fService.ProjectileSupported(projectileID)) {
+        const auto kineticEnergyPerNucleon{projectile.GetKineticEnergy() / Projectile::MassNumber(definition)};
+        if (fFallback == nullptr or
+            kineticEnergyPerNucleon <= fFallback->GetMaxEnergy() or
+            kineticEnergyPerNucleon > fFallbackMaxEnergy) [[unlikely]] {
+            Mustard::Geant4X::Exception<FatalException>(fmt::format(
+                "{} was selected for the unsupported projectile '{}' at {:.6g} GeV per nucleon.",
+                AConfiguration::name, definition.GetParticleName(), kineticEnergyPerNucleon / CLHEP::GeV));
+        }
+        fFallbackUsed = true;
+        return fFallback->ApplyYourself(projectile, target);
+    }
+
+    const Nuclide targetNuclide{target.GetZ_asInt(), target.GetA_asInt()};
     const auto targetID{Projectile::TargetPDGID(targetNuclide.z, targetNuclide.a)};
     const auto projectileMassNumber{Projectile::MassNumber(definition)};
     const auto pzPerNucleon{projectile.Get4Momentum().pz() / projectileMassNumber};
@@ -83,19 +100,39 @@ auto HadronicInteraction<AConfiguration>::ApplyYourself(const G4HadProjectile& p
 
 template<CRMCConfiguration AConfiguration>
 auto HadronicInteraction<AConfiguration>::IsApplicable(const G4HadProjectile& projectile, G4Nucleus&) -> bool {
-    const auto pdgID{projectile.GetDefinition()->GetPDGEncoding()};
+    const auto& definition{*projectile.GetDefinition()};
+    const auto pdgID{definition.GetPDGEncoding()};
     if (pdgID == 0) [[unlikely]] {
         return false; // GenericIon placeholder; an actual ion has its own PDG ID.
     }
-    return fService.ProjectileSupported(pdgID);
+    if (fService.ProjectileSupported(pdgID)) {
+        return true;
+    }
+    if (fFallback == nullptr) {
+        return false;
+    }
+    const auto kineticEnergyPerNucleon{projectile.GetKineticEnergy() / Projectile::MassNumber(definition)};
+    return kineticEnergyPerNucleon > fFallback->GetMaxEnergy() and
+           kineticEnergyPerNucleon <= fFallbackMaxEnergy;
 }
 
 template<CRMCConfiguration AConfiguration>
 auto HadronicInteraction<AConfiguration>::GetFatalEnergyCheckLevels() const -> const std::pair<double, double> {
+    if (fFallbackUsed and fFallback != nullptr) {
+        return fFallback->GetFatalEnergyCheckLevels();
+    }
     if (fUnknownDropped or fEnergyDeficit) {
         return {1., 1.e30 * CLHEP::GeV};
     }
     return G4HadronicInteraction::GetFatalEnergyCheckLevels();
+}
+
+template<CRMCConfiguration AConfiguration>
+auto HadronicInteraction<AConfiguration>::GetEnergyMomentumCheckLevels() const -> std::pair<double, double> {
+    if (fFallbackUsed and fFallback != nullptr) {
+        return fFallback->GetEnergyMomentumCheckLevels();
+    }
+    return G4HadronicInteraction::GetEnergyMomentumCheckLevels();
 }
 
 } // namespace MusAirSCRMC

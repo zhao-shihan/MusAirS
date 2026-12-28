@@ -36,6 +36,7 @@ auto XSTableGenerator<AConfiguration>::Run() -> void {
         }
     }()};
     const auto values{ComputeCrossSections(*service)};
+    mp1::barrier(mp1::comm_world());
     if (mp1::comm_world().rank() != 0) {
         return;
     }
@@ -61,10 +62,11 @@ auto XSTableGenerator<AConfiguration>::ComputeCrossSections(MusAirSCRMC::CRMCSer
     Mustard::Executor<int> executor{
         fmt::format("{} cross-section table", AConfiguration::name), "compute", "cross-section point"};
     executor.Run(taskCount, [&](int task) {
-        const auto pointIndex{task % pointCount};
-        const auto pairIndex{task / pointCount};
-        const auto targetIndex{pairIndex % targetCount};
-        const auto projectileIndex{pairIndex / targetCount};
+        const auto perProjectileTaskCount{targetCount * pointCount};
+        const auto projectileIndex{task / perProjectileTaskCount};
+        const auto rest{task % perProjectileTaskCount};
+        const auto pointIndex{rest % pointCount};
+        const auto targetIndex{rest / pointCount};
         const auto& projectile{fSpecification.Projectiles()[projectileIndex]};
         const auto& target{fSpecification.Targets()[targetIndex]};
         const auto energy{fSpecification.Energy(pointIndex)};

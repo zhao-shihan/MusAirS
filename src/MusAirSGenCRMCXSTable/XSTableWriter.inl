@@ -34,11 +34,52 @@ auto XSTableWriter<AConfiguration>::Write(const std::vector<double>& values) con
             "Cannot write the inelastic cross-section table '{}': got {} values, expected {}.",
             fOutput.string(), ssize(values), expected));
     }
-    Mustard::File<std::FILE> file{fOutput, "w"};
-    if (not file.Opened()) {
-        Mustard::Throw<std::runtime_error>(
-            fmt::format("Cannot write the inelastic cross-section table file '{}'.", fOutput.string()));
+    for (int i{}; i < ssize(values); ++i) {
+        if (not std::isfinite(values[i]) or values[i] <= 0) {
+            Mustard::Throw<std::runtime_error>(fmt::format(
+                "Cannot write the inelastic cross-section table '{}': value {} is invalid.",
+                fOutput.string(), i));
+        }
     }
+    WriteTable([&](std::FILE* file) {
+        int row{};
+        for (auto&& projectile : fSpecification.Projectiles()) {
+            for (auto&& target : fSpecification.Targets()) {
+                for (int point{}; point < fSpecification.PointCount(); ++point) {
+                    fmt::println(file, "{},{},{:.12g},{:.17g}",
+                                 projectile.id, target,
+                                 fSpecification.Energy(point) / CLHEP::GeV,
+                                 values[row] / CLHEP::millibarn);
+                    ++row;
+                }
+            }
+        }
+    });
+}
+
+template<MusAirSCRMC::CRMCConfiguration AConfiguration>
+template<std::invocable<std::FILE*> ARowWriter>
+auto XSTableWriter<AConfiguration>::WriteTable(ARowWriter&& writeRows) const -> void {
+    auto temporaryPath{fOutput};
+    temporaryPath += ".tmp";
+    bool committed{};
+    const auto removeTemporaryFile{gsl::finally([&] {
+        if (not committed) {
+            std::error_code muteRemoveError;
+            std::filesystem::remove(temporaryPath, muteRemoveError);
+        }
+    })};
+    std::FILE* file{std::fopen(temporaryPath.string().c_str(), "w")};
+    if (file == nullptr) {
+        Mustard::Throw<std::runtime_error>(fmt::format(
+            "Cannot open the temporary table file '{}'.", temporaryPath.string()));
+    }
+    bool fileOpen{true};
+    const auto closeFile{gsl::finally([&] {
+        if (fileOpen) {
+            std::fclose(file);
+        }
+    })};
     fmt::println(file, "{}", MusAirSCRMC::TableFormat::Title());
     fmt::println(file, "# {} = {}", MusAirSCRMC::TableFormat::ModelKey(), AConfiguration::name);
     fmt::println(file, "# {} = {}", MusAirSCRMC::TableFormat::CRMCVersionKey(), MUSAIRS_CRMC_VERSION);
@@ -66,16 +107,24 @@ auto XSTableWriter<AConfiguration>::Write(const std::vector<double>& values) con
     }
     fmt::print(file, "\n");
     fmt::println(file, "{}", MusAirSCRMC::TableFormat::Header());
-
-    int row{};
-    for (auto&& projectile : fSpecification.Projectiles()) {
-        for (auto&& target : fSpecification.Targets()) {
-            for (int point{}; point < fSpecification.PointCount(); ++point) {
-                fmt::println(file, "{},{},{:.12g},{:.17g}",
-                             projectile.id, target, fSpecification.Energy(point) / CLHEP::GeV, values[row++] / CLHEP::millibarn);
-            }
-        }
+    writeRows(file);
+    if (std::fflush(file) != 0) {
+        Mustard::Throw<std::runtime_error>(fmt::format(
+            "Cannot flush the temporary table file '{}'.", temporaryPath.string()));
     }
+    fileOpen = false;
+    if (std::fclose(file) != 0) {
+        Mustard::Throw<std::runtime_error>(fmt::format(
+            "Cannot close the temporary table file '{}'.", temporaryPath.string()));
+    }
+    std::error_code error;
+    std::filesystem::rename(temporaryPath, fOutput, error);
+    if (error) {
+        Mustard::Throw<std::runtime_error>(fmt::format(
+            "Cannot replace the table file '{}' with '{}': {}.",
+            fOutput.string(), temporaryPath.string(), error.message()));
+    }
+    committed = true;
 }
 
 } // namespace MusAirSGenCRMCXSTable

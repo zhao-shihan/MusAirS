@@ -50,8 +50,8 @@ struct Configuration : Mustard::NonconstructibleBase {
     static constexpr int defaultPointCount{431};
     static constexpr double defaultEnergyMin{50. * CLHEP::GeV};
     static constexpr double defaultEnergyMax{1 * CLHEP::PeV};
-    static constexpr std::array<int, 8> supportedHadronProjectiles{-321, -211, 130, 211, 310, 321, 2112, 2212};
-    static constexpr std::array<int, 12> projectilesWithCRMCXS{-321, -211, 130, 211, 310, 321, 2112, 2212, 1000010020, 1000010030, 1000020030, 1000020040};
+    static constexpr std::array<int, 10> supportedHadronProjectiles{-2212, -2112, -321, -211, 130, 211, 310, 321, 2112, 2212};
+    static constexpr std::array<int, 14> projectilesWithCRMCXS{-2212, -2112, -321, -211, 130, 211, 310, 321, 2112, 2212, 1000010020, 1000010030, 1000020030, 1000020040};
 
     // Model-specific fields.
 

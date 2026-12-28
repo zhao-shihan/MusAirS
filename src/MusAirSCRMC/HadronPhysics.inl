@@ -27,6 +27,7 @@ HadronPhysics<AConfiguration>::HadronPhysics(int verbose) // clang-format off
     fHighEnergyModels{},
     fCrossSectionTable{},
     fCrossSectionDataSets{},
+    fIonCrossSectionDataSets{},
     fTransitionMin{AConfiguration::defaultTransitionMin},
     fTransitionMax{AConfiguration::defaultTransitionMax},
     fMaxEnergy{CurrentMaxEnergy()},
@@ -45,6 +46,7 @@ HadronPhysics<AConfiguration>::HadronPhysics(AVariant variant, int verbose) :
     fHighEnergyModels{},
     fCrossSectionTable{},
     fCrossSectionDataSets{},
+    fIonCrossSectionDataSets{},
     fTransitionMin{AConfiguration::defaultTransitionMin},
     fTransitionMax{AConfiguration::defaultTransitionMax},
     fMaxEnergy{CurrentMaxEnergy()},
@@ -171,6 +173,10 @@ auto HadronPhysics<AConfiguration>::ApplyTransition() -> void {
         dataSet->TransitionMin(fTransitionMin);
         dataSet->TransitionMax(fTransitionMax);
     }
+    for (auto&& dataSet : fIonCrossSectionDataSets) {
+        dataSet->TransitionMin(fTransitionMin);
+        dataSet->TransitionMax(fTransitionMax);
+    }
 }
 
 template<CRMCConfiguration AConfiguration>
@@ -178,19 +184,11 @@ auto HadronPhysics<AConfiguration>::CollectModelGroups() const -> std::pair<Mode
     ModelGroupMap groups{};
     HighModelSet invalidHighModels{};
 
-    const auto hadronicParticle{[](const G4ParticleDefinition& particle) {
-        const auto& type{particle.GetParticleType()};
-        return type == "baryon" or type == "meson" or type == "nucleus" or type == "ion";
-    }};
-
     const auto particleTable{G4ParticleTable::GetParticleTable()};
     const auto particleIterator{particleTable->GetIterator()};
     particleIterator->reset();
     while ((*particleIterator)()) {
         const auto particle{particleIterator->value()};
-        if (not hadronicParticle(*particle)) {
-            continue;
-        }
         const auto processManager{particle->GetProcessManager()};
         if (processManager == nullptr) [[unlikely]] {
             continue;
@@ -232,11 +230,19 @@ auto HadronPhysics<AConfiguration>::CollectModelGroups() const -> std::pair<Mode
                     group.lowerModelMax = std::max(group.lowerModelMax, model->GetMaxEnergy());
                 }
             }
-            const auto pdgID{particle->GetPDGEncoding()};
-            if (pdgID != 0 and not fService->ProjectileSupported(pdgID)) {
-                group.ineligibleReason = fmt::format(
-                    "the projectile '{}' is not supported by {}", particle->GetParticleName(), AConfiguration::name);
-            }
+        }
+    }
+    for (auto&& [_1, group] : groups) {
+        if (not group.ineligibleReason.empty()) {
+            continue;
+        }
+        const auto supportedEntryPresent{std::ranges::any_of(group.entries, [this](const auto& entry) {
+            const auto pdgID{entry.projectile->GetPDGEncoding()};
+            return pdgID == 0 or fService->ProjectileSupported(pdgID);
+        })};
+        if (not supportedEntryPresent) {
+            group.ineligibleReason = fmt::format(
+                "no projectile is supported by {}", AConfiguration::name);
         }
     }
     return {std::move(groups), std::move(invalidHighModels)};
@@ -282,6 +288,20 @@ auto HadronPhysics<AConfiguration>::SelectCrossSectionEntries(
                 continue;
             }
             entries.push_back(entry);
+        }
+    }
+    return entries;
+}
+
+template<CRMCConfiguration AConfiguration>
+auto HadronPhysics<AConfiguration>::SelectIonCrossSectionEntries(
+    const CandidateHighModels& candidates, const ModelGroupMap& groups) const -> CrossSectionEntries {
+    CrossSectionEntries entries{};
+    for (auto&& high : candidates) {
+        for (auto&& entry : groups.at(high).entries) {
+            if (entry.projectile->GetPDGEncoding() == 0) {
+                entries.push_back(entry);
+            }
         }
     }
     return entries;
@@ -361,12 +381,35 @@ auto HadronPhysics<AConfiguration>::InstallCrossSectionDataSets(
 }
 
 template<CRMCConfiguration AConfiguration>
+auto HadronPhysics<AConfiguration>::InstallIonCrossSectionDataSets(
+    const CrossSectionEntries& entries) -> void {
+    fIonCrossSectionDataSets.reserve(entries.size());
+    for (auto&& entry : entries) {
+        const auto processStore{entry.process->GetCrossSectionDataStore()};
+        if (processStore == nullptr) [[unlikely]] {
+            Mustard::Geant4X::Exception<FatalException>(fmt::format(
+                "The shared ion inelastic process has no cross-section data store for {}.",
+                AConfiguration::name));
+        }
+        auto geant4Store{std::make_unique<G4CrossSectionDataStore>()};
+        for (auto&& data : std::as_const(processStore->GetDataSetList())) {
+            geant4Store->AddDataSet(data);
+        }
+        auto dataSet{std::make_unique<IonInelasticCrossSectionDataSet<AConfiguration>>(
+            *fCrossSectionTable, *fService, std::move(geant4Store),
+            fTransitionMin, fTransitionMax)};
+        processStore->AddDataSet(dataSet.get());
+        fIonCrossSectionDataSets.push_back(std::move(dataSet));
+    }
+}
+
+template<CRMCConfiguration AConfiguration>
 auto HadronPhysics<AConfiguration>::RegisterHadronicInteractions(
     const CandidateHighModels& candidates, const ModelGroupMap& groups) -> int {
     fCRMCModels.reserve(candidates.size());
     fHighEnergyModels.reserve(candidates.size());
     for (auto&& high : candidates) {
-        auto model{std::make_unique<HadronicInteraction<AConfiguration>>(*fService)};
+        auto model{std::make_unique<HadronicInteraction<AConfiguration>>(*fService, high)};
         model->SetMinEnergy(fTransitionMin);
         model->SetMaxEnergy(fMaxEnergy);
         for (auto&& entry : groups.at(high).entries) {
@@ -387,9 +430,10 @@ auto HadronPhysics<AConfiguration>::RegisterModels() -> void {
     const auto [groups, invalidHighModels]{CollectModelGroups()};
     const auto [candidateHighModels, skippedGroupCount]{SelectModelGroups(groups, invalidHighModels)};
     const auto crossSectionEntries{SelectCrossSectionEntries(candidateHighModels, groups)};
+    const auto ionCrossSectionEntries{SelectIonCrossSectionEntries(candidateHighModels, groups)};
 
     std::filesystem::path tableFile{};
-    if (not crossSectionEntries.empty()) {
+    if (not crossSectionEntries.empty() or not ionCrossSectionEntries.empty()) {
         tableFile = LoadCrossSectionTable();
     }
     ValidateTransitionLimits();
@@ -404,9 +448,10 @@ auto HadronPhysics<AConfiguration>::RegisterModels() -> void {
         "{}: registered {} for {} Geant4 model group(s); skipped {} group(s).",
         AConfiguration::name, AConfiguration::name, registeredGroupCount, skippedGroupCount);
 
-    if (not crossSectionEntries.empty()) {
+    if (not crossSectionEntries.empty() or not ionCrossSectionEntries.empty()) {
         ValidateTableTargets(tableFile);
         InstallCrossSectionDataSets(crossSectionEntries, tableFile);
+        InstallIonCrossSectionDataSets(ionCrossSectionEntries);
     }
 }
 

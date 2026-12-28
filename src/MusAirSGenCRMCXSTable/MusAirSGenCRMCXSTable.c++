@@ -122,7 +122,7 @@ auto main(int argc, char* argv[]) -> int {
 
     Mustard::CLI::MonteCarloCLI<> cli;
     cli->add_argument("--output")
-        .help("Output table file.")
+        .help("Output table file. Any existing file is replaced by a full regeneration.")
         .required()
         .nargs(1);
     cli->add_argument("--points")

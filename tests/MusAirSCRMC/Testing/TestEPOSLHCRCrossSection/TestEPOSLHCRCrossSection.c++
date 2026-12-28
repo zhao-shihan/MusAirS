@@ -90,22 +90,24 @@ auto TestEPOSLHCRCrossSection::Main(int argc, char* argv[]) const -> int {
     using MusAirSCRMC::Projectile;
     using MusAirSCRMC::EPOSLHCR::Configuration;
     MusAirSCRMC::CRMCService service{Configuration::ServiceOptions(MusAirSCRMC::EPOSLHCR::Variant::Full)};
-    const Nuclide heavyNuclide{82, 211};
-    const Nuclide leadNuclide{82, 208};
+    const Nuclide heaviestNuclide{82, Configuration::maxSupportedNucleusMassNumber};
+    const Nuclide tooHeavyNuclide{82, Configuration::maxSupportedNucleusMassNumber + 1};
+    const Nuclide lead209Nuclide{82, 209};
     if (service.ProjectileSupported(0) or
-        service.ProjectileSupported(-2212) or
-        service.ProjectileSupported(-2112) or
         service.ProjectileSupported(111) or
         service.ProjectileSupported(311) or
         service.ProjectileSupported(-311) or
         service.ProjectileSupported(-130) or
         service.ProjectileSupported(-310) or
-        service.ProjectileSupported(heavyNuclide.PDGID()) or
-        service.ProjectileSupported(-leadNuclide.PDGID()) or
+        service.ProjectileSupported(tooHeavyNuclide.PDGID()) or
+        service.ProjectileSupported(-heaviestNuclide.PDGID()) or
         service.ProjectileSupported(Nuclide{1, 1}.PDGID()) or
         service.ProjectileSupported(Nuclide{0, 1}.PDGID()) or
+        not service.ProjectileSupported(-2212) or
+        not service.ProjectileSupported(-2112) or
         not service.ProjectileSupported(-211) or
-        not service.ProjectileSupported(leadNuclide.PDGID())) {
+        not service.ProjectileSupported(lead209Nuclide.PDGID()) or
+        not service.ProjectileSupported(heaviestNuclide.PDGID())) {
         Mustard::PrintLn("The EPOS.LHC-R projectile-support boundary checks are incorrect.");
         return EXIT_FAILURE;
     }
@@ -126,6 +128,16 @@ auto TestEPOSLHCRCrossSection::Main(int argc, char* argv[]) const -> int {
     const auto protonTarget{Projectile::TargetPDGID(1, 1)};
     const auto neutronTarget{Projectile::TargetPDGID(0, 1)};
     const auto nitrogenTarget{Projectile::TargetPDGID(7, 14)};
+    if (service.TargetSupported(0) or
+        service.TargetSupported(-2212) or
+        service.TargetSupported(tooHeavyNuclide.PDGID()) or
+        not service.TargetSupported(protonTarget) or
+        not service.TargetSupported(neutronTarget) or
+        not service.TargetSupported(nitrogenTarget) or
+        not service.TargetSupported(heaviestNuclide.PDGID())) {
+        Mustard::PrintLn("The EPOS.LHC-R target-support boundary checks are incorrect.");
+        return EXIT_FAILURE;
+    }
     const auto kineticEnergy{300_GeV};
     constexpr auto reseedSeed{123456789ull};
     const auto protonMomentum{Projectile::MomentumPerNucleon(*G4Proton::Proton(), kineticEnergy)};
@@ -164,6 +176,20 @@ auto TestEPOSLHCRCrossSection::Main(int argc, char* argv[]) const -> int {
             Projectile::MomentumPerNucleon(*particle, kineticEnergy), projectileID, nitrogenTarget)};
         if (not std::isfinite(crossSection) or crossSection <= 0) {
             Mustard::PrintLn("Invalid EPOS.LHC-R cross section for projectile PDG ID {} on nitrogen: {} mb.",
+                             projectileID, crossSection / CLHEP::millibarn);
+            return EXIT_FAILURE;
+        }
+    }
+    for (auto&& projectileID : std::array{1000060120, -2212, heaviestNuclide.PDGID()}) {
+        const auto particle{Projectile::ParticleDefinition(projectileID)};
+        if (particle == nullptr) {
+            Mustard::PrintLn("No Geant4 particle definition for EPOS.LHC-R fast-cross-section projectile PDG ID {}.", projectileID);
+            return EXIT_FAILURE;
+        }
+        const auto crossSection{service.InelasticCrossSectionFast(
+            Projectile::MomentumPerNucleon(*particle, kineticEnergy), projectileID, nitrogenTarget)};
+        if (not std::isfinite(crossSection) or crossSection <= 0) {
+            Mustard::PrintLn("Invalid EPOS.LHC-R fast cross section for projectile PDG ID {} on nitrogen: {} mb.",
                              projectileID, crossSection / CLHEP::millibarn);
             return EXIT_FAILURE;
         }

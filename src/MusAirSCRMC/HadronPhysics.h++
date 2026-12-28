@@ -23,6 +23,7 @@
 #include "MusAirSCRMC/HadronicInteraction.h++"
 #include "MusAirSCRMC/InelasticCrossSectionDataSet.h++"
 #include "MusAirSCRMC/InelasticCrossSectionTable.h++"
+#include "MusAirSCRMC/IonInelasticCrossSectionDataSet.h++"
 #include "MusAirSCRMC/Projectile.h++"
 #include "MusAirSCRMC/TransitionMessenger.h++"
 
@@ -72,24 +73,31 @@ namespace MusAirSCRMC {
 /// @brief Hadron physics constructor that attaches a CRMC model to hadronic model groups.
 ///
 /// When ConstructProcess is called, the constructor scans Geant4's inelastic
-/// hadronic processes by shared high-energy string model, validates each whole
-/// group, caps the high-energy string model at the transition upper edge, and
-/// registers one model instance for the group. For projectiles in the
+/// hadronic processes by shared high-energy string model, validates the group
+/// structure and requires at least one CRMC-supported projectile, caps the
+/// high-energy string model at the transition upper edge, and registers one
+/// model instance for the group. For projectiles in the
 /// configuration's projectilesWithCRMCXS list, it also loads the pre-generated
 /// CRMC inelastic cross-section table and installs a data set: the Geant4
 /// cross section is used below the transition lower edge, the Geant4 and CRMC
 /// cross sections are blended over the transition range, and the CRMC
 /// isotope-level cross section is used above it. Low-energy models and the
-/// Geant4 cross sections below the transition remain unchanged.
+/// Geant4 cross sections below the transition remain unchanged. The shared
+/// ion inelastic process gets a data set that chooses the table or the fast
+/// CRMC cross section for each dynamically created ion.
 ///
-/// Other model-supported positive projectiles use the CRMC final-state model
-/// (up to the model's mass-number limit) but keep Geant4 cross sections.
-/// Elastic scattering is not replaced and keeps the Geant4 models and cross
-/// sections. Photons, leptons and projectiles unsupported by the model remain on
-/// the Geant4 path. For each projectile in projectilesWithCRMCXS and each
-/// target isotope present in a placed geometry material (main world and
-/// parallel worlds), the loaded table must contain an entry; otherwise table
-/// validation is fatal.
+/// Other model-supported positive projectiles use the CRMC final-state model and
+/// the fast CRMC cross section (up to the model's mass-number limit). A group
+/// can contain both CRMC-supported and CRMC-unsupported projectiles; the
+/// unsupported ones fall back to the original high-energy model above the
+/// transition upper edge. Elastic scattering is not replaced and keeps the
+/// Geant4 models and cross sections. Photons, leptons and projectiles unsupported
+/// by the model use the Geant4 path; unsupported members of an otherwise
+/// eligible group use the original high-energy model through the adapter's
+/// fallback above the transition upper edge. For each projectile in
+/// projectilesWithCRMCXS and each target isotope present in a placed geometry
+/// material (main world and parallel worlds), the loaded table must contain an
+/// entry; otherwise table validation is fatal.
 ///
 /// The transition range defaults to configuration-defined values and can be
 /// changed with the unit-bearing `TransitionMin` and `TransitionMax` commands in
@@ -173,6 +181,11 @@ private:
     /// @param groups Collected model groups.
     /// @return Process entries with a projectile in projectilesWithCRMCXS.
     auto SelectCrossSectionEntries(const CandidateHighModels& candidates, const ModelGroupMap& groups) const -> CrossSectionEntries;
+    /// @brief Select shared ion-inelastic processes for the dynamic ion data set.
+    /// @param candidates Eligible high-energy models.
+    /// @param groups Collected model groups.
+    /// @return Process entries for the GenericIon placeholder.
+    auto SelectIonCrossSectionEntries(const CandidateHighModels& candidates, const ModelGroupMap& groups) const -> CrossSectionEntries;
     /// @brief Load the cross-section table and validate its model and projectile set.
     /// @return Path of the loaded table.
     auto LoadCrossSectionTable() -> std::filesystem::path;
@@ -183,6 +196,9 @@ private:
     /// @param entries Process entries whose projectile has a CRMC cross-section table.
     /// @param tableFile Path of the loaded table, used in the log message.
     auto InstallCrossSectionDataSets(const CrossSectionEntries& entries, const std::filesystem::path& tableFile) -> void;
+    /// @brief Install dynamic ion cross-section data sets on the shared ion process.
+    /// @param entries Process entries for the GenericIon placeholder.
+    auto InstallIonCrossSectionDataSets(const CrossSectionEntries& entries) -> void;
     /// @brief Register one CRMC interaction instance per candidate model group.
     /// @param candidates Eligible high-energy models.
     /// @param groups Collected model groups.
@@ -199,18 +215,19 @@ private:
     static auto CollectVolumeMaterials(const G4VPhysicalVolume& volume, std::vector<const G4Material*>& materials) -> void;
 
 private:
-    std::unique_ptr<CRMCService> fService;                                                            ///< CRMC service.
-    std::vector<std::unique_ptr<HadronicInteraction<AConfiguration>>> fCRMCModels;                    ///< Registered CRMC models.
-    std::vector<G4HadronicInteraction*> fHighEnergyModels;                                            ///< Capped high-energy models.
-    std::unique_ptr<InelasticCrossSectionTable> fCrossSectionTable;                                   ///< Shared cross-section table.
-    std::vector<std::unique_ptr<InelasticCrossSectionDataSet<AConfiguration>>> fCrossSectionDataSets; ///< Installed cross-section data sets.
-    double fTransitionMin;                                                                            ///< Lower edge of the transition range.
-    double fTransitionMax;                                                                            ///< Upper edge of the transition range.
-    double fMaxEnergy;                                                                                ///< Effective maximum energy of the model.
-    double fTransitionMinLimit;                                                                       ///< Lower bound on the transition lower edge.
-    double fTransitionMaxLimit;                                                                       ///< Upper bound on the transition upper edge.
-    std::unique_ptr<TransitionMessenger<AConfiguration>> fMessenger;                                  ///< Transition range UI messenger.
-    bool fProcessConstructed;                                                                         ///< Whether ConstructProcess has run.
+    std::unique_ptr<CRMCService> fService;                                                                  ///< CRMC service.
+    std::vector<std::unique_ptr<HadronicInteraction<AConfiguration>>> fCRMCModels;                          ///< Registered CRMC models.
+    std::vector<G4HadronicInteraction*> fHighEnergyModels;                                                  ///< Capped high-energy models.
+    std::unique_ptr<InelasticCrossSectionTable> fCrossSectionTable;                                         ///< Shared cross-section table.
+    std::vector<std::unique_ptr<InelasticCrossSectionDataSet<AConfiguration>>> fCrossSectionDataSets;       ///< Installed cross-section data sets.
+    std::vector<std::unique_ptr<IonInelasticCrossSectionDataSet<AConfiguration>>> fIonCrossSectionDataSets; ///< Installed dynamic ion data sets.
+    double fTransitionMin;                                                                                  ///< Lower edge of the transition range.
+    double fTransitionMax;                                                                                  ///< Upper edge of the transition range.
+    double fMaxEnergy;                                                                                      ///< Effective maximum energy of the model.
+    double fTransitionMinLimit;                                                                             ///< Lower bound on the transition lower edge.
+    double fTransitionMaxLimit;                                                                             ///< Upper bound on the transition upper edge.
+    std::unique_ptr<TransitionMessenger<AConfiguration>> fMessenger;                                        ///< Transition range UI messenger.
+    bool fProcessConstructed;                                                                               ///< Whether ConstructProcess has run.
 };
 
 } // namespace MusAirSCRMC

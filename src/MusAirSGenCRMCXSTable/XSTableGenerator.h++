@@ -48,19 +48,19 @@ namespace MusAirSGenCRMCXSTable {
 
 /// @brief Compute and write a CRMC inelastic cross-section table for one model.
 ///
-/// The generator owns the output path and table specification. Run() creates
-/// the CRMC service with the configuration's crmcXSVariant, calls the service
-/// for every (projectile, target, energy) point using Mustard::Executor, and
-/// hands the completed cross sections to XSTableWriter on the global root. Each
-/// point is evaluated after reseeding the unified random engine with a
-/// deterministic seed derived from its global task index, so the table does not
-/// depend on the MPI process count. The current QGSJet-III CRMC implementation
-/// retains a nuclear-radius state between cross-section evaluations, so hadron
-/// projectiles must be evaluated before nuclei: the specification's
-/// projectile-major order guarantees this, but do not reorder or filter the
-/// tasks for QGSJet-III without revalidating the table. This class is the
-/// producer side only; it does not load tables and does not use the runtime
-/// table class.
+/// The generator owns the output path and table specification. Run() always
+/// computes the complete table: it creates the CRMC service with the configuration's
+/// crmcXSVariant, calls the service for every (projectile, target, energy) point
+/// using Mustard::Executor, and hands the complete cross sections to
+/// XSTableWriter on the global root. Each point is evaluated after reseeding the
+/// unified random engine with a deterministic seed derived from its global task
+/// index, so the table does not depend on the MPI process count. The current
+/// QGSJet-III CRMC implementation retains a nuclear-radius state between
+/// cross-section evaluations, so hadron projectiles must be evaluated before
+/// nuclei: the specification's projectile-major order guarantees this, and the
+/// tasks are never filtered or reordered for QGSJet-III.
+/// The generator never reads or reuses an existing output table. This class is
+/// the producer side only; it does not use the runtime table class.
 /// @tparam AConfiguration CRMC model configuration.
 template<MusAirSCRMC::CRMCConfiguration AConfiguration>
 class XSTableGenerator {
@@ -70,7 +70,8 @@ public:
     /// @param specification Table specification.
     XSTableGenerator(std::filesystem::path output, XSTableSpecification<AConfiguration> specification);
 
-    /// @brief Compute the complete table from the model service and write it on the global root.
+    /// @brief Compute the complete table and write it on the global root.
+    /// @throws std::runtime_error if CRMC returns an invalid cross section or the output cannot be written.
     auto Run() -> void;
 
 private:

@@ -22,16 +22,21 @@
 #include "MusAirSCRMC/TableFormat.h++"
 #include "MusAirSGenCRMCXSTable/XSTableSpecification.h++"
 
-#include "Mustard/IO/File.h++"
 #include "Mustard/IO/PrettyLog.h++"
 
 #include "CLHEP/Units/SystemOfUnits.h"
 
+#include "gsl/gsl"
+
 #include "fmt/format.h"
 
+#include <cmath>
+#include <concepts>
 #include <cstdio>
 #include <filesystem>
+#include <iterator>
 #include <stdexcept>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -39,9 +44,9 @@ namespace MusAirSGenCRMCXSTable {
 
 /// @brief Write a CRMC inelastic cross-section table text file.
 ///
-/// The writer formats the metadata and data rows from a completed specification
-/// and cross-section vector. It performs no computation and must be called on
-/// the global root.
+/// The writer formats the metadata and data rows from a completed cross-section
+/// vector. It performs no computation, writes the output through a temporary
+/// file in the destination directory, and must be called on the global root.
 /// @tparam AConfiguration CRMC model configuration.
 template<MusAirSCRMC::CRMCConfiguration AConfiguration>
 class XSTableWriter {
@@ -54,9 +59,13 @@ public:
     /// @brief Write the complete table file.
     /// @param values Complete table cross sections in Geant4 area units, ordered by
     /// projectile, then target, then increasing energy point.
-    /// @throws std::runtime_error if the file cannot be opened or the cross-section
-    ///         count does not match the specification.
+    /// @throws std::runtime_error if the cross-section count does not match the
+    ///         specification, a value is invalid, or the output cannot be written.
     auto Write(const std::vector<double>& values) const -> void;
+
+private:
+    template<std::invocable<std::FILE*> ARowWriter>
+    auto WriteTable(ARowWriter&& writeRows) const -> void;
 
 private:
     std::filesystem::path fOutput;                       ///< Output table file path.

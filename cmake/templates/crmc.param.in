@@ -18,4 +18,9 @@ fname inics      @CRMC_TABDIR@/epos.inics
 ! Λ_b⁰, D⁺, B_c⁺, D_s⁺, Ξ_c⁺, D⁰, τ⁻, Ω_c⁰, Λ_c⁺, Ξ_c⁰, π⁰, η and Σ⁰.
 MinDecayLength  1.5e-9
 
+! MusAirS uses CRMC's fast inelastic cross-section value for projectiles without
+! a full table. Keep isigma=0; isigma=2 replaces that value with the full
+! nucleus-nucleus calculation, which is very slow.
+set isigma 0
+
 EndEposInput

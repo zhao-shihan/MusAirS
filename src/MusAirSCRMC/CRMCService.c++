@@ -51,14 +51,16 @@ class CRMCService::Impl {
 public:
     explicit Impl(Options options);
     auto ProjectileSupported(int pdgID) const -> bool;
+    auto TargetSupported(int pdgID) const -> bool;
     auto InelasticCrossSection(double momentumPerNucleon, int projectileID, int targetID) -> double;
+    auto InelasticCrossSectionFast(double momentumPerNucleon, int projectileID, int targetID) -> double;
     auto Generate(double pzPerNucleon, int projectileID, int targetID, std::vector<FinalState>& out) -> void;
 
 private:
     auto EnvironmentPath(gsl::czstring description, gsl::czstring environmentVariable) -> std::filesystem::path;
     auto ParamFilePath() -> std::filesystem::path;
     template<std::invocable AFunctor>
-    auto SilenceCRMC(bool silent, AFunctor&& function) -> decltype(auto);
+    auto SilenceCRMC(AFunctor&& function) -> decltype(auto);
 
     static auto CRMCProjectileID(int projectileID) -> int;
     static auto CRMCTargetID(int targetID) -> int;
@@ -78,8 +80,8 @@ private:
 // CRMC writes directly to Fortran unit 6; restoring after every call also
 // flushes its diagnostics in verbose mode.
 template<std::invocable AFunctor>
-auto CRMCService::Impl::SilenceCRMC(bool silent, AFunctor&& function) -> decltype(auto) {
-    if (silent) {
+auto CRMCService::Impl::SilenceCRMC(AFunctor&& function) -> decltype(auto) {
+    if (not fVerboseOutput) {
         fInterface.quiet();
     }
     const auto restoreOutput{gsl::finally([this] { fInterface.restore_output(); })};
@@ -95,8 +97,16 @@ auto CRMCService::ProjectileSupported(int pdgID) const -> bool {
     return fImpl->ProjectileSupported(pdgID);
 }
 
+auto CRMCService::TargetSupported(int pdgID) const -> bool {
+    return fImpl->TargetSupported(pdgID);
+}
+
 auto CRMCService::InelasticCrossSection(double momentumPerNucleon, int projectileID, int targetID) -> double {
     return fImpl->InelasticCrossSection(momentumPerNucleon, projectileID, targetID);
+}
+
+auto CRMCService::InelasticCrossSectionFast(double momentumPerNucleon, int projectileID, int targetID) -> double {
+    return fImpl->InelasticCrossSectionFast(momentumPerNucleon, projectileID, targetID);
 }
 
 auto CRMCService::Generate(double pzPerNucleon, int projectileID, int targetID, std::vector<FinalState>& out) -> void {
@@ -117,7 +127,7 @@ CRMCService::Impl::Impl(Options options) :
         Mustard::Geant4X::Exception<FatalException>(fmt::format(
             "Cannot initialize the {} CRMC interface.", fOptions.modelName));
     }
-    SilenceCRMC(not fVerboseOutput, [&] {
+    SilenceCRMC([&] {
         const auto param{ToFortranString(paramFile.string())};
         auto output{ToFortranString("")};
         // CRMC's Fortran seeding and sequence calls are no-ops; its draws come
@@ -143,12 +153,23 @@ auto CRMCService::Impl::ProjectileSupported(int pdgID) const -> bool {
            nuclide.PDGID() == pdgID;
 }
 
+auto CRMCService::Impl::TargetSupported(int pdgID) const -> bool {
+    if (pdgID == fgProtonPDGID or pdgID == fgNeutronPDGID) {
+        return true;
+    }
+    if (pdgID <= Nuclide::PDGIonBase()) {
+        return false;
+    }
+    return ProjectileSupported(pdgID);
+}
+
 auto CRMCService::Impl::InelasticCrossSection(
     double momentumPerNucleon, int projectileID, int targetID) -> double {
     Expects(ProjectileSupported(projectileID));
+    Expects(TargetSupported(targetID));
     const auto crmcProjectileID{CRMCProjectileID(projectileID)};
     const auto crmcTargetID{CRMCTargetID(targetID)};
-    return SilenceCRMC(not fVerboseOutput, [&] {
+    return SilenceCRMC([&] {
         fInterface.crmc_set(fOptions.crossSectionEventCount, momentumPerNucleon / CLHEP::GeV, 0., crmcProjectileID, crmcTargetID);
         double total{}, inelastic{}, elastic{}, doubleDiffractive{}, singleDiffractive{}, slope{};
         double totalAA{}, inelasticAA{}, elasticAA{};
@@ -168,12 +189,25 @@ auto CRMCService::Impl::InelasticCrossSection(
     });
 }
 
+auto CRMCService::Impl::InelasticCrossSectionFast(
+    double momentumPerNucleon, int projectileID, int targetID) -> double {
+    Expects(ProjectileSupported(projectileID));
+    Expects(TargetSupported(targetID));
+    const auto crmcProjectileID{CRMCProjectileID(projectileID)};
+    const auto crmcTargetID{CRMCTargetID(targetID)};
+    return SilenceCRMC([&] {
+        fInterface.crmc_set(fOptions.crossSectionEventCount, momentumPerNucleon / CLHEP::GeV, 0., crmcProjectileID, crmcTargetID);
+        return fInterface.crmc_inelastic_xs() * CLHEP::millibarn;
+    });
+}
+
 auto CRMCService::Impl::Generate(
     double pzPerNucleon, int projectileID, int targetID, std::vector<FinalState>& out) -> void {
     Expects(ProjectileSupported(projectileID));
+    Expects(TargetSupported(targetID));
     const auto crmcProjectileID{CRMCProjectileID(projectileID)};
     const auto crmcTargetID{CRMCTargetID(targetID)};
-    SilenceCRMC(not fVerboseOutput, [&] {
+    SilenceCRMC([&] {
         fInterface.crmc_set(fOptions.hadronicEventCount, pzPerNucleon / CLHEP::GeV, 0., crmcProjectileID, crmcTargetID);
         fData.Clean();
         fInterface.crmc_generate(

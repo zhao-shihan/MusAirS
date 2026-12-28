@@ -39,6 +39,8 @@ if(MUSAIRS_USE_CRMC)
         ${MUSAIRS_CRMC_TEST_SRC})
     target_include_directories(MusAirSCRMCTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_link_libraries(MusAirSCRMCTest PRIVATE MusAirS::Core)
+    target_compile_definitions(MusAirSCRMCTest PRIVATE
+        "MUSAIRS_TEST_BUILD_DATA_DIR=\"${CMAKE_BINARY_DIR}/data\"")
     add_dependencies(MusAirSCRMCTest MusAirSCopyResources)
     musairs_apply_build_settings(MusAirSCRMCTest)
 
@@ -47,8 +49,11 @@ if(MUSAIRS_USE_CRMC)
     add_test(NAME MusAirSCRMC.TestCRMCUnifiedRNG COMMAND MusAirSCRMCTest TestCRMCUnifiedRNG)
     add_test(NAME MusAirSCRMC.TestCrossSectionTable COMMAND MusAirSCRMCTest TestCrossSectionTable)
     add_test(NAME MusAirSCRMC.TestXSTableWriter COMMAND MusAirSCRMCTest TestXSTableWriter)
+    add_test(NAME MusAirSCRMC.TestProductionCrossSectionTables COMMAND MusAirSCRMCTest TestProductionCrossSectionTables)
     add_test(NAME MusAirSCRMC.TestQGSJETIIIConfiguration COMMAND MusAirSCRMCTest TestQGSJETIIIConfiguration)
     add_test(NAME MusAirSCRMC.TestInelasticCrossSectionDataSet COMMAND MusAirSCRMCTest TestInelasticCrossSectionDataSet)
+    add_test(NAME MusAirSCRMC.TestIonInelasticCrossSectionDataSet
+        COMMAND bash ${MUSAIRS_QGSJETIII_TEST_ENV_WRAPPER} $<TARGET_FILE:MusAirSCRMCTest> TestIonInelasticCrossSectionDataSet)
     add_test(NAME MusAirSCRMC.TestQGSJETIIICrossSection
         COMMAND bash ${MUSAIRS_QGSJETIII_TEST_ENV_WRAPPER} $<TARGET_FILE:MusAirSCRMCTest> TestQGSJETIIICrossSection)
     add_test(NAME MusAirSCRMC.TestHadronPhysicsTransition
@@ -79,8 +84,10 @@ if(MUSAIRS_USE_CRMC)
         MusAirSCRMC.TestCRMCUnifiedRNG
         MusAirSCRMC.TestCrossSectionTable
         MusAirSCRMC.TestXSTableWriter
+        MusAirSCRMC.TestProductionCrossSectionTables
         MusAirSCRMC.TestQGSJETIIIConfiguration
         MusAirSCRMC.TestInelasticCrossSectionDataSet
+        MusAirSCRMC.TestIonInelasticCrossSectionDataSet
         MusAirSCRMC.TestEPOSLHCRConfiguration
         PROPERTIES TIMEOUT 120)
     set_tests_properties(
@@ -97,11 +104,13 @@ if(MUSAIRS_USE_CRMC)
         MusAirSCRMC.TestCRMCUnifiedRNG
         MusAirSCRMC.TestCrossSectionTable
         MusAirSCRMC.TestXSTableWriter
+        MusAirSCRMC.TestProductionCrossSectionTables
         MusAirSCRMC.TestQGSJETIIIConfiguration
         MusAirSCRMC.TestQGSJETIIICrossSection
         MusAirSCRMC.TestHadronPhysicsTransition
         MusAirSCRMC.TestEPOSLHCRHadronPhysicsTransition
         MusAirSCRMC.TestInelasticCrossSectionDataSet
+        MusAirSCRMC.TestIonInelasticCrossSectionDataSet
         MusAirSCRMC.TestEPOSLHCRConfiguration
         MusAirSCRMC.TestEPOSLHCRCrossSection
         MusAirSCRMC.TestCRMCQuiet

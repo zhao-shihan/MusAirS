@@ -50,8 +50,10 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <memory>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -83,7 +85,7 @@ auto InitializeGeant4() -> std::unique_ptr<G4RunManager> {
     return runManager;
 }
 
-auto IsClose(double actual, double expected, double relativeTolerance) -> bool {
+auto Close(double actual, double expected, double relativeTolerance) -> bool {
     return std::abs(actual - expected) <= relativeTolerance * std::abs(expected);
 }
 
@@ -100,6 +102,16 @@ auto ReadLines(const std::filesystem::path& file) -> std::vector<std::string> {
     return lines;
 }
 
+template<typename AFunction>
+auto ThrowsContaining(AFunction&& function, std::string_view expected) -> bool {
+    try {
+        std::forward<AFunction>(function)();
+    } catch (const std::exception& error) {
+        return std::string_view{error.what()}.find(expected) != std::string_view::npos;
+    }
+    return false;
+}
+
 } // namespace TestXSTableWriterSection
 } // namespace
 
@@ -110,12 +122,14 @@ auto TestXSTableWriter::Main(int argc, char* argv[]) const -> int {
     Mustard::CLI::MonteCarloCLI<> cli;
     Mustard::Env::MPIMonteCarloEnv env{argc, argv, cli};
     using namespace Mustard::LiteralUnit;
+    using MusAirSCRMC::TableFormat;
     using MusAirSCRMC::EPOSLHCR::Configuration;
     using MusAirSGenCRMCXSTable::XSTableSpecification;
     using MusAirSGenCRMCXSTable::XSTableWriter;
+    using TestXSTableWriterSection::Close;
     using TestXSTableWriterSection::InitializeGeant4;
-    using TestXSTableWriterSection::IsClose;
     using TestXSTableWriterSection::ReadLines;
+    using TestXSTableWriterSection::ThrowsContaining;
 
     const auto runManager{InitializeGeant4()};
     const auto file{Mustard::CreateTemporaryFile("musairs-xstable-writer", ".csv")};
@@ -140,7 +154,6 @@ auto TestXSTableWriter::Main(int argc, char* argv[]) const -> int {
     const auto check{[&failed](bool condition) {
         failed = failed or not condition;
     }};
-    using MusAirSCRMC::TableFormat;
     std::vector<int> projectileIDs{};
     for (auto&& projectile : std::as_const(specification.Projectiles())) {
         projectileIDs.push_back(projectile.id);
@@ -166,8 +179,8 @@ auto TestXSTableWriter::Main(int argc, char* argv[]) const -> int {
     check(table.PointCount() == specification.PointCount());
     check(table.ProjectileCount() == specification.ProjectileCount());
     check(table.TargetCount() == specification.TargetCount());
-    check(IsClose(table.EnergyMin(), specification.EnergyMin(), 1e-12));
-    check(IsClose(table.EnergyMax(), specification.EnergyMax(), 1e-12));
+    check(Close(table.EnergyMin(), specification.EnergyMin(), 1e-12));
+    check(Close(table.EnergyMax(), specification.EnergyMax(), 1e-12));
     for (auto&& target : specification.Targets()) {
         check(table.TargetHasCRMCXS(target));
     }
@@ -189,15 +202,32 @@ auto TestXSTableWriter::Main(int argc, char* argv[]) const -> int {
                     std::getline(fields, crossSectionField, ',');
                     check(projectileField == std::to_string(projectile.id));
                     check(targetField == std::to_string(target));
-                    check(IsClose(std::stod(energyField), specification.Energy(point) / CLHEP::GeV, 1e-10));
-                    check(IsClose(std::stod(crossSectionField), values[row] / CLHEP::millibarn, 1e-12));
+                    check(Close(std::stod(energyField), specification.Energy(point) / CLHEP::GeV, 1e-10));
+                    check(Close(std::stod(crossSectionField), values[row] / CLHEP::millibarn, 1e-12));
                 }
                 ++rawRow;
                 const auto actual{table.CrossSection(projectile.id, target, specification.Energy(point))};
-                check(IsClose(actual, values[row++], 1e-12));
+                check(Close(actual, values[row++], 1e-12));
             }
         }
     }
+
+    // Invalid input is rejected before the output is replaced.
+    auto shortValues{values};
+    shortValues.pop_back();
+    check(ThrowsContaining([&] {
+        XSTableWriter<Configuration>{file, specification}.Write(shortValues);
+    },
+                           "expected"));
+    check(ReadLines(file) == rawLines);
+    auto invalidValues{values};
+    invalidValues.front() = 0.;
+    check(ThrowsContaining([&] {
+        XSTableWriter<Configuration>{file, specification}.Write(invalidValues);
+    },
+                           "value 0 is invalid"));
+    check(ReadLines(file) == rawLines);
+
     if (failed) {
         Mustard::PrintLn("The cross-section table writer checks failed.");
         return EXIT_FAILURE;

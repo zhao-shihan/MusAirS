@@ -59,7 +59,7 @@ public:
         int crossSectionEventCount;                      ///< crmc_set event count for cross-section calculations.
         std::string_view modelName;                      ///< Model name used in messages; must outlive the service.
         std::string_view environmentScriptName;          ///< Environment script named in input errors; must outlive the service.
-        std::span<const int> supportedHadronProjectiles; ///< Supported hadron PDG IDs (non-nuclear), including protons and neutrons; the referenced storage must outlive the service.
+        std::span<const int> supportedHadronProjectiles; ///< Supported hadron PDG IDs (non-nuclear), including protons, neutrons and their antiparticles; the referenced storage must outlive the service.
         int maxSupportedNucleusMassNumber;               ///< Largest supported nucleus mass number; positive nuclei other than protons and neutrons up to this limit are supported.
     };
 
@@ -75,19 +75,36 @@ public:
     /// @param pdgID Canonical PDG projectile identifier.
     /// @return Whether the projectile is a supported hadron or a supported positive nucleus.
     auto ProjectileSupported(int pdgID) const -> bool;
+    /// @brief Check whether the service supports a target.
+    /// @param pdgID Canonical PDG target identifier.
+    /// @return Whether the target is a proton, a neutron, or a supported positive nucleus.
+    auto TargetSupported(int pdgID) const -> bool;
     /// @brief Return the full CRMC inelastic cross section.
     ///
     /// This uses CRMC's full cross-section interface (`crmc_xsection`), which
     /// for nuclear targets performs the full eikonal/Glauber calculation.
     /// @param momentumPerNucleon Projectile momentum per nucleon in Geant4 momentum units.
     /// @param projectileID Canonical PDG projectile identifier; it must be supported by this service.
-    /// @param targetID Canonical PDG target identifier: 2212 for a proton, 2112 for a neutron, or a PDG ion identifier.
+    /// @param targetID Canonical PDG target identifier: 2212 for a proton, 2112 for a neutron, or a PDG ion identifier; it must be supported by this service.
     /// @return Inelastic cross section in Geant4 area units.
     auto InelasticCrossSection(double momentumPerNucleon, int projectileID, int targetID) -> double;
+    /// @brief Return the fast CRMC inelastic cross section.
+    ///
+    /// This uses CRMC's parameterized fast cross section (`crmc_inelastic_xs`),
+    /// the value used by the CRMC event generator itself. It is intended for
+    /// supported projectiles without a pre-generated full cross-section table.
+    /// It requires CRMC's default cross-section mode (`isigma=0`); enabling
+    /// `isigma=2` makes CRMC calculate full nucleus-nucleus cross sections and
+    /// replaces the fast value.
+    /// @param momentumPerNucleon Projectile momentum per nucleon in Geant4 momentum units.
+    /// @param projectileID Canonical PDG projectile identifier; it must be supported by this service.
+    /// @param targetID Canonical PDG target identifier: 2212 for a proton, 2112 for a neutron, or a PDG ion identifier; it must be supported by this service.
+    /// @return Inelastic cross section in Geant4 area units.
+    auto InelasticCrossSectionFast(double momentumPerNucleon, int projectileID, int targetID) -> double;
     /// @brief Generate one CRMC hadronic interaction.
     /// @param pzPerNucleon Projectile momentum per nucleon in the local frame, in Geant4 momentum units.
     /// @param projectileID Canonical PDG projectile identifier; it must be supported by this service.
-    /// @param targetID Canonical PDG target identifier: 2212 for a proton, 2112 for a neutron, or a PDG ion identifier.
+    /// @param targetID Canonical PDG target identifier: 2212 for a proton, 2112 for a neutron, or a PDG ion identifier; it must be supported by this service.
     /// @param out Output final-state particle buffer in Geant4 units; it is cleared first.
     auto Generate(double pzPerNucleon, int projectileID, int targetID, std::vector<FinalState>& out) -> void;
 

@@ -13,7 +13,7 @@ index 0f06c4e..7d23d1e 100644
  MESSAGE (STATUS "install ${CMAKE_INSTALL_PREFIX}")
  
  ## The version number. Only nummeric PLEASE!
-@@ -76,11 +76,11 @@
+@@ -76,11 +76,11 @@ INCLUDE (CheckCXXCompilerFlag)
  INCLUDE (CheckFortranCompilerFlag)
  
  message("CXXFLAGS: ${CMAKE_CXX_FLAGS}")
@@ -314,7 +314,7 @@ index e16e50f..241e537 100644
  #cmakedefine CRMC_EPOS
  #cmakedefine CRMC_SIBYLL
 diff --git a/src/CRMCinterface.cc b/src/CRMCinterface.cc
-index 7de209e..dbece2f 100644
+index 7de209e..b478eb8 100644
 --- a/src/CRMCinterface.cc
 +++ b/src/CRMCinterface.cc
 @@ -4,6 +4,8 @@
@@ -326,11 +326,12 @@ index 7de209e..dbece2f 100644
  #include <dlfcn.h>
  #if defined(CRMC_DPMJET06) and defined(CRMC_DPMJET17)
  # error "DPMJet 6 and 17 both enabled - please select only one version"
-@@ -24,12 +26,14 @@ CRMCinterface::CRMCinterface() :
+@@ -24,12 +26,15 @@ CRMCinterface::CRMCinterface() :
    crmc_set(NULL),
    crmc_init(NULL),
    crmc_xsection(NULL),
 -  fLibrary(NULL)
++  crmc_inelastic_xs(NULL),
 +  fLibrary(NULL),
 +  fSavedStdout(-1)
  {
@@ -342,7 +343,15 @@ index 7de209e..dbece2f 100644
    if (fLibrary)
      {
        dlclose(fLibrary);
-@@ -95,7 +99,6 @@ bool CRMCinterface::init(int HEmodel)
+@@ -55,6 +60,7 @@ bool CRMCinterface::init(int HEmodel)
+   crmc_set       = &crmc_set_f_;
+   crmc_init      = &crmc_init_f_;
+   crmc_xsection  = &crmc_xsection_f_;
++  crmc_inelastic_xs = &crmc_inelastic_xs_;
+   crmc_defaults  = &aaset_;
+   crmc_readparam = &eposinput_;
+   crmc_pid       = &idtrafo_;
+@@ -95,7 +101,6 @@ bool CRMCinterface::init(int HEmodel)
          }
        libname << ".so";
        fLibrary = dlopen(libname.str().c_str(), RTLD_NOW);
@@ -350,7 +359,15 @@ index 7de209e..dbece2f 100644
        if (!fLibrary )
  	  throw std::runtime_error("\n cannot open shared library "
  				   + libname.str() + "\'\n\n"
-@@ -145,3 +148,51 @@ bool CRMCinterface::init(int HEmodel)
+@@ -107,6 +112,7 @@ bool CRMCinterface::init(int HEmodel)
+   crmc_set       = (set_t)      find_symbol("crmc_set_f_");
+   crmc_init      = (init_t)     find_symbol("crmc_init_f_");
+   crmc_xsection  = (xsection_t) find_symbol("crmc_xsection_f_");
++  crmc_inelastic_xs = (inelastic_xs_t) find_symbol("crmc_inelastic_xs_");
+   crmc_defaults  = (defaults_t) find_symbol("aaset_");
+   crmc_readparam = (readparam_t)find_symbol("eposinput_");
+   crmc_ainit     = (ainit_t)    find_symbol("ainit_");
+@@ -145,3 +151,51 @@ bool CRMCinterface::init(int HEmodel)
  #endif
    return 1;
  }
@@ -403,20 +420,25 @@ index 7de209e..dbece2f 100644
 +    }
 +}
 diff --git a/src/CRMCinterface.h-HEPMC-TEMPLATE b/src/CRMCinterface.h-HEPMC-TEMPLATE
-index bf3e29b..9d1d223 100644
+index bf3e29b..924a9dd 100644
 --- a/src/CRMCinterface.h-HEPMC-TEMPLATE
 +++ b/src/CRMCinterface.h-HEPMC-TEMPLATE
 @@ -4,6 +4,9 @@
  
  #include <CRMCconfig.h>
  
-+#define CRMC_MUSAIRS_PATCH_VERSION 5
++#define CRMC_MUSAIRS_PATCH_VERSION 6
 +#define CRMC_MUSAIRS_PATCH_BASE_VERSION "2.2.1"
 +
  // to exchange data between fortran and c++
  
  #ifdef CRMC_STATIC
-@@ -21,6 +24,7 @@ extern "C"
+@@ -17,10 +20,12 @@ extern "C"
+   void crmc_init_f_(const double&, const int&, const int&, const int&,
+                        const int&, const char*, const char*,const int&);
+   void crmc_xsection_f_(double&, double&, double&, double&, double&, double&, double&, double&, double&);
++  double crmc_inelastic_xs_();
+   void aaset_(const int&);
    void ainit_();
    void eposinput_(const char*,const int&);
    int  idtrafo_(const char*,const char*,const int&,const int&,const int&);
@@ -424,7 +446,7 @@ index bf3e29b..9d1d223 100644
  }
  #endif
  
-@@ -182,6 +186,10 @@ class CRMCinterface
+@@ -182,6 +187,10 @@ class CRMCinterface
    ~CRMCinterface();
    
    bool init(int HEmodel);
@@ -435,7 +457,22 @@ index bf3e29b..9d1d223 100644
    /** Generate a single event 
     *
     * Parameters are 
-@@ -286,7 +294,9 @@ class CRMCinterface
+@@ -246,6 +255,14 @@ class CRMCinterface
+ 			     double&, double&, double&,
+ 			     double&, double&, double&);
+   xsection_t crmc_xsection;
++
++  /**
++   * Return the current inelastic cross-section in mb
++   *
++   * This is the fast parameterized value used by the event generator.
++   */
++  typedef double (*inelastic_xs_t)();
++  inelastic_xs_t crmc_inelastic_xs;
+   
+   /** 
+    * Set default parameter values 
+@@ -286,7 +303,9 @@ class CRMCinterface
      
   private:
    void* fLibrary;

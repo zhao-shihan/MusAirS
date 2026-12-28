@@ -89,11 +89,9 @@ auto TestQGSJETIIICrossSection::Main(int argc, char* argv[]) const -> int {
     using MusAirSCRMC::Projectile;
     using MusAirSCRMC::QGSJETIII::Configuration;
     MusAirSCRMC::CRMCService service{Configuration::ServiceOptions()};
-    const Nuclide heaviestNuclide{82, 208};
-    const Nuclide tooHeavyNuclide{82, 209};
+    const Nuclide heaviestNuclide{82, Configuration::maxSupportedNucleusMassNumber};
+    const Nuclide tooHeavyNuclide{82, Configuration::maxSupportedNucleusMassNumber + 1};
     if (service.ProjectileSupported(0) or
-        service.ProjectileSupported(-2212) or
-        service.ProjectileSupported(-2112) or
         service.ProjectileSupported(111) or
         service.ProjectileSupported(311) or
         service.ProjectileSupported(-311) or
@@ -103,6 +101,8 @@ auto TestQGSJETIIICrossSection::Main(int argc, char* argv[]) const -> int {
         service.ProjectileSupported(-heaviestNuclide.PDGID()) or
         service.ProjectileSupported(Nuclide{1, 1}.PDGID()) or
         service.ProjectileSupported(Nuclide{0, 1}.PDGID()) or
+        not service.ProjectileSupported(-2212) or
+        not service.ProjectileSupported(-2112) or
         not service.ProjectileSupported(-211) or
         not service.ProjectileSupported(heaviestNuclide.PDGID())) {
         Mustard::PrintLn("The QGSJET-III projectile-support boundary checks are incorrect.");
@@ -124,6 +124,16 @@ auto TestQGSJETIIICrossSection::Main(int argc, char* argv[]) const -> int {
     const auto protonTarget{Projectile::TargetPDGID(1, 1)};
     const auto neutronTarget{Projectile::TargetPDGID(0, 1)};
     const auto nitrogenTarget{Projectile::TargetPDGID(7, 14)};
+    if (service.TargetSupported(0) or
+        service.TargetSupported(-2212) or
+        service.TargetSupported(tooHeavyNuclide.PDGID()) or
+        not service.TargetSupported(protonTarget) or
+        not service.TargetSupported(neutronTarget) or
+        not service.TargetSupported(nitrogenTarget) or
+        not service.TargetSupported(heaviestNuclide.PDGID())) {
+        Mustard::PrintLn("The QGSJET-III target-support boundary checks are incorrect.");
+        return EXIT_FAILURE;
+    }
     const auto kineticEnergy{300_GeV};
     constexpr auto reseedSeed{123456789ull};
     const auto protonMomentum{Projectile::MomentumPerNucleon(*G4Proton::Proton(), kineticEnergy)};
@@ -162,6 +172,20 @@ auto TestQGSJETIIICrossSection::Main(int argc, char* argv[]) const -> int {
             Projectile::MomentumPerNucleon(*particle, kineticEnergy), projectileID, nitrogenTarget)};
         if (not std::isfinite(crossSection) or crossSection <= 0) {
             Mustard::PrintLn("Invalid QGSJET-III cross section for projectile PDG ID {} on nitrogen: {} mb.",
+                             projectileID, crossSection / CLHEP::millibarn);
+            return EXIT_FAILURE;
+        }
+    }
+    for (auto&& projectileID : std::array{1000060120, -2212, heaviestNuclide.PDGID()}) {
+        const auto particle{Projectile::ParticleDefinition(projectileID)};
+        if (particle == nullptr) {
+            Mustard::PrintLn("No Geant4 particle definition for QGSJET-III fast-cross-section projectile PDG ID {}.", projectileID);
+            return EXIT_FAILURE;
+        }
+        const auto crossSection{service.InelasticCrossSectionFast(
+            Projectile::MomentumPerNucleon(*particle, kineticEnergy), projectileID, nitrogenTarget)};
+        if (not std::isfinite(crossSection) or crossSection <= 0) {
+            Mustard::PrintLn("Invalid QGSJET-III fast cross section for projectile PDG ID {} on nitrogen: {} mb.",
                              projectileID, crossSection / CLHEP::millibarn);
             return EXIT_FAILURE;
         }
