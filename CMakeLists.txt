@@ -48,6 +48,7 @@ option(MUSAIRS_CRMC_STRICT_ENERGY_CHECK "Enable extra CRMC model final-state ene
 option(MUSAIRS_ENABLE_IPO "Build MusAirS with interprocedural optimization (LTO in Release)." ON)
 option(MUSAIRS_FULL_UNITY_BUILD "Build MusAirS with unity build technique COMPLETELY." OFF)
 option(MUSAIRS_SHOW_EVEN_MORE_COMPILER_WARNINGS "Add compiler flag to show even more compiler warnings (GCC: -Weffc++, Clang: -Weverything, MSVC: /Wall)." OFF)
+option(MUSAIRS_SUPPRESS_HAD012_WITH_EPOS_LHC_R "Suppress the Geant4 had012 warning when the selected physics list contains EPOS.LHC-R." ON)
 option(MUSAIRS_SUPPRESS_HAD_QGSPARTICIPANTS_002 "Suppress the noisy Geant4 HAD_QGSPARTICIPANTS_002 negative projectile mass-squared warning." ON)
 option(MUSAIRS_USE_CRMC "Enable CRMC support (Linux only)." ON)
 option(MUSAIRS_USE_SHARED_MSVC_RT "Select the MSVC runtime library for use (MSVC only). ON for shared (.dll), OFF for static (.lib)." ON)
@@ -223,13 +224,14 @@ if(MUSAIRS_USE_CRMC)
     # app and test binaries; the offline generator links the archive normally.
     target_link_libraries(MusAirSCore PUBLIC "$<LINK_LIBRARY:WHOLE_ARCHIVE,MusAirS::CRMC>")
 endif()
+target_compile_definitions(MusAirSCore PRIVATE
+    MUSAIRS_SUPPRESS_HAD012_WITH_EPOS_LHC_R=$<BOOL:${MUSAIRS_SUPPRESS_HAD012_WITH_EPOS_LHC_R}>
+    MUSAIRS_SUPPRESS_HAD_QGSPARTICIPANTS_002=$<BOOL:${MUSAIRS_SUPPRESS_HAD_QGSPARTICIPANTS_002}>)
 musairs_apply_build_settings(MusAirSCore)
 
 add_executable(MusAirS ${MUSAIRS_MAIN_SRC})
 add_executable(MusAirS::MusAirS ALIAS MusAirS)
 target_link_libraries(MusAirS PRIVATE MusAirSCore)
-target_compile_definitions(MusAirS PRIVATE
-    MUSAIRS_SUPPRESS_HAD_QGSPARTICIPANTS_002=$<BOOL:${MUSAIRS_SUPPRESS_HAD_QGSPARTICIPANTS_002}>)
 musairs_apply_build_settings(MusAirS)
 
 # =============================================================================

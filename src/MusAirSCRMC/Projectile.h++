@@ -25,6 +25,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace MusAirSCRMC {
 
@@ -32,9 +33,19 @@ namespace MusAirSCRMC {
 ///
 /// Projectiles and targets are identified outside the CRMC boundary by
 /// canonical PDG IDs: hadrons, including protons and neutrons, use signed PDG
-/// IDs, and nuclei other than protons and neutrons use PDG ion IDs. All numeric
-/// inputs and outputs of this class use Geant4 units.
+/// IDs, and nuclei other than protons and neutrons use signed PDG ion IDs, with
+/// negative IDs denoting antinuclei. All numeric inputs and outputs of this class
+/// use Geant4 units.
 class Projectile : public Mustard::NonconstructibleBase {
+public:
+    /// @brief Constituent nucleons of a nuclear cluster.
+    struct NucleonContent {
+        int protonPDGID;  ///< PDG ID of the (anti)proton.
+        int neutronPDGID; ///< PDG ID of the (anti)neutron.
+        int protonCount;  ///< Number of (anti)protons.
+        int neutronCount; ///< Number of (anti)neutrons.
+    };
+
 public:
     /// @brief Return the canonical PDG identifier for a target nucleus.
     /// @param z Atomic number.
@@ -47,7 +58,16 @@ public:
     /// @param pdgID Canonical PDG projectile identifier.
     /// @return The matching Geant4 definition, or nullptr if Geant4 has no matching definition.
     /// @pre A Geant4 run manager with a user physics list has initialized the Geant4 particle and ion tables.
+    /// @note Named antinuclei additionally require the physics list to have constructed
+    ///       the light-ion particle definitions; without them this function returns
+    ///       nullptr for those IDs and the caller may use the nuclear-cluster fallback.
     static auto ParticleDefinition(int pdgID) -> const G4ParticleDefinition*;
+
+    /// @brief Return the constituent nucleons of a nuclear cluster.
+    /// @param pdgID Canonical PDG identifier.
+    /// @return The composition of a valid nucleus, antinucleus, or neutral nuclear
+    ///         cluster with A > 1; std::nullopt otherwise.
+    static auto DecomposeNucleus(int pdgID) -> std::optional<NucleonContent>;
 
     /// @brief Return the number of nucleons used by Geant4's hadronic energy range.
     /// @param projectile Geant4 particle definition.
@@ -75,6 +95,10 @@ public:
     /// @param kineticEnergyPerNucleon Kinetic energy per nucleon in Geant4 energy units.
     /// @return Total momentum magnitude per nucleon in Geant4 momentum units.
     static auto MomentumPerNucleon(const G4ParticleDefinition& projectile, double kineticEnergyPerNucleon) -> double { return MomentumPerNucleon(MassPerNucleon(projectile), kineticEnergyPerNucleon); }
+
+private:
+    static constexpr auto fgProtonPDGID{2212};
+    static constexpr auto fgNeutronPDGID{2112};
 };
 
 } // namespace MusAirSCRMC

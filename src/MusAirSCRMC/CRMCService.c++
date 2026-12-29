@@ -23,7 +23,6 @@
 #include "Mustard/Env/MonteCarloEnv.h++"
 #include "Mustard/Geant4X/Management/Exception.h++"
 #include "Mustard/IO/PrettyLog.h++"
-#include "Mustard/Utility/PhysicalConstant.h++"
 
 #include "CLHEP/Units/SystemOfUnits.h"
 
@@ -239,22 +238,6 @@ auto CRMCService::Impl::Generate(
         const Mustard::VectorLor momentum{
             fData.fPartPx[i] * CLHEP::GeV, fData.fPartPy[i] * CLHEP::GeV,
             fData.fPartPz[i] * CLHEP::GeV, fData.fPartEnergy[i] * CLHEP::GeV};
-
-        // CRMC encodes a neutral nuclear cluster as (Z, A) = (0, A). Split it
-        // into free neutrons when its invariant mass matches A neutron masses.
-        if (id > Nuclide::PDGIonBase()) {
-            const auto nuclide{Nuclide::FromPDGID(id)};
-            if (nuclide.z == 0 and nuclide.a > 1) {
-                const auto expected{nuclide.a * Mustard::PhysicalConstant::neutron_mass_c2};
-                if (std::abs(momentum.m() - expected) <= 1e-3 * expected) {
-                    const auto neutronMomentum{momentum * (1. / nuclide.a)};
-                    for (int j{}; j < nuclide.a; ++j) {
-                        out.push_back({fgNeutronPDGID, neutronMomentum});
-                    }
-                    continue;
-                }
-            }
-        }
         out.push_back({id, momentum});
     }
 }

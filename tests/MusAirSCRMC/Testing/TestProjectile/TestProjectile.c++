@@ -27,6 +27,12 @@
 #include "Mustard/Utility/LiteralUnit.h++"
 
 #include "G4Alpha.hh"
+#include "G4AntiAlpha.hh"
+#include "G4AntiDeuteron.hh"
+#include "G4AntiHe3.hh"
+#include "G4AntiNeutron.hh"
+#include "G4AntiProton.hh"
+#include "G4AntiTriton.hh"
 #include "G4Box.hh"
 #include "G4Deuteron.hh"
 #include "G4DynamicParticle.hh"
@@ -46,6 +52,7 @@
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <limits>
 #include <memory>
 
 namespace MusAirS::Testing {
@@ -147,12 +154,112 @@ auto TestProjectile::Main(int argc, char* argv[]) const -> int {
             return EXIT_FAILURE;
         }
     }
+
+    const auto antiDeuteronDefinition{Projectile::ParticleDefinition(-deuteronID)};
+    const auto antiTritonDefinition{Projectile::ParticleDefinition(-tritonID)};
+    const auto antiHe3Definition{Projectile::ParticleDefinition(-he3ID)};
+    const auto antiAlphaDefinition{Projectile::ParticleDefinition(-alphaID)};
+    const auto antiProtonDefinition{Projectile::ParticleDefinition(-2212)};
+    const auto antiNeutronDefinition{Projectile::ParticleDefinition(-2112)};
+    const auto antiDeuteron{G4AntiDeuteron::AntiDeuteron()};
+    const auto antiTriton{G4AntiTriton::AntiTriton()};
+    const auto antiHe3{G4AntiHe3::AntiHe3()};
+    const auto antiAlpha{G4AntiAlpha::AntiAlpha()};
+    const auto antiProton{G4AntiProton::AntiProton()};
+    const auto antiNeutron{G4AntiNeutron::AntiNeutron()};
+    if (antiDeuteronDefinition != antiDeuteron or
+        antiTritonDefinition != antiTriton or
+        antiHe3Definition != antiHe3 or
+        antiAlphaDefinition != antiAlpha or
+        antiProtonDefinition != antiProton or
+        antiNeutronDefinition != antiNeutron) {
+        Mustard::PrintLn("No matching Geant4 definition for a named anti-nucleus or anti-nucleon.");
+        return EXIT_FAILURE;
+    }
+
     if (Projectile::ParticleDefinition(0) != nullptr or
         Projectile::ParticleDefinition(10'020) != nullptr or
         Projectile::ParticleDefinition(Nuclide{0, 1}.PDGID()) != nullptr or
+        Projectile::ParticleDefinition(Nuclide{0, 4}.PDGID()) != nullptr or
+        Projectile::ParticleDefinition(-Nuclide{0, 4}.PDGID()) != nullptr or
         Projectile::ParticleDefinition(Nuclide{1, 1}.PDGID()) != nullptr or
+        Projectile::ParticleDefinition(-Nuclide{1, 1}.PDGID()) != nullptr or
+        Projectile::ParticleDefinition(-Nuclide{6, 12}.PDGID()) != nullptr or
+        Projectile::ParticleDefinition(Nuclide::PDGIonBase()) != nullptr or
+        Projectile::ParticleDefinition(-Nuclide::PDGIonBase()) != nullptr or
+        Projectile::ParticleDefinition(Nuclide{3, 2}.PDGID()) != nullptr or
+        Projectile::ParticleDefinition(Nuclide{7, 14}.PDGID() + 1) != nullptr or
+        Projectile::ParticleDefinition(std::numeric_limits<int>::min()) != nullptr or
+        Projectile::ParticleDefinition(std::numeric_limits<int>::max()) != nullptr or
+        Projectile::ParticleDefinition(-std::numeric_limits<int>::max()) != nullptr or
         Projectile::ParticleDefinition(123'456'789) != nullptr) {
         Mustard::PrintLn("Unexpected Geant4 particle definition for an invalid or non-canonical PDG ID.");
+        return EXIT_FAILURE;
+    }
+
+    const auto deuteronNucleons{Projectile::DecomposeNucleus(deuteronID)};
+    const auto antiDeuteronNucleons{Projectile::DecomposeNucleus(-deuteronID)};
+    const auto tritonNucleons{Projectile::DecomposeNucleus(tritonID)};
+    const auto antiTritonNucleons{Projectile::DecomposeNucleus(-tritonID)};
+    const auto he3Nucleons{Projectile::DecomposeNucleus(he3ID)};
+    const auto antiHe3Nucleons{Projectile::DecomposeNucleus(-he3ID)};
+    const auto nitrogenNucleons{Projectile::DecomposeNucleus(Nuclide{7, 14}.PDGID())};
+    const auto antiNitrogenNucleons{Projectile::DecomposeNucleus(-Nuclide{7, 14}.PDGID())};
+    const auto neutronClusterNucleons{Projectile::DecomposeNucleus(Nuclide{0, 4}.PDGID())};
+    const auto antiNeutronClusterNucleons{Projectile::DecomposeNucleus(-Nuclide{0, 4}.PDGID())};
+    const auto antiCarbonNucleons{Projectile::DecomposeNucleus(-Nuclide{6, 12}.PDGID())};
+    if (not deuteronNucleons or
+        deuteronNucleons->protonPDGID != 2212 or deuteronNucleons->neutronPDGID != 2112 or
+        deuteronNucleons->protonCount != 1 or deuteronNucleons->neutronCount != 1 or
+        not antiDeuteronNucleons or
+        antiDeuteronNucleons->protonPDGID != -2212 or antiDeuteronNucleons->neutronPDGID != -2112 or
+        antiDeuteronNucleons->protonCount != 1 or antiDeuteronNucleons->neutronCount != 1 or
+        not nitrogenNucleons or
+        nitrogenNucleons->protonPDGID != 2212 or nitrogenNucleons->neutronPDGID != 2112 or
+        nitrogenNucleons->protonCount != 7 or nitrogenNucleons->neutronCount != 7 or
+        not antiNitrogenNucleons or
+        antiNitrogenNucleons->protonPDGID != -2212 or antiNitrogenNucleons->neutronPDGID != -2112 or
+        antiNitrogenNucleons->protonCount != 7 or antiNitrogenNucleons->neutronCount != 7 or
+        not neutronClusterNucleons or
+        neutronClusterNucleons->protonPDGID != 2212 or neutronClusterNucleons->neutronPDGID != 2112 or
+        neutronClusterNucleons->protonCount != 0 or neutronClusterNucleons->neutronCount != 4 or
+        not antiNeutronClusterNucleons or
+        antiNeutronClusterNucleons->protonPDGID != -2212 or antiNeutronClusterNucleons->neutronPDGID != -2112 or
+        antiNeutronClusterNucleons->protonCount != 0 or antiNeutronClusterNucleons->neutronCount != 4 or
+        not antiCarbonNucleons or
+        antiCarbonNucleons->protonPDGID != -2212 or antiCarbonNucleons->neutronPDGID != -2112 or
+        antiCarbonNucleons->protonCount != 6 or antiCarbonNucleons->neutronCount != 6) {
+        Mustard::PrintLn("Unexpected constituent nucleons for a nuclear cluster.");
+        return EXIT_FAILURE;
+    }
+    if (not tritonNucleons or
+        tritonNucleons->protonPDGID != 2212 or tritonNucleons->neutronPDGID != 2112 or
+        tritonNucleons->protonCount != 1 or tritonNucleons->neutronCount != 2 or
+        not antiTritonNucleons or
+        antiTritonNucleons->protonPDGID != -2212 or antiTritonNucleons->neutronPDGID != -2112 or
+        antiTritonNucleons->protonCount != 1 or antiTritonNucleons->neutronCount != 2 or
+        not he3Nucleons or
+        he3Nucleons->protonPDGID != 2212 or he3Nucleons->neutronPDGID != 2112 or
+        he3Nucleons->protonCount != 2 or he3Nucleons->neutronCount != 1 or
+        not antiHe3Nucleons or
+        antiHe3Nucleons->protonPDGID != -2212 or antiHe3Nucleons->neutronPDGID != -2112 or
+        antiHe3Nucleons->protonCount != 2 or antiHe3Nucleons->neutronCount != 1) {
+        Mustard::PrintLn("Unexpected constituent nucleons for an asymmetric nucleus.");
+        return EXIT_FAILURE;
+    }
+    if (Projectile::DecomposeNucleus(0) or Projectile::DecomposeNucleus(2212) or
+        Projectile::DecomposeNucleus(-2112) or
+        Projectile::DecomposeNucleus(Nuclide{1, 1}.PDGID()) or
+        Projectile::DecomposeNucleus(-Nuclide{1, 1}.PDGID()) or
+        Projectile::DecomposeNucleus(Nuclide{2, 1}.PDGID()) or
+        Projectile::DecomposeNucleus(Nuclide::PDGIonBase()) or
+        Projectile::DecomposeNucleus(-Nuclide::PDGIonBase()) or
+        Projectile::DecomposeNucleus(Nuclide{3, 2}.PDGID()) or
+        Projectile::DecomposeNucleus(Nuclide{7, 14}.PDGID() + 1) or
+        Projectile::DecomposeNucleus(std::numeric_limits<int>::min()) or
+        Projectile::DecomposeNucleus(std::numeric_limits<int>::max()) or
+        Projectile::DecomposeNucleus(-std::numeric_limits<int>::max())) {
+        Mustard::PrintLn("Unexpected constituent nucleons for an invalid or non-nuclear PDG ID.");
         return EXIT_FAILURE;
     }
 

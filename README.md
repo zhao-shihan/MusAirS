@@ -44,6 +44,7 @@ Common options:
 | `MUSAIRS_USE_CRMC` | `ON` | Enable CRMC support (Linux). |
 | `MUSAIRS_BUILD_TESTING` | `OFF` | Build the test suite. |
 | `MUSAIRS_CRMC_STRICT_ENERGY_CHECK` | `OFF` | Enable extra CRMC final-state energy diagnostics (debug option). |
+| `MUSAIRS_SUPPRESS_HAD012_WITH_EPOS_LHC_R` | `ON` | Suppress Geant4's `had012` warning when the selected physics list contains EPOS.LHC-R. |
 | `MUSAIRS_SUPPRESS_HAD_QGSPARTICIPANTS_002` | `ON` | Suppress Geant4's noisy `HAD_QGSPARTICIPANTS_002` negative-mass warning. |
 | `MUSAIRS_WERROR` | `OFF` | Treat compiler warnings as errors. |
 
@@ -65,6 +66,8 @@ The script tells MusAirS where to find that model's `crmc.param` and cross-secti
 CRMC prints its startup and event messages to standard output. MusAirS suppresses this output by default while keeping MusAirS output. Set `MUSAIRS_CRMC_VERBOSE=1` in the environment to show CRMC output. Any other value, or leaving the variable unset, keeps it silent. If CRMC fails to start, set `MUSAIRS_CRMC_VERBOSE=1` to see its messages.
 
 MusAirS suppresses Geant4's noisy `HAD_QGSPARTICIPANTS_002` warning by default. The QGS model emits it when finite-precision arithmetic makes the squared mass of a near-zero-mass projectile slightly negative; it is commonly seen for gamma-nuclear events. Geant4 clamps the value to zero and continues, but the warning is frequent and uninformative. Configure with `-DMUSAIRS_SUPPRESS_HAD_QGSPARTICIPANTS_002=OFF` to show it.
+
+MusAirS also suppresses Geant4's `had012` warning by default when the selected physics list contains EPOS.LHC-R, including its noHS variants. EPOS.LHC-R can return hadronic final states whose total energy exceeds the initial energy; Geant4's hadronic process detects this, reports `had012`, and re-samples the interaction. The warning limit changes only how many such messages are printed; it does not disable Geant4's energy-balance check or re-sampling. Configure with `-DMUSAIRS_SUPPRESS_HAD012_WITH_EPOS_LHC_R=OFF` to show it. This suppression is not applied to QGSJET-III or other physics lists.
 
 `crmc.param` contains absolute paths. If you move a build or installation tree, rerun CMake and reinstall.
 

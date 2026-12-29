@@ -60,22 +60,41 @@ auto HadronicInteraction<AConfiguration>::ApplyYourself(const G4HadProjectile& p
     const auto pzPerNucleon{projectile.Get4Momentum().pz() / projectileMassNumber};
     fService.Generate(pzPerNucleon, projectileID, targetID, fFinalStateList);
 
-    constexpr int maxUnknownWarningCount{5};
     double knownFinalEnergy{};
     for (auto&& finalState : std::as_const(fFinalStateList)) {
         const auto particle{Projectile::ParticleDefinition(finalState.pdgID)};
-        if (particle == nullptr) [[unlikely]] {
-            fUnknownDropped = true;
-            if (fUnknownCount[finalState.pdgID]++ < maxUnknownWarningCount) {
-                Mustard::Geant4X::Exception<JustWarning>(fmt::format(
-                    "Cannot map {} final-state particle with PDG ID {} to a Geant4 particle; "
-                    "dropping it and depositing its energy {:g} GeV locally.",
-                    AConfiguration::name, finalState.pdgID, finalState.momentum.e() / CLHEP::GeV));
-            }
+        if (particle != nullptr) {
+            fFinalState.AddSecondary(new G4DynamicParticle{particle, G4LorentzVector{finalState.momentum}});
+            knownFinalEnergy += finalState.momentum.e();
             continue;
         }
-        fFinalState.AddSecondary(new G4DynamicParticle{particle, G4LorentzVector{finalState.momentum}});
-        knownFinalEnergy += finalState.momentum.e();
+        // If this is a nuclear cluster, expand it into its constituent nucleons
+        // instead of dropping it, sharing the cluster energy and momentum equally.
+        // Geant4 projects each nucleon onto its PDG mass shell, which can change the
+        // total three-momentum and, for very soft nucleons, increase their energy.
+        if (const auto composition{Projectile::DecomposeNucleus(finalState.pdgID)}) {
+            const auto proton{Projectile::ParticleDefinition(composition->protonPDGID)};
+            const auto neutron{Projectile::ParticleDefinition(composition->neutronPDGID)};
+            if (proton != nullptr and neutron != nullptr) {
+                const auto nucleonMomentum{finalState.momentum * (1. / (composition->protonCount + composition->neutronCount))};
+                for (int j{}; j < composition->protonCount; ++j) {
+                    fFinalState.AddSecondary(new G4DynamicParticle{proton, G4LorentzVector{nucleonMomentum}});
+                }
+                for (int j{}; j < composition->neutronCount; ++j) {
+                    fFinalState.AddSecondary(new G4DynamicParticle{neutron, G4LorentzVector{nucleonMomentum}});
+                }
+                knownFinalEnergy += finalState.momentum.e();
+                continue;
+            }
+        }
+        fUnknownDropped = true;
+        constexpr int maxUnknownWarningCount{5};
+        if (fUnknownCount[finalState.pdgID]++ < maxUnknownWarningCount) {
+            Mustard::Geant4X::Exception<JustWarning>(fmt::format(
+                "Cannot map {} final-state particle with PDG ID {} to a Geant4 particle; "
+                "dropping it and depositing its energy {:g} GeV locally.",
+                AConfiguration::name, finalState.pdgID, finalState.momentum.e() / CLHEP::GeV));
+        }
     }
     const auto initialEnergy{projectile.Get4Momentum().e() +
                              G4NucleiProperties::GetNuclearMass(targetNuclide.a, targetNuclide.z)};

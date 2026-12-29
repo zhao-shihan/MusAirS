@@ -51,11 +51,17 @@ namespace MusAirSCRMC {
 ///
 /// The interaction is registered in place of the high-energy string model for a
 /// shared Geant4 model group. It converts the model's final states, received
-/// through CRMC, into Geant4 secondaries and deposits locally any initial
-/// energy that the final state does not represent: the energy of particles
-/// without a Geant4 definition and a missing nuclear-remnant energy. This also
-/// protects the unknown-particle case from Geant4's fatal-energy resampling
-/// check.
+/// through CRMC, into Geant4 secondaries. Nuclear clusters without a Geant4
+/// definition are expanded into their constituent (anti)nucleons. This
+/// expansion is a kinematic approximation: the nucleons share the cluster
+/// energy and momentum equally, and Geant4 projects each nucleon onto its PDG
+/// mass shell. That projection can change the total three-momentum; for very
+/// soft nucleons, it can also increase their energy. CRMC forms nuclear-cluster
+/// masses from free-nucleon mass sums, so the mass difference is usually small.
+/// Energy that the final state does not represent, including the energy of
+/// other particles without a Geant4 definition and a missing nuclear-remnant
+/// energy, is deposited locally. This also protects the unknown-particle case
+/// from Geant4's fatal-energy resampling check.
 ///
 /// Projectiles unsupported by the CRMC model are delegated to the original
 /// high-energy model above the transition upper edge. This lets one shared
@@ -84,7 +90,7 @@ public:
     auto IsApplicable(const G4HadProjectile& projectile, G4Nucleus& target) -> bool override;
     /// @brief Return the Geant4 fatal energy-check levels.
     ///
-    /// When a model final state requires a local energy deposit (an unmapped
+    /// When a model final state requires a local energy deposit (a dropped
     /// particle or a missing nuclear remnant), the Geant4 energy-resampling
     /// check is disabled because the deposit is accounted for by Geant4's
     /// event-level energy balance.

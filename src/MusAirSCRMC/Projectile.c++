@@ -26,46 +26,69 @@
 #include "gsl/gsl"
 
 #include <cstdlib>
+#include <limits>
 
 namespace MusAirSCRMC {
 
 auto Projectile::TargetPDGID(int z, int a) -> int {
     Expects((a == 1 and (z == 0 or z == 1)) or (a > 1 and 1 <= z and z <= a));
-    constexpr auto protonPDGID{2212};
-    constexpr auto neutronPDGID{2112};
     if (z == 1 and a == 1) {
-        return protonPDGID;
+        return fgProtonPDGID;
     }
     if (z == 0 and a == 1) {
-        return neutronPDGID;
+        return fgNeutronPDGID;
     }
     return Nuclide{z, a}.PDGID();
 }
 
 auto Projectile::ParticleDefinition(int pdgID) -> const G4ParticleDefinition* {
-    if (pdgID == 0) {
+    if (pdgID == 0 or pdgID == std::numeric_limits<int>::min()) {
         return nullptr;
     }
     const auto particleTable{G4ParticleTable::GetParticleTable()};
-    if (std::abs(pdgID) < Nuclide::PDGIonBase()) {
+    const auto ionID{std::abs(pdgID)};
+    if (ionID < Nuclide::PDGIonBase()) {
         return particleTable->FindParticle(pdgID);
     }
-    if (pdgID <= Nuclide::PDGIonBase()) {
+    if (ionID == Nuclide::PDGIonBase()) {
         return nullptr;
     }
-    const auto nuclide{Nuclide::FromPDGID(pdgID)};
+    const auto nuclide{Nuclide::FromPDGID(ionID)};
     if (nuclide.a <= 1 or nuclide.z <= 0 or nuclide.z > nuclide.a or
-        nuclide.PDGID() != pdgID) {
+        nuclide.PDGID() != ionID) {
         return nullptr;
     }
     if (const auto particle{particleTable->FindParticle(pdgID)}) {
         return particle;
+    }
+    if (pdgID < 0) {
+        return nullptr;
     }
     const auto ion{particleTable->GetIonTable()->GetIon(nuclide.z, nuclide.a)};
     if (ion != nullptr and ion->GetPDGEncoding() == pdgID) {
         return ion;
     }
     return nullptr;
+}
+
+auto Projectile::DecomposeNucleus(int pdgID) -> std::optional<NucleonContent> {
+    if (pdgID == std::numeric_limits<int>::min()) {
+        return std::nullopt;
+    }
+    const auto ionID{std::abs(pdgID)};
+    if (ionID <= Nuclide::PDGIonBase()) {
+        return std::nullopt;
+    }
+    const auto nuclide{Nuclide::FromPDGID(ionID)};
+    if (nuclide.a <= 1 or nuclide.z > nuclide.a or nuclide.PDGID() != ionID) {
+        return std::nullopt;
+    }
+    const auto antiNucleus{pdgID < 0};
+    return NucleonContent{
+        antiNucleus ? -fgProtonPDGID : fgProtonPDGID,
+        antiNucleus ? -fgNeutronPDGID : fgNeutronPDGID,
+        nuclide.z,
+        nuclide.a - nuclide.z};
 }
 
 } // namespace MusAirSCRMC
