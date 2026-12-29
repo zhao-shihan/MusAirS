@@ -1,8 +1,8 @@
 # -*- bash -*-
 #
 # Source this file to set the CRMC input paths for one CRMC model:
-#   source musairs-env-qgsjet-iii.sh
 #   source musairs-env-epos-lhc-r.sh
+#   source musairs-env-qgsjet-iii.sh
 #
 # The script locates its own directory, so it works from the build tree and
 # from the installed share/MusAirS directory.

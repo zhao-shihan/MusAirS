@@ -2,6 +2,10 @@
 
 MusAirS is a Geant4-based simulation of cosmic-ray air showers.
 
+[![GitHub License](https://img.shields.io/github/license/zhao-shihan/MusAirS)](COPYING)
+![GitHub Created At](https://img.shields.io/github/created-at/zhao-shihan/MusAirS)
+![GitHub top language](https://img.shields.io/github/languages/top/zhao-shihan/MusAirS?color=f34b7d)
+![GitHub repo size](https://img.shields.io/github/repo-size/zhao-shihan/MusAirS)
 [![Build and test (AMD64 GNU/Linux)](https://github.com/zhao-shihan/MusAirS/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/zhao-shihan/MusAirS/actions/workflows/build-and-test.yml)
 
 ![MusAirS](docs/picture/proton_shower.png "A proton shower.")
@@ -20,7 +24,7 @@ CPM uses an installed copy of Mustard or CRMC when it finds a suitable one, and 
 
 ### CRMC support
 
-CRMC support is enabled by default on Linux and provides two models: QGSJET-III and EPOS.LHC-R. To use an installed CRMC, build it from the current patch at `cmake/patches/crmc-v2.2.1-musairs.patch` with `-DCRMC_EXT_RNDM=ON` and `-DCRMC_QGSJETIII=ON`. Install it in the usual CRMC layout (`include/crmc/`, `lib/` or `lib/static/`, `share/crmc/`); `FindCRMC` detects the mode from `CRMCconfig.h` and needs the QGSJET-III and EPOS.LHC-R libraries and data.
+CRMC support is enabled by default on Linux and provides two models: EPOS.LHC-R and QGSJET-III. To use an installed CRMC, build it from the current patch at `cmake/patches/crmc-v2.2.1-musairs.patch` with `-DCRMC_EXT_RNDM=ON` and `-DCRMC_QGSJETIII=ON`. Install it in the usual CRMC layout (`include/crmc/`, `lib/` or `lib/static/`, `share/crmc/`); `FindCRMC` detects the mode from `CRMCconfig.h` and needs the EPOS.LHC-R and QGSJET-III libraries and data.
 
 Source builds of CRMC and installed static CRMC need a Fortran compiler. Installed shared CRMC does not.
 
@@ -55,13 +59,13 @@ Other options are defined in `CMakeLists.txt`.
 With CRMC enabled, source the environment script for your model before running MusAirS or the table generator:
 
 ```sh
-source build/musairs-env-qgsjet-iii.sh                  # QGSJET-III, build tree
 source build/musairs-env-epos-lhc-r.sh                  # EPOS.LHC-R, build tree
-source <prefix>/share/MusAirS/musairs-env-qgsjet-iii.sh # QGSJET-III, installed tree
+source build/musairs-env-qgsjet-iii.sh                  # QGSJET-III, build tree
 source <prefix>/share/MusAirS/musairs-env-epos-lhc-r.sh # EPOS.LHC-R, installed tree
+source <prefix>/share/MusAirS/musairs-env-qgsjet-iii.sh # QGSJET-III, installed tree
 ```
 
-The script tells MusAirS where to find that model's `crmc.param` and cross-section table. Use the physics list and the environment script for the same model. The default physics list is `QGSJET-III_FTFP_BERT` when CRMC is enabled and `FTFP_BERT` otherwise.
+The script tells MusAirS where to find that model's `crmc.param` and cross-section table. Use the physics list and the environment script for the same model. The default physics list is `EPOS.LHC-R_FTFP_BERT` when CRMC is enabled and `FTFP_BERT` otherwise.
 
 CRMC prints its startup and event messages to standard output. MusAirS suppresses this output by default while keeping MusAirS output. Set `MUSAIRS_CRMC_VERBOSE=1` in the environment to show CRMC output. Any other value, or leaving the variable unset, keeps it silent. If CRMC fails to start, set `MUSAIRS_CRMC_VERBOSE=1` to see its messages.
 
@@ -149,17 +153,17 @@ The tests cover physics-list configuration, CRMC cross-section services, dynamic
 
 ## Physics lists
 
-When CRMC is enabled, the default physics list is `QGSJET-III_FTFP_BERT`. Otherwise the default is `FTFP_BERT`.
+When CRMC is enabled, the default physics list is `EPOS.LHC-R_FTFP_BERT`. Otherwise the default is `FTFP_BERT`.
 
-MusAirS uses QGSJET-III or EPOS.LHC-R for the high-energy inelastic final states of protons, neutrons, anti-protons, anti-neutrons, π±, K±, K0L, K0S and positive nuclei. QGSJET-III supports nuclei up to A = 208; EPOS.LHC-R supports nuclei up to A = 210. Other hadrons, anti-nuclei and ions above the selected model's A limit are not handled by CRMC.
+MusAirS uses EPOS.LHC-R or QGSJET-III for the high-energy inelastic final states of protons, neutrons, anti-protons, anti-neutrons, π±, K±, K0L, K0S and positive nuclei. EPOS.LHC-R supports nuclei up to A = 210; QGSJET-III supports nuclei up to A = 208. Other hadrons, anti-nuclei and ions above the selected model's A limit are not handled by CRMC.
 
 These A values are hard limits of the model arrays. Heavier ions are not handled by CRMC and use the Geant4 final state and cross section. QGSJET-III also omits the target nuclear remnant (its energy is deposited locally at the interaction point) and omits heavy-ion final-state interactions.
 
 Registered CRMC model lists:
 
-- `QGSJET-III_{FTFP_BERT,QGSP_BERT,FTFQGSP_BERT,FTFP_INCLXX,QGSP_INCLXX}`;
 - `EPOS.LHC-R_{FTFP_BERT,QGSP_BERT,FTFQGSP_BERT,FTFP_INCLXX,QGSP_INCLXX}`;
-- `EPOS.LHC-R-noHS_{FTFP_BERT,QGSP_BERT,FTFQGSP_BERT,FTFP_INCLXX,QGSP_INCLXX}`.
+- `EPOS.LHC-R-noHS_{FTFP_BERT,QGSP_BERT,FTFQGSP_BERT,FTFP_INCLXX,QGSP_INCLXX}`;
+- `QGSJET-III_{FTFP_BERT,QGSP_BERT,FTFQGSP_BERT,FTFP_INCLXX,QGSP_INCLXX}`.
 
 The `noHS` lists use the EPOS.LHC-R variant without hadronic rescattering. Any Geant4 physics list is also accepted; MusAirS replaces its electromagnetic constructor with `EM Opt1`.
 
@@ -168,10 +172,10 @@ The `noHS` lists use the EPOS.LHC-R variant without hadronic rescattering. Any G
 Each CRMC model uses a transition range, which is 100–300 GeV/n by default. Set it before `/run/initialize`:
 
 ```text
-/MusAirS/Physics/CRMC/QGSJET-III/TransitionMin 100 GeV
-/MusAirS/Physics/CRMC/QGSJET-III/TransitionMax 300 GeV
 /MusAirS/Physics/CRMC/EPOS.LHC-R/TransitionMin 100 GeV
 /MusAirS/Physics/CRMC/EPOS.LHC-R/TransitionMax 300 GeV
+/MusAirS/Physics/CRMC/QGSJET-III/TransitionMin 100 GeV
+/MusAirS/Physics/CRMC/QGSJET-III/TransitionMax 300 GeV
 ```
 
 Below 50 GeV/n, MusAirS uses Geant4 models. Between the two transition edges, the Geant4 and CRMC cross sections are blended. The final state is also mixed: MusAirS selects the CRMC model with probability
@@ -184,7 +188,7 @@ and the Geant4 high-energy model otherwise. Above the transition range, it uses 
 
 The lower edge must be at least 50 GeV/n and above the lower-energy Geant4 model limit. The upper edge must be above the lower edge, below the replaced Geant4 model limit and below 1 PeV/n.
 
-For the supported hadrons (protons, neutrons, anti-protons, anti-neutrons, π±, K±, K0L and K0S) and D, T, ³He and ⁴He, MusAirS uses the pre-generated full CRMC inelastic cross-section table above the transition range. Other positive nuclei up to the model's A limit use the fast CRMC parameterized cross section (`crmc_inelastic_xs`). CRMC's fast parameterization is nominally tabulated up to A = 64 for QGSJET-III and A = 128 for EPOS.LHC-R; MusAirS uses it up to the model's hard A limit for the remaining positive nuclei.
+For the supported hadrons (protons, neutrons, anti-protons, anti-neutrons, π±, K±, K0L and K0S) and D, T, ³He and ⁴He, MusAirS uses the pre-generated full CRMC inelastic cross-section table above the transition range. Other positive nuclei up to the model's A limit use the fast CRMC parameterized cross section (`crmc_inelastic_xs`). CRMC's fast parameterization is nominally tabulated up to A = 128 for EPOS.LHC-R and A = 64 for QGSJET-III; MusAirS uses it up to the model's hard A limit for the remaining positive nuclei.
 
 MusAirS uses CRMC's cross-section mode `isigma = 0` for the fast inelastic value and sets it explicitly in `crmc.param`. Do not change it to `isigma 2`: that makes CRMC calculate full nuclear cross sections and replaces the fast value used by the ion data set.
 
@@ -203,18 +207,18 @@ Every physics list uses the same MusAirS physics configuration.
 
 ## Cross-section tables and generator
 
-MusAirS stores the QGSJET-III and EPOS.LHC-R inelastic cross-section tables in `data/crmc/`; the build copies them to `build/data/crmc/`, and installation puts them under `share/MusAirS/data/crmc/`. To generate or update them:
+MusAirS stores the EPOS.LHC-R and QGSJET-III inelastic cross-section tables in `data/crmc/`; the build copies them to `build/data/crmc/`, and installation puts them under `share/MusAirS/data/crmc/`. To generate or update them:
 
 ```sh
-source build/musairs-env-qgsjet-iii.sh
-mpiexec -n <nproc> ./build/MusAirSGenCRMCXSTable \
-    --model QGSJET-III --output data/crmc/qgsjet-iii-inelastic-xs.csv
 source build/musairs-env-epos-lhc-r.sh
 mpiexec -n <nproc> ./build/MusAirSGenCRMCXSTable \
     --model EPOS.LHC-R --output data/crmc/epos-lhc-r-inelastic-xs.csv
+source build/musairs-env-qgsjet-iii.sh
+mpiexec -n <nproc> ./build/MusAirSGenCRMCXSTable \
+    --model QGSJET-III --output data/crmc/qgsjet-iii-inelastic-xs.csv
 ```
 
-`--model` and `--output` are required. `--points`, `--energy-min` and `--energy-max` default to the selected model's settings (431 points over 50 GeV/n to 1 PeV/n for both models). QGSJET-III table generation is much slower than EPOS.LHC-R generation.
+`--model` and `--output` are required. `--points`, `--energy-min` and `--energy-max` default to the selected model's settings (431 points over 50 GeV/n to 1 PeV/n for both models). EPOS.LHC-R table generation is much faster than QGSJET-III generation.
 
 The generator always recomputes every table entry and replaces the file at `--output`; it does not read or reuse an existing table. Each point is seeded from its global task index, so a full run does not depend on the number of MPI processes.
 

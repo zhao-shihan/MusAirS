@@ -104,7 +104,7 @@ auto CheckProductionTable(const std::filesystem::path& file, bool& failed) -> vo
 } // namespace
 
 TestProductionCrossSectionTables::TestProductionCrossSectionTables() :
-    Subprogram{"TestProductionCrossSectionTables", "Check the generated QGSJET-III and EPOS.LHC-R cross-section tables."} {}
+    Subprogram{"TestProductionCrossSectionTables", "Check the generated EPOS.LHC-R and QGSJET-III cross-section tables."} {}
 
 auto TestProductionCrossSectionTables::Main(int argc, char* argv[]) const -> int {
     Mustard::CLI::BasicCLI<> cli;
@@ -112,10 +112,10 @@ auto TestProductionCrossSectionTables::Main(int argc, char* argv[]) const -> int
     using namespace TestProductionCrossSectionTablesSection;
     bool failed{};
     const auto dataDirectory{std::filesystem::path{MUSAIRS_TEST_BUILD_DATA_DIR} / "crmc"};
-    CheckProductionTable<MusAirSCRMC::QGSJETIII::Configuration>(
-        dataDirectory / "qgsjet-iii-inelastic-xs.csv", failed);
     CheckProductionTable<MusAirSCRMC::EPOSLHCR::Configuration>(
         dataDirectory / "epos-lhc-r-inelastic-xs.csv", failed);
+    CheckProductionTable<MusAirSCRMC::QGSJETIII::Configuration>(
+        dataDirectory / "qgsjet-iii-inelastic-xs.csv", failed);
     if (failed) {
         Mustard::PrintLn("The production cross-section table checks failed.");
         return EXIT_FAILURE;

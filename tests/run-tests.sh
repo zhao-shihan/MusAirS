@@ -30,7 +30,7 @@ if [[ "$crmc" == ON ]]; then
             exit 1
         fi
     done
-    default_list=QGSJET-III_FTFP_BERT
+    default_list=EPOS.LHC-R_FTFP_BERT
 else
     default_list=FTFP_BERT
 fi
@@ -115,7 +115,7 @@ run_case() {
     local name=$1
     local macro=$2
     local physics_list=${3:-}
-    local env_script=${4:-$qgsjet_iii_env}
+    local env_script=${4:-$epos_lhc_r_env}
     local -a args=(--seed 12345)
     local expected_list=$default_list
     if [[ -n "$physics_list" ]]; then
@@ -134,13 +134,13 @@ run_case() {
     fi
     expect_log "$name" "G4Run 0 completed"
     reject_log "$name" "Reference Physics List"
-    if [[ "$crmc" == ON && ( "$expected_list" == QGSJET-III* || "$expected_list" == EPOS.LHC-R* ) ]]; then
+    if [[ "$crmc" == ON && ( "$expected_list" == EPOS.LHC-R* || "$expected_list" == QGSJET-III* ) ]]; then
         expect_log "$name" "loaded the inelastic cross-section table"
     fi
-    if [[ "$expected_list" == QGSJET-III* ]]; then
-        expect_log "$name" "registered QGSJET-III for "
-    elif [[ "$expected_list" == EPOS.LHC-R* ]]; then
+    if [[ "$expected_list" == EPOS.LHC-R* ]]; then
         expect_log "$name" "registered EPOS.LHC-R for "
+    elif [[ "$expected_list" == QGSJET-III* ]]; then
+        expect_log "$name" "registered QGSJET-III for "
     else
         reject_log "$name" "registered "
     fi
@@ -155,7 +155,7 @@ fail_case() {
     local name=$1
     local macro=$2
     local pattern=$3
-    local env_script=${4:-$qgsjet_iii_env}
+    local env_script=${4:-$epos_lhc_r_env}
     local physics_list=${5:-}
     local -a args=(--seed 12345)
     if [[ -n "$physics_list" ]]; then
@@ -179,21 +179,7 @@ fail_case() {
 }
 
 if [[ "$crmc" == ON ]]; then
-    launch run_case qgsjet-iii-default default.mac "" "$qgsjet_iii_env"
-    for physics_list in \
-        QGSJET-III_QGSP_BERT \
-        QGSJET-III_FTFP_INCLXX; do
-        launch run_case "qgsjet-iii-list-${physics_list//./_}" default.mac "$physics_list" "$qgsjet_iii_env"
-    done
-
-    launch run_case qgsjet-iii-transition qgsjet-iii-transition-preinit.mac QGSJET-III_FTFP_BERT "$qgsjet_iii_env"
-    launch fail_case qgsjet-iii-idle qgsjet-iii-transition-idle-invalid.mac "transition lower edge 600 GeV" "$qgsjet_iii_env" QGSJET-III_FTFP_BERT
-    launch fail_case qgsjet-iii-preinit-invalid qgsjet-iii-transition-preinit-invalid.mac "transition lower edge 25 GeV" "$qgsjet_iii_env" QGSJET-III_FTFP_BERT
-    launch run_case qgsjet-iii-bounds qgsjet-iii-transition-bounds.mac QGSJET-III_FTFP_BERT "$qgsjet_iii_env"
-    launch run_case qgsjet-iii-gamma gamma.mac QGSJET-III_FTFP_BERT "$qgsjet_iii_env"
-    launch run_case_two_run qgsjet-iii-two-run two-run.mac QGSJET-III_FTFP_BERT "$qgsjet_iii_env"
-
-    launch run_case epos-lhc-r-default default.mac EPOS.LHC-R_FTFP_BERT "$epos_lhc_r_env"
+    launch run_case epos-lhc-r-default default.mac "" "$epos_lhc_r_env"
     for physics_list in \
         EPOS.LHC-R_QGSP_BERT \
         EPOS.LHC-R_FTFP_INCLXX \
@@ -208,8 +194,22 @@ if [[ "$crmc" == ON ]]; then
     launch run_case epos-lhc-r-gamma gamma.mac EPOS.LHC-R_FTFP_BERT "$epos_lhc_r_env"
     launch run_case_two_run epos-lhc-r-two-run two-run.mac EPOS.LHC-R_FTFP_BERT "$epos_lhc_r_env"
 
+    for physics_list in \
+        QGSJET-III_FTFP_BERT \
+        QGSJET-III_QGSP_BERT \
+        QGSJET-III_FTFP_INCLXX; do
+        launch run_case "qgsjet-iii-list-${physics_list//./_}" default.mac "$physics_list" "$qgsjet_iii_env"
+    done
+
+    launch run_case qgsjet-iii-transition qgsjet-iii-transition-preinit.mac QGSJET-III_FTFP_BERT "$qgsjet_iii_env"
+    launch fail_case qgsjet-iii-idle qgsjet-iii-transition-idle-invalid.mac "transition lower edge 600 GeV" "$qgsjet_iii_env" QGSJET-III_FTFP_BERT
+    launch fail_case qgsjet-iii-preinit-invalid qgsjet-iii-transition-preinit-invalid.mac "transition lower edge 25 GeV" "$qgsjet_iii_env" QGSJET-III_FTFP_BERT
+    launch run_case qgsjet-iii-bounds qgsjet-iii-transition-bounds.mac QGSJET-III_FTFP_BERT "$qgsjet_iii_env"
+    launch run_case qgsjet-iii-gamma gamma.mac QGSJET-III_FTFP_BERT "$qgsjet_iii_env"
+    launch run_case_two_run qgsjet-iii-two-run two-run.mac QGSJET-III_FTFP_BERT "$qgsjet_iii_env"
+
     launch run_case geant4-default default.mac FTFP_BERT
-    launch run_case geant4-gamma gamma.mac
+    launch run_case geant4-gamma gamma.mac FTFP_BERT
 else
     launch run_case geant4-default default.mac
     launch run_case geant4-gamma gamma.mac

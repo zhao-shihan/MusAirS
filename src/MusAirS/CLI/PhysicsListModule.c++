@@ -37,9 +37,9 @@ namespace MusAirS::CLI {
 PhysicsListModule::PhysicsListModule(gsl::not_null<Mustard::CLI::CLI<>*> cli) :
     ModuleBase{cli},
     fPhysicsList{} {
-    // QGSJET-III is the project default when CRMC is enabled.
+    // EPOS.LHC-R is the project default when CRMC is enabled.
 #if MUSAIRS_USE_CRMC
-    constexpr auto defaultPhysicsListName{"QGSJET-III_FTFP_BERT"};
+    constexpr auto defaultPhysicsListName{"EPOS.LHC-R_FTFP_BERT"};
 #else
     constexpr auto defaultPhysicsListName{"FTFP_BERT"};
 #endif

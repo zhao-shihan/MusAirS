@@ -112,8 +112,8 @@ auto ModelList<AConfigurations...>::VisitOne(std::string_view name, AFunctor& fu
 }
 
 using XSTableModelList = ModelList<
-    MusAirSCRMC::QGSJETIII::Configuration,
-    MusAirSCRMC::EPOSLHCR::Configuration>;
+    MusAirSCRMC::EPOSLHCR::Configuration,
+    MusAirSCRMC::QGSJETIII::Configuration>;
 
 } // namespace MusAirSGenCRMCXSTable
 
