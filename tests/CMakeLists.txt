@@ -14,12 +14,12 @@
 # You should have received a copy of the GNU General Public License along with
 # MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
-file(GLOB_RECURSE MUSAIRS_TEST_SRC CONFIGURE_DEPENDS
+file(GLOB_RECURSE musairs_test_src CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/MusAirS/Testing/*/*.c++)
 
 add_executable(MusAirSTest
     ${CMAKE_CURRENT_SOURCE_DIR}/MusAirS/Testing/MusAirSTest.c++
-    ${MUSAIRS_TEST_SRC})
+    ${musairs_test_src})
 target_include_directories(MusAirSTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(MusAirSTest PRIVATE MusAirS::Core)
 add_dependencies(MusAirSTest MusAirSCopyResources)
@@ -31,12 +31,12 @@ set_tests_properties(MusAirS.TestPhysicsListConfigurator PROPERTIES
     PASS_REGULAR_EXPRESSION "checks passed")
 
 if(MUSAIRS_USE_CRMC)
-    file(GLOB_RECURSE MUSAIRS_CRMC_TEST_SRC CONFIGURE_DEPENDS
+    file(GLOB_RECURSE musairs_crmc_test_src CONFIGURE_DEPENDS
         ${CMAKE_CURRENT_SOURCE_DIR}/MusAirSCRMC/Testing/*/*.c++)
 
     add_executable(MusAirSCRMCTest
         ${CMAKE_CURRENT_SOURCE_DIR}/MusAirSCRMC/Testing/MusAirSCRMCTest.c++
-        ${MUSAIRS_CRMC_TEST_SRC})
+        ${musairs_crmc_test_src})
     target_include_directories(MusAirSCRMCTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_link_libraries(MusAirSCRMCTest PRIVATE MusAirS::Core)
     target_compile_definitions(MusAirSCRMCTest PRIVATE

@@ -46,9 +46,11 @@ auto HadronicInteraction<AConfiguration>::ApplyYourself(const G4HadProjectile& p
         if (fFallback == nullptr or
             kineticEnergyPerNucleon <= fFallback->GetMaxEnergy() or
             kineticEnergyPerNucleon > fFallbackMaxEnergy) [[unlikely]] {
-            Mustard::Geant4X::Exception<FatalException>(fmt::format(
-                "{} was selected for the unsupported projectile '{}' at {:.6g} GeV per nucleon.",
-                AConfiguration::name, definition.GetParticleName(), kineticEnergyPerNucleon / CLHEP::GeV));
+            Mustard::Geant4X::Exception<FatalException>(
+                "MusAirS.HadronicInteraction.UnsupportedProjectile",
+                fmt::format(
+                    "{} was selected for the unsupported projectile '{}' at {:.6g} GeV per nucleon.",
+                    AConfiguration::name, definition.GetParticleName(), kineticEnergyPerNucleon / CLHEP::GeV));
         }
         fFallbackUsed = true;
         return fFallback->ApplyYourself(projectile, target);
@@ -90,10 +92,12 @@ auto HadronicInteraction<AConfiguration>::ApplyYourself(const G4HadProjectile& p
         fUnknownDropped = true;
         constexpr int maxUnknownWarningCount{5};
         if (fUnknownCount[finalState.pdgID]++ < maxUnknownWarningCount) {
-            Mustard::Geant4X::Exception<JustWarning>(fmt::format(
-                "Cannot map {} final-state particle with PDG ID {} to a Geant4 particle; "
-                "dropping it and depositing its energy {:g} GeV locally.",
-                AConfiguration::name, finalState.pdgID, finalState.momentum.e() / CLHEP::GeV));
+            Mustard::Geant4X::Exception<JustWarning>(
+                "MusAirS.HadronicInteraction.UnmappedFinalStateParticle",
+                fmt::format(
+                    "Cannot map {} final-state particle with PDG ID {} to a Geant4 particle; "
+                    "dropping it and depositing its energy {:g} GeV locally.",
+                    AConfiguration::name, finalState.pdgID, finalState.momentum.e() / CLHEP::GeV));
         }
     }
     const auto initialEnergy{projectile.Get4Momentum().e() +
@@ -108,9 +112,11 @@ auto HadronicInteraction<AConfiguration>::ApplyYourself(const G4HadProjectile& p
     // Dropped unknown particles are already included in localEnergyDeposit.
     const auto finalEnergy{localEnergyDeposit + knownFinalEnergy};
     if (std::abs(finalEnergy - initialEnergy) > 1e-3 * initialEnergy) [[unlikely]] {
-        Mustard::Geant4X::Exception<JustWarning>(fmt::format(
-            "{} final-state energy {:.6g} GeV differs from the initial energy {:.6g} GeV.",
-            AConfiguration::name, finalEnergy / CLHEP::GeV, initialEnergy / CLHEP::GeV));
+        Mustard::Geant4X::Exception<JustWarning>(
+            "MusAirS.HadronicInteraction.FinalStateEnergyMismatch",
+            fmt::format(
+                "{} final-state energy {:.6g} GeV differs from the initial energy {:.6g} GeV.",
+                AConfiguration::name, finalEnergy / CLHEP::GeV, initialEnergy / CLHEP::GeV));
     }
 #endif
 

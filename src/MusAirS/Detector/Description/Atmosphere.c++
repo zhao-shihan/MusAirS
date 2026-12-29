@@ -190,6 +190,7 @@ constexpr auto ISAMaxAltitude{90'000.0}; // [m] upper limit of the ISA model bel
 auto ISASolve(double altitude) -> LouiEriksson::ISA<>::State {
     if (altitude > ISAMaxAltitude) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalErrorInArgument>(
+            "MusAirS.Atmosphere.AltitudeAboveISAModel",
             fmt::format("Altitude {} m is above the upper limit of the ISA atmosphere model ({} m). "
                         "Lower Atmosphere::MaxAltitude or use SliceMode Altitude.",
                         altitude, ISAMaxAltitude));
@@ -198,6 +199,7 @@ auto ISASolve(double altitude) -> LouiEriksson::ISA<>::State {
     const auto state{LouiEriksson::ISA<>::TrySolve(altitude)};
     if (not state) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalErrorInArgument>(
+            "MusAirS.Atmosphere.ISASolveFailed",
             fmt::format("Cannot solve the ISA atmosphere model at altitude {} m.", altitude));
         return {};
     }
@@ -217,11 +219,13 @@ Atmosphere::Atmosphere() :
 auto Atmosphere::CalculateAltitudeSlice() const -> std::vector<double> {
     if (*fNSlice < 1) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalErrorInArgument>(
+            "MusAirS.Atmosphere.InvalidNSlice",
             fmt::format("Atmosphere NSlice must be at least 1, but NSlice = {}.", *fNSlice));
         return {};
     }
     if (not(std::isfinite(*fMaxAltitude) and *fMaxAltitude > Earth::Instance().GroundAltitude())) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalErrorInArgument>(
+            "MusAirS.Atmosphere.InvalidMaxAltitude",
             fmt::format("Atmosphere MaxAltitude must be finite and above the ground altitude, "
                         "but MaxAltitude = {} m and GroundAltitude = {} m.",
                         *fMaxAltitude / m, Earth::Instance().GroundAltitude() / m));
@@ -258,9 +262,11 @@ auto Atmosphere::CalculateAltitudeSlice() const -> std::vector<double> {
                 muc::find_root::brent([&, p = pressure[i]](auto z) { return CalculateP(z) - p; },
                                       zGround, *fMaxAltitude)};
             if (not converged) [[unlikely]] {
-                Mustard::Geant4X::Exception<FatalException>(fmt::format(
-                    "No altitude solution for atmosphere slice {} (P = {:.6g} Pa) in [{} m, {} m].",
-                    i, pressure[i] / pascal, zGround / m, *fMaxAltitude / m));
+                Mustard::Geant4X::Exception<FatalException>(
+                    "MusAirS.Atmosphere.NoAltitudeSolution",
+                    fmt::format(
+                        "No altitude solution for atmosphere slice {} (P = {:.6g} Pa) in [{} m, {} m].",
+                        i, pressure[i] / pascal, zGround / m, *fMaxAltitude / m));
                 return altitude;
             }
             altitude[i] = alt;
@@ -275,8 +281,10 @@ auto Atmosphere::CalculateAltitudeSlice() const -> std::vector<double> {
 
 auto Atmosphere::CalculateStateSlice() const -> std::vector<AtmoState> {
     if (*fNSlice < 1) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalErrorInArgument>(fmt::format(
-            "Atmosphere NSlice must be at least 1, but NSlice = {}.", *fNSlice));
+        Mustard::Geant4X::Exception<FatalErrorInArgument>(
+            "MusAirS.Atmosphere.InvalidNSlice",
+            fmt::format(
+                "Atmosphere NSlice must be at least 1, but NSlice = {}.", *fNSlice));
         return {};
     }
 
@@ -304,7 +312,9 @@ void Atmosphere::ImportAllValue(const YAML::Node& node) {
             } else if (mode == "Pressure") {
                 fSliceMode = SliceMode::Pressure;
             } else {
-                Mustard::Geant4X::MasterException<JustWarning>(fmt::format(
+                Mustard::Geant4X::MasterException<JustWarning>(
+                    "MusAirS.Atmosphere.UnknownSliceMode",
+                    fmt::format(
                     "Unknown slice mode '{}'; keeping the previous mode.", mode));
             } }, "SliceMode");
     ImportValue(node, fNSlice, "NSlice");

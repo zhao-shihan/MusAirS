@@ -33,9 +33,11 @@ InelasticCrossSectionDataSet<AConfiguration>::InelasticCrossSectionDataSet(
     fTransitionMin{transitionMin},
     fTransitionMax{transitionMax} {
     if (fGeant4Store == nullptr or fGeant4Store->GetDataSetList().empty()) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "{} has no Geant4 cross section for the inelastic process of '{}'.",
-            AConfiguration::name, projectile.GetParticleName()));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.InelasticCrossSectionDataSet.MissingGeant4CrossSection",
+            fmt::format(
+                "{} has no Geant4 cross section for the inelastic process of '{}'.",
+                AConfiguration::name, projectile.GetParticleName()));
     }
     fGeant4Last = fGeant4Store->GetDataSetList().back();
 }
@@ -73,9 +75,11 @@ auto InelasticCrossSectionDataSet<AConfiguration>::GetElementCrossSection(
     }
     const auto element{FindElement(z, material)};
     if (element == nullptr) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "Cannot find the target element with Z={} for the {} cross-section blend.",
-            z, AConfiguration::name));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.InelasticCrossSectionDataSet.TargetElementNotFound",
+            fmt::format(
+                "Cannot find the target element with Z={} for the {} cross-section blend.",
+                z, AConfiguration::name));
     }
     const auto [geant4Rate, crmcRate]{
         ElementCrossSectionRates(*projectile, *element, material, energy)};
@@ -115,9 +119,11 @@ auto InelasticCrossSectionDataSet<AConfiguration>::SelectIsotope(
         ElementCrossSectionRates(projectile, *element, nullptr, energy)};
     const auto totalRate{geant4Rate + crmcRate};
     if (totalRate <= 0) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "{} has a non-positive target cross section during the transition.",
-            AConfiguration::name));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.InelasticCrossSectionDataSet.NonPositiveCrossSection",
+            fmt::format(
+                "{} has a non-positive target cross section during the transition.",
+                AConfiguration::name));
     }
     if (G4UniformRand() < crmcRate / totalRate) {
         return SampleCRMCIsotope(*element, energy);

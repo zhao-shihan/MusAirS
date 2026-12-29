@@ -27,16 +27,16 @@ if(NOT DEFINED MUSAIRS_CRMC_PATCH_VERSION)
     if(NOT DEFINED CRMC_FIND_VERSION)
         set(CRMC_FIND_VERSION 2.2.1)
     endif()
-    set(_musairs_crmc_patch_file
+    set(musairs_crmc_patch_file
         "${CMAKE_CURRENT_LIST_DIR}/patches/crmc-v${CRMC_FIND_VERSION}-musairs.patch")
-    if(NOT EXISTS "${_musairs_crmc_patch_file}")
+    if(NOT EXISTS "${musairs_crmc_patch_file}")
         set(CRMC_FOUND FALSE)
         return()
     endif()
-    file(READ "${_musairs_crmc_patch_file}" _musairs_crmc_patch_text)
+    file(READ "${musairs_crmc_patch_file}" musairs_crmc_patch_text)
     string(REGEX MATCH "#define[ \t]+CRMC_MUSAIRS_PATCH_VERSION[ \t]+([0-9]+)"
-        _musairs_crmc_patch_version_match "${_musairs_crmc_patch_text}")
-    if(NOT _musairs_crmc_patch_version_match)
+        musairs_crmc_patch_version_match "${musairs_crmc_patch_text}")
+    if(NOT musairs_crmc_patch_version_match)
         set(CRMC_FOUND FALSE)
         return()
     endif()
@@ -52,16 +52,16 @@ if(NOT CRMC_INCLUDE_DIR)
     return()
 endif()
 
-string(REPLACE "." "\\." _crmc_version_regex "${CRMC_FIND_VERSION}")
-file(STRINGS "${CRMC_INCLUDE_DIR}/CRMCinterface.h" _crmc_interface_lines)
-list(FILTER _crmc_interface_lines INCLUDE
+string(REPLACE "." "\\." crmc_version_regex "${CRMC_FIND_VERSION}")
+file(STRINGS "${CRMC_INCLUDE_DIR}/CRMCinterface.h" crmc_interface_lines)
+list(FILTER crmc_interface_lines INCLUDE
     REGEX "^#define[ \t]+CRMC_MUSAIRS_PATCH_VERSION[ \t]+${MUSAIRS_CRMC_PATCH_VERSION}[ \t]*$")
-list(LENGTH _crmc_interface_lines _crmc_patch_version_matches)
-file(STRINGS "${CRMC_INCLUDE_DIR}/CRMCinterface.h" _crmc_interface_base_lines)
-list(FILTER _crmc_interface_base_lines INCLUDE
-    REGEX "^#define[ \t]+CRMC_MUSAIRS_PATCH_BASE_VERSION[ \t]+\"${_crmc_version_regex}\"[ \t]*$")
-list(LENGTH _crmc_interface_base_lines _crmc_base_version_matches)
-if(_crmc_patch_version_matches EQUAL 0 OR _crmc_base_version_matches EQUAL 0)
+list(LENGTH crmc_interface_lines crmc_patch_version_matches)
+file(STRINGS "${CRMC_INCLUDE_DIR}/CRMCinterface.h" crmc_interface_base_lines)
+list(FILTER crmc_interface_base_lines INCLUDE
+    REGEX "^#define[ \t]+CRMC_MUSAIRS_PATCH_BASE_VERSION[ \t]+\"${crmc_version_regex}\"[ \t]*$")
+list(LENGTH crmc_interface_base_lines crmc_base_version_matches)
+if(crmc_patch_version_matches EQUAL 0 OR crmc_base_version_matches EQUAL 0)
     message(STATUS
         "Ignoring the CRMC installation at '${CRMC_INCLUDE_DIR}': it is not the patched v${CRMC_FIND_VERSION} source.")
     set(CRMC_FOUND FALSE)
@@ -75,29 +75,29 @@ if(NOT EXISTS "${CRMC_INCLUDE_DIR}/CRMCconfig.h")
     return()
 endif()
 
-file(STRINGS "${CRMC_INCLUDE_DIR}/CRMCconfig.h" _crmc_config_lines)
-list(FILTER _crmc_config_lines INCLUDE REGEX "^#define[ \t]+CRMC_EXT_RNDM[ \t]*$")
-list(LENGTH _crmc_config_lines _crmc_ext_rndm_matches)
-if(_crmc_ext_rndm_matches EQUAL 0)
+file(STRINGS "${CRMC_INCLUDE_DIR}/CRMCconfig.h" crmc_config_lines)
+list(FILTER crmc_config_lines INCLUDE REGEX "^#define[ \t]+CRMC_EXT_RNDM[ \t]*$")
+list(LENGTH crmc_config_lines crmc_ext_rndm_matches)
+if(crmc_ext_rndm_matches EQUAL 0)
     message(STATUS
         "Ignoring the CRMC installation at '${CRMC_INCLUDE_DIR}': it was not built with CRMC_EXT_RNDM=ON.")
     set(CRMC_FOUND FALSE)
     return()
 endif()
 
-file(STRINGS "${CRMC_INCLUDE_DIR}/CRMCconfig.h" _crmc_config_static_lines)
-list(FILTER _crmc_config_static_lines INCLUDE REGEX "^#define[ \t]+CRMC_STATIC[ \t]*$")
-list(LENGTH _crmc_config_static_lines _crmc_static_matches)
-if(_crmc_static_matches GREATER 0)
+file(STRINGS "${CRMC_INCLUDE_DIR}/CRMCconfig.h" crmc_config_static_lines)
+list(FILTER crmc_config_static_lines INCLUDE REGEX "^#define[ \t]+CRMC_STATIC[ \t]*$")
+list(LENGTH crmc_config_static_lines crmc_static_matches)
+if(crmc_static_matches GREATER 0)
     set(CRMC_STATIC TRUE)
-    set(_crmc_lib_suffix lib/static)
-    set(_crmc_crmc_name libCrmc.a)
-    set(_crmc_basic_name libCrmcBasic.a)
+    set(crmc_lib_suffix lib/static)
+    set(crmc_lib_name libCrmc.a)
+    set(crmc_basic_name libCrmcBasic.a)
 else()
     set(CRMC_STATIC FALSE)
-    set(_crmc_lib_suffix lib)
-    set(_crmc_crmc_name libCrmc.so)
-    set(_crmc_basic_name libCrmcBasic.so)
+    set(crmc_lib_suffix lib)
+    set(crmc_lib_name libCrmc.so)
+    set(crmc_basic_name libCrmcBasic.so)
 endif()
 set(CRMC_VERSION "${CRMC_FIND_VERSION}")
 
@@ -105,56 +105,56 @@ find_path(CRMC_DATA_DIR
     NAMES tables.dat
     PATH_SUFFIXES share/crmc)
 find_file(CRMC_CRMCLIB
-    NAMES ${_crmc_crmc_name}
-    PATH_SUFFIXES ${_crmc_lib_suffix})
+    NAMES ${crmc_lib_name}
+    PATH_SUFFIXES ${crmc_lib_suffix})
 find_file(CRMC_CRMCLIBBASIC
-    NAMES ${_crmc_basic_name}
-    PATH_SUFFIXES ${_crmc_lib_suffix})
+    NAMES ${crmc_basic_name}
+    PATH_SUFFIXES ${crmc_lib_suffix})
 if(CRMC_STATIC)
     find_file(CRMC_QGSJETLIB
         NAMES libQgsjetIII.a
-        PATH_SUFFIXES ${_crmc_lib_suffix})
+        PATH_SUFFIXES ${crmc_lib_suffix})
 else()
     find_file(CRMC_QGSJETLIB
         NAMES libQgsjetIII.so
-        PATH_SUFFIXES ${_crmc_lib_suffix})
+        PATH_SUFFIXES ${crmc_lib_suffix})
 endif()
 if(NOT CRMC_STATIC)
     find_file(CRMC_EPOSLIB
         NAMES libEpos.so
-        PATH_SUFFIXES ${_crmc_lib_suffix})
+        PATH_SUFFIXES ${crmc_lib_suffix})
 endif()
 
 if(CRMC_DATA_DIR)
-    set(_crmc_missing_data "")
-    foreach(_crmc_data
+    set(crmc_missing_data "")
+    foreach(crmc_data
         qgsdat-III sectnu-III idt.dt idresi.dt idky5.dt tables.dat
         epos.inics epos.inics.nf epos.inidi epos.iniev epos.inirj epos.inirj.nf epos.initl)
-        if(NOT EXISTS "${CRMC_DATA_DIR}/${_crmc_data}")
-            list(APPEND _crmc_missing_data "${_crmc_data}")
+        if(NOT EXISTS "${CRMC_DATA_DIR}/${crmc_data}")
+            list(APPEND crmc_missing_data "${crmc_data}")
         endif()
     endforeach()
-    if(_crmc_missing_data)
+    if(crmc_missing_data)
         message(STATUS
-            "Ignoring the CRMC installation at '${CRMC_INCLUDE_DIR}': CRMC data are missing: ${_crmc_missing_data}.")
+            "Ignoring the CRMC installation at '${CRMC_INCLUDE_DIR}': CRMC data are missing: ${crmc_missing_data}.")
         set(CRMC_FOUND FALSE)
         return()
     endif()
-    unset(_crmc_data)
-    unset(_crmc_missing_data)
+    unset(crmc_data)
+    unset(crmc_missing_data)
 endif()
 
 if(CRMC_STATIC)
     # QgsjetIII is a separate archive; Epos is compiled into Crmc/CrmcBasic.
-    set(_crmc_required_vars
+    set(crmc_required_vars
         CRMC_INCLUDE_DIR CRMC_DATA_DIR CRMC_CRMCLIB CRMC_CRMCLIBBASIC CRMC_QGSJETLIB)
 else()
-    set(_crmc_required_vars
+    set(crmc_required_vars
         CRMC_INCLUDE_DIR CRMC_DATA_DIR CRMC_CRMCLIB CRMC_CRMCLIBBASIC CRMC_QGSJETLIB CRMC_EPOSLIB)
 endif()
 
 find_package_handle_standard_args(CRMC
-    REQUIRED_VARS ${_crmc_required_vars}
+    REQUIRED_VARS ${crmc_required_vars}
     VERSION_VAR CRMC_VERSION)
 
 if(NOT CRMC_FOUND)
@@ -188,6 +188,6 @@ else()
     target_link_libraries(CRMC::CRMC INTERFACE
         CRMC::Crmc
         ${CMAKE_DL_LIBS})
-    get_filename_component(_crmc_lib_dir "${CRMC_CRMCLIB}" DIRECTORY)
-    target_link_options(CRMC::CRMC INTERFACE "-Wl,-rpath,${_crmc_lib_dir}")
+    get_filename_component(crmc_lib_dir "${CRMC_CRMCLIB}" DIRECTORY)
+    target_link_options(CRMC::CRMC INTERFACE "-Wl,-rpath,${crmc_lib_dir}")
 endif()

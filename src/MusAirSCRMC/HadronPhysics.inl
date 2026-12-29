@@ -62,11 +62,13 @@ auto HadronPhysics<AConfiguration>::ConstructProcess() -> void {
     }
     const auto hadronicMax{G4HadronicParameters::Instance()->GetMaxEnergy()};
     if (hadronicMax > AConfiguration::maxEnergy) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "The Geant4 hadronic maximum energy {:.6g} GeV exceeds the {} limit {:.6g} GeV; "
-            "reduce /process/had/maxEnergy.",
-            hadronicMax / CLHEP::GeV, AConfiguration::name,
-            AConfiguration::maxEnergy / CLHEP::GeV));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.HadronPhysics.HadronicMaxEnergyExceeded",
+            fmt::format(
+                "The Geant4 hadronic maximum energy {:.6g} GeV exceeds the {} limit {:.6g} GeV; "
+                "reduce /process/had/maxEnergy.",
+                hadronicMax / CLHEP::GeV, AConfiguration::name,
+                AConfiguration::maxEnergy / CLHEP::GeV));
     }
     fMaxEnergy = CurrentMaxEnergy();
     ValidateBasicTransition();
@@ -110,48 +112,60 @@ template<CRMCConfiguration AConfiguration>
 auto HadronPhysics<AConfiguration>::ValidateBasicTransition() const -> void {
     if (not std::isfinite(fTransitionMin) or not std::isfinite(fTransitionMax) or
         fTransitionMin <= 0 or fTransitionMin >= fTransitionMax) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "The {} transition lower edge {:.6g} GeV must be positive and below the upper edge {:.6g} GeV.",
-            AConfiguration::name, fTransitionMin / CLHEP::GeV, fTransitionMax / CLHEP::GeV));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.HadronPhysics.InvalidTransitionBounds",
+            fmt::format(
+                "The {} transition lower edge {:.6g} GeV must be positive and below the upper edge {:.6g} GeV.",
+                AConfiguration::name, fTransitionMin / CLHEP::GeV, fTransitionMax / CLHEP::GeV));
     }
     if (fTransitionMin < AConfiguration::minTransitionEnergy) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "The {} transition lower edge {:.6g} GeV must be at least {:.6g} GeV.",
-            AConfiguration::name, fTransitionMin / CLHEP::GeV,
-            AConfiguration::minTransitionEnergy / CLHEP::GeV));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.HadronPhysics.TransitionMinTooLow",
+            fmt::format(
+                "The {} transition lower edge {:.6g} GeV must be at least {:.6g} GeV.",
+                AConfiguration::name, fTransitionMin / CLHEP::GeV,
+                AConfiguration::minTransitionEnergy / CLHEP::GeV));
     }
     if (fTransitionMax >= fMaxEnergy) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "The {} transition upper edge {:.6g} GeV must be below the {} maximum {:.6g} GeV.",
-            AConfiguration::name, fTransitionMax / CLHEP::GeV,
-            AConfiguration::name, fMaxEnergy / CLHEP::GeV));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.HadronPhysics.TransitionMaxTooHigh",
+            fmt::format(
+                "The {} transition upper edge {:.6g} GeV must be below the {} maximum {:.6g} GeV.",
+                AConfiguration::name, fTransitionMax / CLHEP::GeV,
+                AConfiguration::name, fMaxEnergy / CLHEP::GeV));
     }
 }
 
 template<CRMCConfiguration AConfiguration>
 auto HadronPhysics<AConfiguration>::ValidateTransitionLimits() const -> void {
     if (fTransitionMinLimit > 0 and fTransitionMin <= fTransitionMinLimit) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "The {} transition lower edge {:.6g} GeV must be above the lower-energy model limit {:.6g} GeV.",
-            AConfiguration::name, fTransitionMin / CLHEP::GeV,
-            fTransitionMinLimit / CLHEP::GeV));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.HadronPhysics.TransitionMinBelowModelLimit",
+            fmt::format(
+                "The {} transition lower edge {:.6g} GeV must be above the lower-energy model limit {:.6g} GeV.",
+                AConfiguration::name, fTransitionMin / CLHEP::GeV,
+                fTransitionMinLimit / CLHEP::GeV));
     }
     if (std::isfinite(fTransitionMaxLimit) and fTransitionMax >= fTransitionMaxLimit) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "The {} transition upper edge {:.6g} GeV must be below the high-energy model maximum {:.6g} GeV.",
-            AConfiguration::name, fTransitionMax / CLHEP::GeV,
-            fTransitionMaxLimit / CLHEP::GeV));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.HadronPhysics.TransitionMaxAboveModelLimit",
+            fmt::format(
+                "The {} transition upper edge {:.6g} GeV must be below the high-energy model maximum {:.6g} GeV.",
+                AConfiguration::name, fTransitionMax / CLHEP::GeV,
+                fTransitionMaxLimit / CLHEP::GeV));
     }
     if (fCrossSectionTable != nullptr and
         (fCrossSectionTable->EnergyMin() > fTransitionMin or
          fCrossSectionTable->EnergyMax() < fMaxEnergy)) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "The {} cross-section table range [{:.6g}, {:.6g}] GeV per nucleon does not cover "
-            "the required range [{:.6g}, {:.6g}] GeV per nucleon.",
-            AConfiguration::name,
-            fCrossSectionTable->EnergyMin() / CLHEP::GeV,
-            fCrossSectionTable->EnergyMax() / CLHEP::GeV,
-            fTransitionMin / CLHEP::GeV, fMaxEnergy / CLHEP::GeV));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.HadronPhysics.CrossSectionTableRangeInsufficient",
+            fmt::format(
+                "The {} cross-section table range [{:.6g}, {:.6g}] GeV per nucleon does not cover "
+                "the required range [{:.6g}, {:.6g}] GeV per nucleon.",
+                AConfiguration::name,
+                fCrossSectionTable->EnergyMin() / CLHEP::GeV,
+                fCrossSectionTable->EnergyMax() / CLHEP::GeV,
+                fTransitionMin / CLHEP::GeV, fMaxEnergy / CLHEP::GeV));
     }
 }
 
@@ -312,15 +326,19 @@ auto HadronPhysics<AConfiguration>::LoadCrossSectionTable() -> std::filesystem::
     const auto tableFile{TableFilePath()};
     fCrossSectionTable = std::make_unique<InelasticCrossSectionTable>(tableFile);
     if (fCrossSectionTable->ModelName() != AConfiguration::name) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "The inelastic cross-section table '{}' is for model '{}', expected '{}'.",
-            tableFile.string(), fCrossSectionTable->ModelName(), AConfiguration::name));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.HadronPhysics.CrossSectionTableModelMismatch",
+            fmt::format(
+                "The inelastic cross-section table '{}' is for model '{}', expected '{}'.",
+                tableFile.string(), fCrossSectionTable->ModelName(), AConfiguration::name));
     }
     for (auto&& projectileID : AConfiguration::projectilesWithCRMCXS) {
         if (not fCrossSectionTable->ProjectileHasCRMCXS(projectileID)) [[unlikely]] {
-            Mustard::Geant4X::Exception<FatalException>(fmt::format(
-                "The inelastic cross-section table '{}' has no entry for projectile ID {}.",
-                tableFile.string(), projectileID));
+            Mustard::Geant4X::Exception<FatalException>(
+                "MusAirS.HadronPhysics.CrossSectionTableMissingProjectile",
+                fmt::format(
+                    "The inelastic cross-section table '{}' has no entry for projectile ID {}.",
+                    tableFile.string(), projectileID));
         }
     }
     return tableFile;
@@ -337,10 +355,12 @@ auto HadronPhysics<AConfiguration>::ValidateTableTargets(const std::filesystem::
                 const auto isotope{element->GetIsotope(j)};
                 const auto targetID{Projectile::TargetPDGID(isotope->GetZ(), isotope->GetN())};
                 if (not fCrossSectionTable->TargetHasCRMCXS(targetID)) [[unlikely]] {
-                    Mustard::Geant4X::Exception<FatalException>(fmt::format(
-                        "The inelastic cross-section table '{}' has no entry for target nuclide "
-                        "({}, {}) used by material '{}' element '{}'.",
-                        tableFile.string(), isotope->GetZ(), isotope->GetN(), material->GetName(), element->GetName()));
+                    Mustard::Geant4X::Exception<FatalException>(
+                        "MusAirS.HadronPhysics.CrossSectionTableMissingTarget",
+                        fmt::format(
+                            "The inelastic cross-section table '{}' has no entry for target nuclide "
+                            "({}, {}) used by material '{}' element '{}'.",
+                            tableFile.string(), isotope->GetZ(), isotope->GetN(), material->GetName(), element->GetName()));
                 }
             }
         }
@@ -354,9 +374,11 @@ auto HadronPhysics<AConfiguration>::InstallCrossSectionDataSets(
     for (auto&& entry : entries) {
         const auto processStore{entry.process->GetCrossSectionDataStore()};
         if (processStore == nullptr) [[unlikely]] {
-            Mustard::Geant4X::Exception<FatalException>(fmt::format(
-                "The inelastic process for '{}' has no cross-section data store.",
-                entry.projectile->GetParticleName()));
+            Mustard::Geant4X::Exception<FatalException>(
+                "MusAirS.HadronPhysics.MissingCrossSectionDataStore",
+                fmt::format(
+                    "The inelastic process for '{}' has no cross-section data store.",
+                    entry.projectile->GetParticleName()));
         }
         // Snapshot the Geant4 data sets before adding the CRMC data set, so the
         // data set can evaluate the Geant4 component at any transition.
@@ -387,9 +409,11 @@ auto HadronPhysics<AConfiguration>::InstallIonCrossSectionDataSets(
     for (auto&& entry : entries) {
         const auto processStore{entry.process->GetCrossSectionDataStore()};
         if (processStore == nullptr) [[unlikely]] {
-            Mustard::Geant4X::Exception<FatalException>(fmt::format(
-                "The shared ion inelastic process has no cross-section data store for {}.",
-                AConfiguration::name));
+            Mustard::Geant4X::Exception<FatalException>(
+                "MusAirS.HadronPhysics.MissingIonCrossSectionDataStore",
+                fmt::format(
+                    "The shared ion inelastic process has no cross-section data store for {}.",
+                    AConfiguration::name));
         }
         auto geant4Store{std::make_unique<G4CrossSectionDataStore>()};
         for (auto&& data : std::as_const(processStore->GetDataSetList())) {
@@ -440,9 +464,11 @@ auto HadronPhysics<AConfiguration>::RegisterModels() -> void {
 
     const auto registeredGroupCount{RegisterHadronicInteractions(candidateHighModels, groups)};
     if (registeredGroupCount == 0) [[unlikely]] {
-        Mustard::Geant4X::MasterException<JustWarning>(fmt::format(
-            "No hadronic model group was eligible for {}; the model will not be used.",
-            AConfiguration::name));
+        Mustard::Geant4X::MasterException<JustWarning>(
+            "MusAirS.HadronPhysics.NoEligibleModelGroup",
+            fmt::format(
+                "No hadronic model group was eligible for {}; the model will not be used.",
+                AConfiguration::name));
     }
     Mustard::MasterPrintLn<'I'>(
         "{}: registered {} for {} Geant4 model group(s); skipped {} group(s).",
@@ -459,10 +485,12 @@ template<CRMCConfiguration AConfiguration>
 auto HadronPhysics<AConfiguration>::TableFilePath() -> std::filesystem::path {
     const gsl::czstring value{std::getenv("MUSAIRS_CRMC_CROSS_SECTION_TABLE")};
     if (value == nullptr or value[0] == '\0') [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "The CRMC cross-section table environment variable MUSAIRS_CRMC_CROSS_SECTION_TABLE is not set. "
-            "Source the {} environment script.",
-            AConfiguration::environmentScriptName));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.HadronPhysics.MissingCrossSectionTableEnvironmentVariable",
+            fmt::format(
+                "The CRMC cross-section table environment variable MUSAIRS_CRMC_CROSS_SECTION_TABLE is not set. "
+                "Source the {} environment script.",
+                AConfiguration::environmentScriptName));
     }
     return std::filesystem::path{value};
 }

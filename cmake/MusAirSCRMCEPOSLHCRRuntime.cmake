@@ -24,19 +24,19 @@ endif()
 include_guard(GLOBAL)
 include(MusAirSCRMCRuntime)
 
-set(MUSAIRS_EPOSLHCR_ENV_SCRIPT_NAME "musairs-env-epos-lhc-r.sh")
+set(musairs_epos_lhc_r_env_script_name "musairs-env-epos-lhc-r.sh")
 
-file(GLOB MUSAIRS_EPOSLHCR_TABLE_FILES CONFIGURE_DEPENDS
+file(GLOB musairs_epos_lhc_r_table_files CONFIGURE_DEPENDS
     RELATIVE ${PROJECT_SOURCE_DIR}
     ${MUSAIRS_DATA_DIR}/crmc/epos-lhc-r-*.csv)
-list(LENGTH MUSAIRS_EPOSLHCR_TABLE_FILES _musairs_epos_lhc_r_table_count)
-if(NOT _musairs_epos_lhc_r_table_count EQUAL 1)
+list(LENGTH musairs_epos_lhc_r_table_files musairs_epos_lhc_r_table_count)
+if(NOT musairs_epos_lhc_r_table_count EQUAL 1)
     message(FATAL_ERROR
         "Expected exactly one EPOS.LHC-R cross-section table under data/crmc/, "
-        "found ${_musairs_epos_lhc_r_table_count}: ${MUSAIRS_EPOSLHCR_TABLE_FILES}")
+        "found ${musairs_epos_lhc_r_table_count}: ${musairs_epos_lhc_r_table_files}")
 endif()
-list(GET MUSAIRS_EPOSLHCR_TABLE_FILES 0 MUSAIRS_EPOSLHCR_TABLE_RELATIVE_PATH)
-unset(_musairs_epos_lhc_r_table_count)
+list(GET musairs_epos_lhc_r_table_files 0 musairs_epos_lhc_r_table_relative_path)
+unset(musairs_epos_lhc_r_table_count)
 
 list(APPEND MUSAIRS_CRMC_SOURCE_RAW_TABLES
     epos.inics epos.inics.nf epos.inidi epos.iniev epos.inirj
@@ -44,5 +44,5 @@ list(APPEND MUSAIRS_CRMC_SOURCE_RAW_TABLES
 
 musairs_crmc_configure_model_environment(
     MUSAIRS_EPOSLHCR
-    "${MUSAIRS_EPOSLHCR_ENV_SCRIPT_NAME}"
-    "${MUSAIRS_EPOSLHCR_TABLE_RELATIVE_PATH}")
+    "${musairs_epos_lhc_r_env_script_name}"
+    "${musairs_epos_lhc_r_table_relative_path}")

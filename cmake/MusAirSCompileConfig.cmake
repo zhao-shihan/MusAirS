@@ -14,22 +14,21 @@
 # You should have received a copy of the GNU General Public License along with
 # MusAirS. If not, see <https://www.gnu.org/licenses/>.
 
-# This file is included after "find_package"s and "LookFor"s.
+# This file is included after dependency discovery.
 
 # =============================================================================
-# MusAirS at C++20
+# C++ standard
 # =============================================================================
 
-# Mustard requires C++20 without compiler extensions. The requirement
-# is not exported through the Mustard::Mustard interface, so MusAirS must set it
-# itself (an in-tree Mustard sets the same values before its own targets).
-set(CMAKE_CXX_STANDARD 20 CACHE STRING "C++ standard.")
-if(CMAKE_CXX_STANDARD LESS 20)
-    message(FATAL_ERROR "MusAirS should be built, at least, with C++20")
+# MusAirS's minimum required C++ standard; CMAKE_CXX_STANDARD may select a higher one.
+set(MUSAIRS_MINIMUM_CXX_STANDARD 20)
+if(PROJECT_IS_TOP_LEVEL AND CMAKE_CXX_STANDARD)
+    if(CMAKE_CXX_STANDARD LESS MUSAIRS_MINIMUM_CXX_STANDARD)
+        message(FATAL_ERROR "MusAirS requires C++${MUSAIRS_MINIMUM_CXX_STANDARD} or later")
+    endif()
 endif()
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
-message(STATUS "MusAirS will be compiled with C++${CMAKE_CXX_STANDARD}")
 
 # =============================================================================
 # LTO/IPO support check
@@ -41,12 +40,12 @@ if(MUSAIRS_ENABLE_IPO)
     # Enable C by a subproject (e.g. mimalloc) also enables C for the whole
     # configure, but MusAirS is C++ only, so test IPO for CXX only.
     check_ipo_supported(RESULT MUSAIRS_ENABLE_IPO_SUPPORTED
-        OUTPUT MUSAIRS_IPO_SUPPORTED_ERROR
+        OUTPUT musairs_ipo_supported_error
         LANGUAGES CXX)
     if(MUSAIRS_ENABLE_IPO_SUPPORTED)
         message(STATUS "LTO/IPO enabled for MusAirS (Release)")
     else()
-        message(NOTICE "***Notice: LTO/IPO not supported. Turning off interprocedural optimization for MusAirS: ${MUSAIRS_IPO_SUPPORTED_ERROR}")
+        message(NOTICE "***Notice: LTO/IPO not supported. Turning off interprocedural optimization for MusAirS: ${musairs_ipo_supported_error}")
     endif()
 endif()
 

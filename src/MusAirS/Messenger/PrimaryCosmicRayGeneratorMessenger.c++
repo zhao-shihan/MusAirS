@@ -174,7 +174,9 @@ auto PrimaryCosmicRayGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Str
             try {
                 action(r);
             } catch (const std::runtime_error& e) {
-                Mustard::Geant4X::Exception<JustWarning>(e.what());
+                Mustard::Geant4X::Exception<JustWarning>(
+                    "MusAirS.PrimaryCosmicRayGeneratorMessenger.InvalidCommandValue",
+                    e.what());
             }
         });
     }};
@@ -190,8 +192,9 @@ auto PrimaryCosmicRayGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Str
     } else if (command == fEnergySpectrumHistogram.get()) {
         const auto [file, h]{ParseFileNameAndObjectName(value)};
         if (file.empty()) [[unlikely]] {
-            Mustard::Geant4X::Exception<JustWarning>(fmt::format(
-                "Command '{}' expects two parameters: <file> <object>.", command->GetCommandPath()));
+            Mustard::Geant4X::Exception<JustWarning>(
+                "MusAirS.PrimaryCosmicRayGeneratorMessenger.ExpectedFileAndObject",
+                fmt::format("Command '{}' expects two parameters: <file> <object>.", command->GetCommandPath()));
             return;
         }
         deliver([&](auto&& r) {
@@ -200,8 +203,9 @@ auto PrimaryCosmicRayGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Str
     } else if (command == fEnergySpectrumGraph.get()) {
         const auto [file, g]{ParseFileNameAndObjectName(value)};
         if (file.empty()) [[unlikely]] {
-            Mustard::Geant4X::Exception<JustWarning>(fmt::format(
-                "Command '{}' expects two parameters: <file> <object>.", command->GetCommandPath()));
+            Mustard::Geant4X::Exception<JustWarning>(
+                "MusAirS.PrimaryCosmicRayGeneratorMessenger.ExpectedFileAndObject",
+                fmt::format("Command '{}' expects two parameters: <file> <object>.", command->GetCommandPath()));
             return;
         }
         deliver([&](auto&& r) {
@@ -229,7 +233,9 @@ auto PrimaryCosmicRayGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Str
         };
         const auto mode{energySamplingMap.find(value)};
         if (mode == energySamplingMap.end()) [[unlikely]] {
-            Mustard::Geant4X::Exception<JustWarning>(fmt::format("Unknown energy sampling mode '{}'.", value));
+            Mustard::Geant4X::Exception<JustWarning>(
+                "MusAirS.PrimaryCosmicRayGeneratorMessenger.UnknownEnergySamplingMode",
+                fmt::format("Unknown energy sampling mode '{}'.", value));
             return;
         }
         deliver([&](auto&& r) {
@@ -242,8 +248,9 @@ auto PrimaryCosmicRayGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Str
     } else if (command == fCustomEnergyProposalSpectrumHistogram.get()) {
         const auto [file, h]{ParseFileNameAndObjectName(value)};
         if (file.empty()) [[unlikely]] {
-            Mustard::Geant4X::Exception<JustWarning>(fmt::format(
-                "Command '{}' expects two parameters: <file> <object>.", command->GetCommandPath()));
+            Mustard::Geant4X::Exception<JustWarning>(
+                "MusAirS.PrimaryCosmicRayGeneratorMessenger.ExpectedFileAndObject",
+                fmt::format("Command '{}' expects two parameters: <file> <object>.", command->GetCommandPath()));
             return;
         }
         deliver([&](auto&& r) {
@@ -252,8 +259,9 @@ auto PrimaryCosmicRayGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Str
     } else if (command == fCustomEnergyProposalSpectrumGraph.get()) {
         const auto [file, g]{ParseFileNameAndObjectName(value)};
         if (file.empty()) [[unlikely]] {
-            Mustard::Geant4X::Exception<JustWarning>(fmt::format(
-                "Command '{}' expects two parameters: <file> <object>.", command->GetCommandPath()));
+            Mustard::Geant4X::Exception<JustWarning>(
+                "MusAirS.PrimaryCosmicRayGeneratorMessenger.ExpectedFileAndObject",
+                fmt::format("Command '{}' expects two parameters: <file> <object>.", command->GetCommandPath()));
             return;
         }
         deliver([&](auto&& r) {
@@ -267,7 +275,9 @@ auto PrimaryCosmicRayGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Str
         };
         const auto mode{directionSamplingMap.find(value)};
         if (mode == directionSamplingMap.end()) [[unlikely]] {
-            Mustard::Geant4X::Exception<JustWarning>(fmt::format("Unknown direction sampling mode '{}'.", value));
+            Mustard::Geant4X::Exception<JustWarning>(
+                "MusAirS.PrimaryCosmicRayGeneratorMessenger.UnknownDirectionSamplingMode",
+                fmt::format("Unknown direction sampling mode '{}'.", value));
             return;
         }
         deliver([&](auto&& r) {
@@ -284,8 +294,9 @@ auto PrimaryCosmicRayGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Str
     } else if (command == fCustomDirectionProposalSpectrumHistogram.get()) {
         const auto [file, h]{ParseFileNameAndObjectName(value)};
         if (file.empty()) [[unlikely]] {
-            Mustard::Geant4X::Exception<JustWarning>(fmt::format(
-                "Command '{}' expects two parameters: <file> <object>.", command->GetCommandPath()));
+            Mustard::Geant4X::Exception<JustWarning>(
+                "MusAirS.PrimaryCosmicRayGeneratorMessenger.ExpectedFileAndObject",
+                fmt::format("Command '{}' expects two parameters: <file> <object>.", command->GetCommandPath()));
             return;
         }
         deliver([&](auto&& r) {
@@ -294,8 +305,9 @@ auto PrimaryCosmicRayGeneratorMessenger::SetNewValue(G4UIcommand* command, G4Str
     } else if (command == fCustomDirectionProposalSpectrumGraph.get()) {
         const auto [file, g]{ParseFileNameAndObjectName(value)};
         if (file.empty()) [[unlikely]] {
-            Mustard::Geant4X::Exception<JustWarning>(fmt::format(
-                "Command '{}' expects two parameters: <file> <object>.", command->GetCommandPath()));
+            Mustard::Geant4X::Exception<JustWarning>(
+                "MusAirS.PrimaryCosmicRayGeneratorMessenger.ExpectedFileAndObject",
+                fmt::format("Command '{}' expects two parameters: <file> <object>.", command->GetCommandPath()));
             return;
         }
         deliver([&](auto&& r) {

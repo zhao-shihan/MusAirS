@@ -57,8 +57,9 @@ InelasticCrossSectionTable::InelasticCrossSectionTable(const std::filesystem::pa
     fValues{} {
     std::ifstream input{file};
     if (not input) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "Cannot open the inelastic cross-section table file '{}'.", file.string()));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.InelasticCrossSectionTable.OpenFailed",
+            fmt::format("Cannot open the inelastic cross-section table file '{}'.", file.string()));
     }
     const auto metadata{ReadMetadata(input)};
     fModel = *metadata.model;
@@ -150,6 +151,7 @@ auto InelasticCrossSectionTable::ParseInt(std::string_view text) -> int {
     const auto [end, error]{std::from_chars(text.data(), text.data() + text.size(), value)};
     if (error != std::errc{} or end != text.data() + text.size()) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.InelasticCrossSectionTable.InvalidInteger",
             fmt::format("Cannot parse the table integer value '{}'.", text));
     }
     return value;
@@ -160,6 +162,7 @@ auto InelasticCrossSectionTable::ParseDouble(std::string_view text) -> double {
     const auto [end, error]{std::from_chars(text.data(), text.data() + text.size(), value)};
     if (error != std::errc{} or end != text.data() + text.size() or not std::isfinite(value)) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.InelasticCrossSectionTable.InvalidFloatingPoint",
             fmt::format("Cannot parse the table floating-point value '{}'.", text));
     }
     return value;
@@ -202,6 +205,7 @@ auto InelasticCrossSectionTable::ReadMetadata(std::ifstream& input) -> Metadata 
     }
     if (not foundHeader) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.InelasticCrossSectionTable.MissingHeader",
             "The inelastic cross-section table header line is missing.");
     }
     if (not metadata.model or metadata.model->empty() or
@@ -211,6 +215,7 @@ auto InelasticCrossSectionTable::ReadMetadata(std::ifstream& input) -> Metadata 
         not metadata.projectiles or metadata.projectiles->empty() or
         not metadata.targets or metadata.targets->empty()) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.InelasticCrossSectionTable.InvalidMetadata",
             "The inelastic cross-section table metadata is missing or invalid.");
     }
     return metadata;
@@ -226,14 +231,16 @@ auto InelasticCrossSectionTable::ReadValues(std::ifstream& input, int expected) 
         }
         if (std::ranges::count(line, ',') != 3) [[unlikely]] {
             Mustard::Geant4X::Exception<FatalException>(
+                "MusAirS.InelasticCrossSectionTable.MalformedDataRow",
                 "The inelastic cross-section table contains a malformed data row.");
         }
         const auto value{Trim(std::string_view{line}.substr(line.rfind(',') + 1))};
         values.push_back(ParseDouble(value) * CLHEP::millibarn);
     }
     if (ssize(values) != expected) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "The inelastic cross-section table has {} data rows, expected {}.", ssize(values), expected));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.InelasticCrossSectionTable.UnexpectedRowCount",
+            fmt::format("The inelastic cross-section table has {} data rows, expected {}.", ssize(values), expected));
     }
     return values;
 }

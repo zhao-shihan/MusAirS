@@ -123,8 +123,10 @@ CRMCService::Impl::Impl(Options options) :
     }
     const auto paramFile{ParamFilePath()};
     if (not fInterface.init(fOptions.model)) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "Cannot initialize the {} CRMC interface.", fOptions.modelName));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.CRMCService.InitializationFailed",
+            fmt::format(
+                "Cannot initialize the {} CRMC interface.", fOptions.modelName));
     }
     SilenceCRMC([&] {
         const auto param{ToFortranString(paramFile.string())};
@@ -216,16 +218,20 @@ auto CRMCService::Impl::Generate(
     });
     const auto particleCount{fData.fNParticles};
     if (particleCount == 0) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "{} produced no final-state particles; the HEPEVT capacity may have been exceeded. "
-            "Increase the HEPEVT capacity and reinstall CRMC.",
-            fOptions.modelName));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.CRMCService.NoFinalStateParticles",
+            fmt::format(
+                "{} produced no final-state particles; the HEPEVT capacity may have been exceeded. "
+                "Increase the HEPEVT capacity and reinstall CRMC.",
+                fOptions.modelName));
     }
     if (particleCount < 0 or particleCount > static_cast<int>(CRMCdata::fMaxParticles)) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "{} produced {} particles, exceeding the configured HEPEVT capacity {}. "
-            "Increase the HEPEVT capacity and reinstall CRMC.",
-            fOptions.modelName, particleCount, CRMCdata::fMaxParticles));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.CRMCService.HepEvtCapacityExceeded",
+            fmt::format(
+                "{} produced {} particles, exceeding the configured HEPEVT capacity {}. "
+                "Increase the HEPEVT capacity and reinstall CRMC.",
+                fOptions.modelName, particleCount, CRMCdata::fMaxParticles));
     }
 
     out.clear();
@@ -246,9 +252,11 @@ auto CRMCService::Impl::EnvironmentPath(
     gsl::czstring description, gsl::czstring environmentVariable) -> std::filesystem::path {
     const gsl::czstring value{std::getenv(environmentVariable)};
     if (value == nullptr or value[0] == '\0') [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "The {} environment variable {} is not set. Source the {} environment script.",
-            description, environmentVariable, fOptions.environmentScriptName));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.CRMCService.MissingEnvironmentVariable",
+            fmt::format(
+                "The {} environment variable {} is not set. Source the {} environment script.",
+                description, environmentVariable, fOptions.environmentScriptName));
     }
     return std::filesystem::path{value};
 }
@@ -257,10 +265,12 @@ auto CRMCService::Impl::ParamFilePath() -> std::filesystem::path {
     const auto path{EnvironmentPath("CRMC parameter file", "MUSAIRS_CRMC_PARAM_FILE")};
     std::error_code error;
     if (not std::filesystem::is_regular_file(path, error) or error) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "The CRMC parameter file '{}' from MUSAIRS_CRMC_PARAM_FILE is not a regular file. "
-            "Source the {} environment script.",
-            path.string(), fOptions.environmentScriptName));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.CRMCService.InvalidParameterFile",
+            fmt::format(
+                "The CRMC parameter file '{}' from MUSAIRS_CRMC_PARAM_FILE is not a regular file. "
+                "Source the {} environment script.",
+                path.string(), fOptions.environmentScriptName));
     }
     return path;
 }

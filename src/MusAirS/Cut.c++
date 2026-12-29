@@ -84,6 +84,7 @@ auto Cut::KillEMShower(bool val) -> void {
     } else {
         ApplyDefaultEMProductionCut();
         Mustard::Geant4X::MasterException<JustWarning>(
+            "MusAirS.Cut.EmShowerKillingDisabled",
             "EM-shower killing is disabled; the default EM production cuts have been restored.");
     }
 }
@@ -94,6 +95,7 @@ auto Cut::ApplyNeutronTrackingCut() -> void {
         neutronTrackingCut->SetKineticEnergyLimit(fTrackingCut);
     } else {
         Mustard::Geant4X::MasterException<JustWarning>(
+            "MusAirS.Cut.MissingNeutronTrackingCut",
             "The physics list has no 'neutronTrackingCut'; the neutron tracking cut is not replaced.");
     }
     if (const auto neutronKiller{FetchNeutronKiller()}) {

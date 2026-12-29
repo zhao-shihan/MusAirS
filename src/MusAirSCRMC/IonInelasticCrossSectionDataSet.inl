@@ -31,9 +31,11 @@ IonInelasticCrossSectionDataSet<AConfiguration>::IonInelasticCrossSectionDataSet
     fTransitionMin{transitionMin},
     fTransitionMax{transitionMax} {
     if (fGeant4Store == nullptr or fGeant4Store->GetDataSetList().empty()) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "{} has no Geant4 cross section for the shared ion inelastic process.",
-            AConfiguration::name));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.IonInelasticCrossSectionDataSet.MissingGeant4CrossSection",
+            fmt::format(
+                "{} has no Geant4 cross section for the shared ion inelastic process.",
+                AConfiguration::name));
     }
     fGeant4Last = fGeant4Store->GetDataSetList().back();
 }
@@ -70,9 +72,11 @@ auto IonInelasticCrossSectionDataSet<AConfiguration>::GetElementCrossSection(
     }
     const auto element{FindElement(z, material)};
     if (element == nullptr) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "Cannot find the target element with Z={} for the {} cross-section blend.",
-            z, AConfiguration::name));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.IonInelasticCrossSectionDataSet.TargetElementNotFound",
+            fmt::format(
+                "Cannot find the target element with Z={} for the {} cross-section blend.",
+                z, AConfiguration::name));
     }
     if (not ProjectileApplicable(projectile->GetDefinition()->GetPDGEncoding())) {
         return fGeant4Store->GetCrossSection(projectile, element, material);

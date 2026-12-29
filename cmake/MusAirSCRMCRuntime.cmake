@@ -50,7 +50,7 @@ endfunction()
 function(musairs_crmc_configure_model_environment prefix env_script_name table_relative_path)
     # MusAirS always supplies its own crmc.param next to the tables; the
     # parameter file contains the absolute CRMC data paths.
-    set(param_expr [["${_musairs_env_dir}/data/crmc/crmc.param"]])
+    set(param_expr [["${musairs_env_dir}/data/crmc/crmc.param"]])
     if(MUSAIRS_CRMC_CRMC_LIB_DIR)
         set(ld_suffix [[${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}]])
         set(ld_library_path_line "export LD_LIBRARY_PATH=\"${MUSAIRS_CRMC_CRMC_LIB_DIR}${ld_suffix}\"")
@@ -83,7 +83,7 @@ endfunction()
 # Model modules append their tables to MUSAIRS_CRMC_SOURCE_RAW_TABLES or
 # MUSAIRS_CRMC_SOURCE_LZMA_TABLES before this function is called.
 function(musairs_crmc_prepare_data)
-    set(_musairs_crmc_param_template ${MUSAIRS_CMAKE_TEMPLATE_PATH}/crmc.param.in)
+    set(musairs_crmc_param_template ${MUSAIRS_CMAKE_TEMPLATE_PATH}/crmc.param.in)
     file(MAKE_DIRECTORY ${MUSAIRS_CRMC_BUILD_DATA_DIR})
     if(MUSAIRS_CRMC_FROM_SOURCE)
         foreach(table IN LISTS MUSAIRS_CRMC_SOURCE_RAW_TABLES)
@@ -104,13 +104,13 @@ function(musairs_crmc_prepare_data)
                     execute_process(
                         COMMAND ${MUSAIRS_UNLZMA_EXECUTABLE} -c ${source}
                         OUTPUT_FILE ${target}
-                        RESULT_VARIABLE _musairs_unlzma_result)
-                    if(NOT _musairs_unlzma_result EQUAL 0)
+                        RESULT_VARIABLE musairs_unlzma_result)
+                    if(NOT musairs_unlzma_result EQUAL 0)
                         message(FATAL_ERROR "Failed to unpack CRMC table '${source}'.")
                     endif()
                 endif()
             endforeach()
-            unset(_musairs_unlzma_result)
+            unset(musairs_unlzma_result)
         endif()
         set(CRMC_TABDIR ${MUSAIRS_CRMC_BUILD_DATA_DIR})
     else()
@@ -118,14 +118,14 @@ function(musairs_crmc_prepare_data)
     endif()
 
     configure_file(
-        ${_musairs_crmc_param_template}
+        ${musairs_crmc_param_template}
         ${MUSAIRS_CRMC_BUILD_DATA_DIR}/crmc.param
         @ONLY)
     unset(CRMC_TABDIR)
 
     if(MUSAIRS_CRMC_FROM_SOURCE)
         configure_file(
-            ${_musairs_crmc_param_template}
+            ${musairs_crmc_param_template}
             ${MUSAIRS_CRMC_BUILD_DATA_DIR}/crmc.param.install.in
             COPYONLY)
         install(DIRECTORY ${MUSAIRS_CRMC_BUILD_DATA_DIR}/
@@ -133,18 +133,18 @@ function(musairs_crmc_prepare_data)
             PATTERN "crmc.param*" EXCLUDE
             PATTERN "*.csv" EXCLUDE)
         install(CODE "
-            set(_musairs_crmc_data_dir \"${MUSAIRS_CRMC_INSTALL_DATA_DIR}\")
-            if(IS_ABSOLUTE \"\${_musairs_crmc_data_dir}\")
-                set(_musairs_crmc_install_root \"\${_musairs_crmc_data_dir}\")
+            set(musairs_crmc_data_dir \"${MUSAIRS_CRMC_INSTALL_DATA_DIR}\")
+            if(IS_ABSOLUTE \"\${musairs_crmc_data_dir}\")
+                set(musairs_crmc_install_root \"\${musairs_crmc_data_dir}\")
             else()
-                get_filename_component(_musairs_crmc_install_prefix \"\${CMAKE_INSTALL_PREFIX}\" ABSOLUTE)
-                set(_musairs_crmc_install_root \"\${_musairs_crmc_install_prefix}/\${_musairs_crmc_data_dir}\")
+                get_filename_component(musairs_crmc_install_prefix \"\${CMAKE_INSTALL_PREFIX}\" ABSOLUTE)
+                set(musairs_crmc_install_root \"\${musairs_crmc_install_prefix}/\${musairs_crmc_data_dir}\")
             endif()
-            set(_musairs_crmc_install_dir \"\$ENV{DESTDIR}\${_musairs_crmc_install_root}\")
-            file(MAKE_DIRECTORY \"\${_musairs_crmc_install_dir}\")
-            file(READ \"${MUSAIRS_CRMC_BUILD_DATA_DIR}/crmc.param.install.in\" _musairs_crmc_param)
-            string(REPLACE \"@CRMC_TABDIR@\" \"\${_musairs_crmc_install_root}\" _musairs_crmc_param \"\${_musairs_crmc_param}\")
-            file(WRITE \"\${_musairs_crmc_install_dir}/crmc.param\" \"\${_musairs_crmc_param}\")
+            set(musairs_crmc_install_dir \"\$ENV{DESTDIR}\${musairs_crmc_install_root}\")
+            file(MAKE_DIRECTORY \"\${musairs_crmc_install_dir}\")
+            file(READ \"${MUSAIRS_CRMC_BUILD_DATA_DIR}/crmc.param.install.in\" musairs_crmc_param)
+            string(REPLACE \"@CRMC_TABDIR@\" \"\${musairs_crmc_install_root}\" musairs_crmc_param \"\${musairs_crmc_param}\")
+            file(WRITE \"\${musairs_crmc_install_dir}/crmc.param\" \"\${musairs_crmc_param}\")
         ")
     else()
         install(FILES ${MUSAIRS_CRMC_BUILD_DATA_DIR}/crmc.param

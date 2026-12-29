@@ -16,10 +16,6 @@
 
 cmake_minimum_required(VERSION 3.27)
 
-# Enable MSVC_RUNTIME_LIBRARY target property
-# See https://cmake.org/cmake/help/latest/policy/CMP0091.html
-cmake_policy(SET CMP0091 NEW)
-
 set(MUSAIRS_VERSION_MAJOR 0)
 set(MUSAIRS_VERSION_MINOR 26)
 set(MUSAIRS_VERSION_PATCH 1210)
@@ -72,44 +68,6 @@ endif()
 message(STATUS "MusAirS install path: ${CMAKE_INSTALL_PREFIX} (add -DCMAKE_INSTALL_PREFIX=<install_path> to the CMake command if you wish to change it)")
 
 # =============================================================================
-# Compiler check
-# =============================================================================
-
-# Keep in sync with Mustard (MUSTARD_MINIMUM_*_VERSION in Mustard's CMakeLists.txt).
-set(MUSAIRS_MINIMUM_GCC_VERSION 13)
-set(MUSAIRS_MINIMUM_CLANG_VERSION 19)
-set(MUSAIRS_MINIMUM_INTELLLVM_VERSION 2025)
-set(MUSAIRS_MINIMUM_MSVC_VERSION 19.50)
-
-set(MUSAIRS_COMPILER_OKAY TRUE)
-if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS ${MUSAIRS_MINIMUM_GCC_VERSION})
-        set(MUSAIRS_COMPILER_OKAY FALSE)
-    endif()
-elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-    if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS ${MUSAIRS_MINIMUM_CLANG_VERSION})
-        set(MUSAIRS_COMPILER_OKAY FALSE)
-    endif()
-elseif(CMAKE_CXX_COMPILER_ID MATCHES "IntelLLVM")
-    if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS ${MUSAIRS_MINIMUM_INTELLLVM_VERSION})
-        set(MUSAIRS_COMPILER_OKAY FALSE)
-    endif()
-elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-    if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS ${MUSAIRS_MINIMUM_MSVC_VERSION})
-        set(MUSAIRS_COMPILER_OKAY FALSE)
-    endif()
-endif()
-if(NOT MUSAIRS_COMPILER_OKAY)
-    message(FATAL_ERROR
-        "MusAirS cannot be built with ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}.\n"
-        "  Recommended compilers:\n"
-        "    GNU Compiler (at least GCC ${MUSAIRS_MINIMUM_GCC_VERSION})\n"
-        "    LLVM Clang (at least Clang ${MUSAIRS_MINIMUM_CLANG_VERSION})\n"
-        "    Intel oneAPI DPC++/C++ Compiler (at least IntelLLVM ${MUSAIRS_MINIMUM_INTELLLVM_VERSION})\n"
-        "    Microsoft Visual C++ (at least MSVC ${MUSAIRS_MINIMUM_MSVC_VERSION})")
-endif()
-
-# =============================================================================
 # Dependencies and common target settings
 # =============================================================================
 
@@ -133,7 +91,7 @@ endif()
 # interface target avoids repeating compile options, features and feature macros
 # on the application, CRMC library, generator and tests.
 add_library(MusAirSOptions INTERFACE)
-target_compile_features(MusAirSOptions INTERFACE cxx_std_20)
+target_compile_features(MusAirSOptions INTERFACE cxx_std_${MUSAIRS_MINIMUM_CXX_STANDARD})
 target_include_directories(MusAirSOptions INTERFACE ${PROJECT_SOURCE_DIR}/src)
 target_compile_options(MusAirSOptions INTERFACE ${MUSAIRS_COMPILE_OPTIONS})
 target_compile_definitions(MusAirSOptions INTERFACE
@@ -141,8 +99,8 @@ target_compile_definitions(MusAirSOptions INTERFACE
     MUSAIRS_USE_CRMC=$<BOOL:${MUSAIRS_USE_CRMC}>
     MUSAIRS_CRMC_STRICT_ENERGY_CHECK=$<BOOL:${MUSAIRS_CRMC_STRICT_ENERGY_CHECK}>)
 
-# Apply C++20 mode, unity build and IPO to one target. Mustard's targets keep
-# their own build settings; only MusAirS targets call this function.
+# Apply C++ standard settings, unity build and IPO to one target. Mustard's
+# targets keep their own build settings; only MusAirS targets call this function.
 function(musairs_apply_build_settings target)
     set_target_properties(${target} PROPERTIES
         CXX_STANDARD_REQUIRED ON
@@ -183,15 +141,15 @@ configure_file(
 
 # The CRMC model layer is built only when CRMC support is enabled.
 if(MUSAIRS_USE_CRMC)
-    file(GLOB_RECURSE MUSAIRS_CRMC_RNG_LIB_SRC CONFIGURE_DEPENDS
+    file(GLOB_RECURSE musairs_crmc_rng_lib_src CONFIGURE_DEPENDS
         ${PROJECT_SOURCE_DIR}/src/MusAirSCRMCRNG/*.c++)
-    add_library(MusAirSCRMCRNG STATIC ${MUSAIRS_CRMC_RNG_LIB_SRC})
+    add_library(MusAirSCRMCRNG STATIC ${musairs_crmc_rng_lib_src})
     target_link_libraries(MusAirSCRMCRNG PUBLIC MusAirSOptions Mustard::Mustard)
     musairs_apply_build_settings(MusAirSCRMCRNG)
 
-    file(GLOB_RECURSE MUSAIRS_CRMC_LIB_SRC CONFIGURE_DEPENDS
+    file(GLOB_RECURSE musairs_crmc_lib_src CONFIGURE_DEPENDS
         ${PROJECT_SOURCE_DIR}/src/MusAirSCRMC/*.c++)
-    add_library(MusAirSCRMC STATIC ${MUSAIRS_CRMC_LIB_SRC})
+    add_library(MusAirSCRMC STATIC ${musairs_crmc_lib_src})
     add_library(MusAirS::CRMC ALIAS MusAirSCRMC)
     target_link_libraries(MusAirSCRMC PUBLIC MusAirSOptions Mustard::Mustard)
     target_link_libraries(MusAirSCRMC PUBLIC ${MUSAIRS_CRMC_LINK_LIBRARIES} "$<LINK_LIBRARY:WHOLE_ARCHIVE,MusAirSCRMCRNG>")
@@ -210,12 +168,12 @@ endif()
 
 # The main translation unit is compiled separately; the remaining application
 # sources form MusAirSCore so tests share the same compiled application code.
-file(GLOB_RECURSE MUSAIRS_APP_SRC CONFIGURE_DEPENDS
+file(GLOB_RECURSE musairs_app_src CONFIGURE_DEPENDS
     ${PROJECT_SOURCE_DIR}/src/MusAirS/*.c++)
-set(MUSAIRS_MAIN_SRC ${PROJECT_SOURCE_DIR}/src/MusAirS/MusAirS.c++)
-list(REMOVE_ITEM MUSAIRS_APP_SRC ${MUSAIRS_MAIN_SRC})
+set(musairs_main_src ${PROJECT_SOURCE_DIR}/src/MusAirS/MusAirS.c++)
+list(REMOVE_ITEM musairs_app_src ${musairs_main_src})
 
-add_library(MusAirSCore OBJECT ${MUSAIRS_APP_SRC})
+add_library(MusAirSCore OBJECT ${musairs_app_src})
 add_library(MusAirS::Core ALIAS MusAirSCore)
 target_link_libraries(MusAirSCore PUBLIC MusAirSOptions Mustard::Mustard)
 if(MUSAIRS_USE_CRMC)
@@ -229,7 +187,7 @@ target_compile_definitions(MusAirSCore PRIVATE
     MUSAIRS_SUPPRESS_HAD_QGSPARTICIPANTS_002=$<BOOL:${MUSAIRS_SUPPRESS_HAD_QGSPARTICIPANTS_002}>)
 musairs_apply_build_settings(MusAirSCore)
 
-add_executable(MusAirS ${MUSAIRS_MAIN_SRC})
+add_executable(MusAirS ${musairs_main_src})
 add_executable(MusAirS::MusAirS ALIAS MusAirS)
 target_link_libraries(MusAirS PRIVATE MusAirSCore)
 musairs_apply_build_settings(MusAirS)
@@ -239,9 +197,9 @@ musairs_apply_build_settings(MusAirS)
 # =============================================================================
 
 if(MUSAIRS_USE_CRMC)
-    file(GLOB MUSAIRS_GENERATOR_SRC CONFIGURE_DEPENDS
+    file(GLOB musairs_generator_src CONFIGURE_DEPENDS
         ${PROJECT_SOURCE_DIR}/src/MusAirSGenCRMCXSTable/*.c++)
-    add_executable(MusAirSGenCRMCXSTable ${MUSAIRS_GENERATOR_SRC})
+    add_executable(MusAirSGenCRMCXSTable ${musairs_generator_src})
     add_executable(MusAirS::GenCRMCXSTable ALIAS MusAirSGenCRMCXSTable)
     target_link_libraries(MusAirSGenCRMCXSTable PRIVATE MusAirS::CRMC)
     musairs_apply_build_settings(MusAirSGenCRMCXSTable)
@@ -276,33 +234,33 @@ endif()
 # Build the example primary cosmic-ray spectra and install the resulting ROOT
 # file next to the example macros. The builder requires explicit input and
 # output paths; the build system supplies them here.
-set(MUSAIRS_PRIMARY_COSMIC_RAY_ROOT ${CMAKE_BINARY_DIR}/primary-cosmic-ray.root)
-set(MUSAIRS_PRIMARY_COSMIC_RAY_SCRIPT ${MUSAIRS_SCRIPTS_DIR}/create_primary_cosmic_ray.cxx)
-set(MUSAIRS_PRIMARY_COSMIC_RAY_DATA_DIR ${MUSAIRS_DATA_DIR}/primary-cosmic-ray)
-set(MUSAIRS_PRIMARY_COSMIC_RAY_LOG ${CMAKE_BINARY_DIR}/logs/primary-cosmic-ray.log)
-set(MUSAIRS_PRIMARY_COSMIC_RAY_BUILDER ${MUSAIRS_CMAKE_MODULE_PATH}/GeneratePrimaryCosmicRay.cmake)
+set(musairs_primary_cosmic_ray_root ${CMAKE_BINARY_DIR}/primary-cosmic-ray.root)
+set(musairs_primary_cosmic_ray_script ${MUSAIRS_SCRIPTS_DIR}/create_primary_cosmic_ray.cxx)
+set(musairs_primary_cosmic_ray_data_dir ${MUSAIRS_DATA_DIR}/primary-cosmic-ray)
+set(musairs_primary_cosmic_ray_log ${CMAKE_BINARY_DIR}/logs/primary-cosmic-ray.log)
+set(musairs_primary_cosmic_ray_builder ${MUSAIRS_CMAKE_MODULE_PATH}/GeneratePrimaryCosmicRay.cmake)
 if(DEFINED ROOT_root_CMD)
     set(MUSAIRS_ROOT_EXECUTABLE "${ROOT_root_CMD}")
 else()
     find_program(MUSAIRS_ROOT_EXECUTABLE NAMES root REQUIRED)
 endif()
-file(GLOB MUSAIRS_PRIMARY_COSMIC_RAY_DATA_FILES CONFIGURE_DEPENDS
-    "${MUSAIRS_PRIMARY_COSMIC_RAY_DATA_DIR}/*.csv")
+file(GLOB musairs_primary_cosmic_ray_data_files CONFIGURE_DEPENDS
+    "${musairs_primary_cosmic_ray_data_dir}/*.csv")
 add_custom_command(
-    OUTPUT ${MUSAIRS_PRIMARY_COSMIC_RAY_ROOT}
-    COMMAND ${CMAKE_COMMAND} -E rm -f ${MUSAIRS_PRIMARY_COSMIC_RAY_ROOT}
+    OUTPUT ${musairs_primary_cosmic_ray_root}
+    COMMAND ${CMAKE_COMMAND} -E rm -f ${musairs_primary_cosmic_ray_root}
     COMMAND ${CMAKE_COMMAND}
             -DROOT_EXECUTABLE=${MUSAIRS_ROOT_EXECUTABLE}
-            -DSCRIPT=${MUSAIRS_PRIMARY_COSMIC_RAY_SCRIPT}
-            -DDATA_DIR=${MUSAIRS_PRIMARY_COSMIC_RAY_DATA_DIR}
-            -DOUTPUT_FILE=${MUSAIRS_PRIMARY_COSMIC_RAY_ROOT}
-            -DLOG_FILE=${MUSAIRS_PRIMARY_COSMIC_RAY_LOG}
-            -P ${MUSAIRS_PRIMARY_COSMIC_RAY_BUILDER}
-    DEPENDS ${MUSAIRS_PRIMARY_COSMIC_RAY_SCRIPT} ${MUSAIRS_PRIMARY_COSMIC_RAY_DATA_FILES} ${MUSAIRS_PRIMARY_COSMIC_RAY_BUILDER}
-    BYPRODUCTS ${MUSAIRS_PRIMARY_COSMIC_RAY_LOG}
+            -DSCRIPT=${musairs_primary_cosmic_ray_script}
+            -DDATA_DIR=${musairs_primary_cosmic_ray_data_dir}
+            -DOUTPUT_FILE=${musairs_primary_cosmic_ray_root}
+            -DLOG_FILE=${musairs_primary_cosmic_ray_log}
+            -P ${musairs_primary_cosmic_ray_builder}
+    DEPENDS ${musairs_primary_cosmic_ray_script} ${musairs_primary_cosmic_ray_data_files} ${musairs_primary_cosmic_ray_builder}
+    BYPRODUCTS ${musairs_primary_cosmic_ray_log}
     COMMENT "Generating primary-cosmic-ray.root"
     VERBATIM)
-add_custom_target(MusAirSPrimaryCosmicRay ALL DEPENDS ${MUSAIRS_PRIMARY_COSMIC_RAY_ROOT})
+add_custom_target(MusAirSPrimaryCosmicRay ALL DEPENDS ${musairs_primary_cosmic_ray_root})
 add_dependencies(MusAirS MusAirSPrimaryCosmicRay)
 
 # =============================================================================
@@ -321,7 +279,7 @@ endif()
 install(TARGETS MusAirS RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY ${MUSAIRS_SCRIPTS_DIR}/
     DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/MusAirS)
-install(FILES ${MUSAIRS_PRIMARY_COSMIC_RAY_ROOT}
+install(FILES ${musairs_primary_cosmic_ray_root}
     DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/MusAirS)
 if(MUSAIRS_USE_CRMC)
     install(TARGETS MusAirSGenCRMCXSTable RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

@@ -49,11 +49,13 @@ auto SteppingAction::UserSteppingAction(const G4Step* step) -> void {
 
     if (track->GetCurrentStepNumber() >= fgNStepLimit) [[unlikely]] {
         track->SetTrackStatus(fStopAndKill);
-        Mustard::Geant4X::Exception<JustWarning>(fmt::format(
-            "Event {} track {} (PDG ID: {}) has more than {} steps, killing it (Ek = {}).",
-            G4EventManager::GetEventManager()->GetConstCurrentEvent()->GetEventID(),
-            track->GetTrackID(), track->GetParticleDefinition()->GetPDGEncoding(), fgNStepLimit,
-            std::string_view{G4String{G4BestUnit{track->GetKineticEnergy(), "Energy"}}}));
+        Mustard::Geant4X::Exception<JustWarning>(
+            "MusAirS.SteppingAction.StepLimitExceeded",
+            fmt::format(
+                "Event {} track {} (PDG ID: {}) has more than {} steps, killing it (Ek = {}).",
+                G4EventManager::GetEventManager()->GetConstCurrentEvent()->GetEventID(),
+                track->GetTrackID(), track->GetParticleDefinition()->GetPDGEncoding(), fgNStepLimit,
+                std::string_view{G4String{G4BestUnit{track->GetKineticEnergy(), "Energy"}}}));
     }
 
     // Kill stable particles below the tracking cut.

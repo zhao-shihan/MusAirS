@@ -24,24 +24,24 @@ endif()
 include_guard(GLOBAL)
 include(MusAirSCRMCRuntime)
 
-set(MUSAIRS_QGSJETIII_ENV_SCRIPT_NAME "musairs-env-qgsjet-iii.sh")
+set(musairs_qgsjet_iii_env_script_name "musairs-env-qgsjet-iii.sh")
 
-file(GLOB MUSAIRS_QGSJETIII_TABLE_FILES CONFIGURE_DEPENDS
+file(GLOB musairs_qgsjet_iii_table_files CONFIGURE_DEPENDS
     RELATIVE ${PROJECT_SOURCE_DIR}
     ${MUSAIRS_DATA_DIR}/crmc/qgsjet-iii-*.csv)
-list(LENGTH MUSAIRS_QGSJETIII_TABLE_FILES _musairs_qgsjet_iii_table_count)
-if(NOT _musairs_qgsjet_iii_table_count EQUAL 1)
+list(LENGTH musairs_qgsjet_iii_table_files musairs_qgsjet_iii_table_count)
+if(NOT musairs_qgsjet_iii_table_count EQUAL 1)
     message(FATAL_ERROR
         "Expected exactly one QGSJET-III cross-section table under data/crmc/, "
-        "found ${_musairs_qgsjet_iii_table_count}: ${MUSAIRS_QGSJETIII_TABLE_FILES}")
+        "found ${musairs_qgsjet_iii_table_count}: ${musairs_qgsjet_iii_table_files}")
 endif()
-list(GET MUSAIRS_QGSJETIII_TABLE_FILES 0 MUSAIRS_QGSJETIII_TABLE_RELATIVE_PATH)
-unset(_musairs_qgsjet_iii_table_count)
+list(GET musairs_qgsjet_iii_table_files 0 musairs_qgsjet_iii_table_relative_path)
+unset(musairs_qgsjet_iii_table_count)
 
 list(APPEND MUSAIRS_CRMC_SOURCE_RAW_TABLES sectnu-III)
 list(APPEND MUSAIRS_CRMC_SOURCE_LZMA_TABLES qgsdat-III)
 
 musairs_crmc_configure_model_environment(
     MUSAIRS_QGSJETIII
-    "${MUSAIRS_QGSJETIII_ENV_SCRIPT_NAME}"
-    "${MUSAIRS_QGSJETIII_TABLE_RELATIVE_PATH}")
+    "${musairs_qgsjet_iii_env_script_name}"
+    "${musairs_qgsjet_iii_table_relative_path}")

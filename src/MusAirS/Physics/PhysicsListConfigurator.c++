@@ -54,6 +54,7 @@ auto PhysicsListConfigurator::Apply(G4VModularPhysicsList& physicsList, int verb
         emExtra->PositronToHadrons(true);
     } else {
         Mustard::Geant4X::MasterException<JustWarning>(
+            "MusAirS.PhysicsListConfigurator.MissingLeptoNuclearPhysics",
             "The physics list has no 'G4GammaLeptoNuclearPhys' physics constructor; the extra conversion processes are not enabled.");
     }
 

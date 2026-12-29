@@ -69,6 +69,7 @@ auto TrackingAction::ProcessCode(const G4VProcess* process) -> short {
     }
     if (ssize(fProcessName) > std::numeric_limits<short>::max()) [[unlikely]] {
         Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.TrackingAction.ProcessTableOverflow",
             "Process table overflow. Too many unique processes.");
     }
     const auto code{static_cast<short>(fProcessName.size())};
@@ -84,9 +85,11 @@ auto TrackingAction::UpdateTrackData(const G4Track& g4Track) -> void {
     const auto& step{*g4Track.GetStep()};
     const auto killerProcess{step.GetPostStepPoint()->GetProcessDefinedStep()};
     if (killerProcess == nullptr) [[unlikely]] {
-        Mustard::Geant4X::Exception<JustWarning>(fmt::format(
-            "Event {} track {} (PDG ID: {}) has no step-defining process and is not recorded.",
-            eventID, trackID, particle.GetPDGEncoding()));
+        Mustard::Geant4X::Exception<JustWarning>(
+            "MusAirS.TrackingAction.MissingStepDefiningProcess",
+            fmt::format(
+                "Event {} track {} (PDG ID: {}) has no step-defining process and is not recorded.",
+                eventID, trackID, particle.GetPDGEncoding()));
         return;
     }
 
@@ -102,8 +105,9 @@ auto TrackingAction::UpdateTrackData(const G4Track& g4Track) -> void {
     // (for instance by the stacking action) simply has no record.
     const auto [it, inserted]{fTrackData.try_emplace(trackID)};
     if (not inserted) [[unlikely]] {
-        Mustard::Geant4X::Exception<FatalException>(fmt::format(
-            "Track {} appeared twice. This should not happen.", trackID));
+        Mustard::Geant4X::Exception<FatalException>(
+            "MusAirS.TrackingAction.DuplicateTrack",
+            fmt::format("Track {} appeared twice. This should not happen.", trackID));
         return;
     }
     auto& track{it->second};

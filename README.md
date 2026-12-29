@@ -12,7 +12,7 @@ MusAirS is a Geant4-based cosmic-ray air shower simulation tool.
 
 ## Requirements
 
-MusAirS requires [Mustard](https://github.com/zhao-shihan/Mustard) 0.26.1226 or later and its [dependencies](https://github.com/zhao-shihan/Mustard?tab=readme-ov-file#required-dependencies):
+MusAirS requires [Mustard](https://github.com/zhao-shihan/Mustard) 0.26.1229 and its [dependencies](https://github.com/zhao-shihan/Mustard?tab=readme-ov-file#required-dependencies):
 
 - ROOT ≥ 6.36.00, with the `Core Imt MathCore Hist Tree ROOTDataFrame ROOTNTuple RIO` components;
 - Geant4 ≥ 11.2.0, with the `ui_all gdml vis_all` components;
@@ -503,4 +503,4 @@ To reconstruct one reaction chain, group rows by `EvtID`, select a ground hit wi
 
 ## Bug reports and contributions
 
-Open an issue for bugs or a pull request for changes.
+Open an issue for bugs or a pull request for changes. Contributions should follow [`STYLE.md`](STYLE.md).

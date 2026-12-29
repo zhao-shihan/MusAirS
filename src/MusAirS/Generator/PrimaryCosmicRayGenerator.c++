@@ -266,9 +266,11 @@ auto PrimaryCosmicRayGenerator::MinEnergy(double val) -> void {
     }
     const auto eMin{muc::clamp<"[]">(val, fIntrinsicMinEnergy, fIntrinsicMaxEnergy)};
     if (eMin != val) [[unlikely]] {
-        Mustard::Geant4X::MasterException<JustWarning>(fmt::format(
-            "Minimum kinetic energy {} MeV is outside the spectrum range [{}, {}] MeV and is clamped to {} MeV.",
-            val, fIntrinsicMinEnergy, fIntrinsicMaxEnergy, eMin));
+        Mustard::Geant4X::MasterException<JustWarning>(
+            "MusAirS.PrimaryCosmicRayGenerator.MinEnergyClamped",
+            fmt::format(
+                "Minimum kinetic energy {} MeV is outside the spectrum range [{}, {}] MeV and is clamped to {} MeV.",
+                val, fIntrinsicMinEnergy, fIntrinsicMaxEnergy, eMin));
     }
     ValidateEnergyRange(eMin, fEnergySpectrum->GetXmax());
     fEnergySpectrum->SetRange(eMin, fEnergySpectrum->GetXmax());
@@ -278,9 +280,11 @@ auto PrimaryCosmicRayGenerator::MinEnergy(double val) -> void {
 auto PrimaryCosmicRayGenerator::MaxEnergy(double val) -> void {
     const auto eMax{muc::clamp<"[]">(val, fIntrinsicMinEnergy, fIntrinsicMaxEnergy)};
     if (eMax != val) [[unlikely]] {
-        Mustard::Geant4X::MasterException<JustWarning>(fmt::format(
-            "Maximum kinetic energy {} MeV is outside the spectrum range [{}, {}] MeV and is clamped to {} MeV.",
-            val, fIntrinsicMinEnergy, fIntrinsicMaxEnergy, eMax));
+        Mustard::Geant4X::MasterException<JustWarning>(
+            "MusAirS.PrimaryCosmicRayGenerator.MaxEnergyClamped",
+            fmt::format(
+                "Maximum kinetic energy {} MeV is outside the spectrum range [{}, {}] MeV and is clamped to {} MeV.",
+                val, fIntrinsicMinEnergy, fIntrinsicMaxEnergy, eMax));
     }
     ValidateEnergyRange(fEnergySpectrum->GetXmin(), eMax);
     fEnergySpectrum->SetRange(fEnergySpectrum->GetXmin(), eMax);
@@ -362,7 +366,9 @@ auto PrimaryCosmicRayGenerator::GeneratePrimaryVertex(G4Event* event) -> void {
     try {
         GeneratePrimaryVertexImpl(event);
     } catch (const std::runtime_error& e) {
-        Mustard::Geant4X::Exception<RunMustBeAborted>(e.what());
+        Mustard::Geant4X::Exception<RunMustBeAborted>(
+            "MusAirS.PrimaryCosmicRayGenerator.GenerationFailed",
+            e.what());
     }
 }
 
