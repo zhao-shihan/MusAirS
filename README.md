@@ -1,12 +1,12 @@
 # MusAirS
 
-MusAirS is a Geant4-based simulation of cosmic-ray air showers.
-
 [![GitHub License](https://img.shields.io/github/license/zhao-shihan/MusAirS)](COPYING)
 ![GitHub Created At](https://img.shields.io/github/created-at/zhao-shihan/MusAirS)
 ![GitHub top language](https://img.shields.io/github/languages/top/zhao-shihan/MusAirS?color=f34b7d)
 ![GitHub repo size](https://img.shields.io/github/repo-size/zhao-shihan/MusAirS)
 [![Build and test (AMD64 GNU/Linux)](https://github.com/zhao-shihan/MusAirS/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/zhao-shihan/MusAirS/actions/workflows/build-and-test.yml)
+
+MusAirS is a Geant4-based cosmic-ray air shower simulation tool.
 
 ![MusAirS](docs/picture/proton_shower_100TeV.png "An 100 TeV proton shower.")
 
