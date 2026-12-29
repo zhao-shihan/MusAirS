@@ -43,7 +43,7 @@ Analysis::Analysis() :
 auto Analysis::RunBeginUserAction(int runID) -> void {
     fCurrentRunID = runID;
     if (PrimaryGeneratorAction::Instance().SavePrimaryVertexData()) {
-        fPrimaryVertexWriter.emplace(fmt::format("G4Run{}-PrimaryVertex", runID));
+        fPrimaryVertexWriter.emplace(fmt::format("Run{}-PrimaryVertex", runID));
     }
 }
 
@@ -53,7 +53,7 @@ auto Analysis::EventEndUserAction() -> void {
     }
     const auto eventID{G4EventManager::GetEventManager()->GetConstCurrentEvent()->GetEventID()};
     for (auto&& [pdgID, chain] : BuildReactionChainCollection()) {
-        auto it{fReactionChainWriter.try_emplace(pdgID, fmt::format("G4Run{}-ReactionChain({})", fCurrentRunID, pdgID)).first};
+        auto it{fReactionChainWriter.try_emplace(pdgID, fmt::format("Run{}-ReactionChain({})", fCurrentRunID, pdgID)).first};
         auto& output{it->second};
         // Sort by track ID so that the parents always precede their children
         // and the output does not depend on the hash container's iteration order

@@ -365,7 +365,7 @@ The MusAirS analysis defaults are `MusAirS_untitled` and `NEW`, but the built-in
 
 ### File layout and backends
 
-Each run writes objects with the prefix `G4Run<id>-`, where `<id>` is the Geant4 run number. Every `/run/beamOn` starts a new run. Multiple runs can share one file, and each run has its own collections. `EvtID` is the Geant4 event number within the run.
+Each run writes objects with the prefix `Run<id>-`, where `<id>` is the Geant4 run number. Every `/run/beamOn` starts a new run. Multiple runs can share one file, and each run has its own collections. `EvtID` is the Geant4 event number within the run.
 
 By default, the file stores collections as top-level ROOT `RNTuple` objects. To write top-level `TTree` objects with the same names and fields instead, set `MUSTARD_DATA_WRITER_DEFAULT_TARGET=TTree` in the environment before launching MusAirS.
 
@@ -390,8 +390,8 @@ Each run writes the collections in this table. Fields are stored in the listed o
 
 | Object | Contents |
 | --- | --- |
-| `G4Run<id>-PrimaryVertex` | One row per primary particle. Written when `/MusAirS/Analysis/SavePrimaryVertexData yes` is set before the run. |
-| `G4Run<id>-ReactionChain(<PDG ID>)` | Every ground-hitting track with that PDG ID, together with its complete ancestor chain up to the primary. |
+| `Run<id>-PrimaryVertex` | One row per primary particle. Written when `/MusAirS/Analysis/SavePrimaryVertexData yes` is set before the run. |
+| `Run<id>-ReactionChain(<PDG ID>)` | Every ground-hitting track with that PDG ID, together with its complete ancestor chain up to the primary. |
 
 `PrimaryVertex` is absent when the option is disabled. `ReactionChain` collections are created only for PDG IDs that reach the ground at least once in the run, so a run with no ground hits produces no `ReactionChain` collections.
 
@@ -484,7 +484,7 @@ Spin and kinematics:
 For RNTuple output, read a collection with RDataFrame or `ROOT::RNTupleReader`. This example selects μ− tracks that reached the ground in the first run:
 
 ```c++
-ROOT::RDataFrame df{"G4Run0-ReactionChain(13)", "MusAirS.root"};
+ROOT::RDataFrame df{"Run0-ReactionChain(13)", "MusAirS.root"};
 auto groundMuons{df.Filter("PDGID == 13 && KillProc == \"<0|\"")};
 auto muonKineticEnergy{groundMuons.Take<float>("Ek")};
 ```
@@ -495,11 +495,11 @@ For TTree output, the same collection is a `TTree` with the same name and branch
 
 ```c++
 TFile file{"MusAirS.root"};
-const auto tree{file.Get<TTree>("G4Run0-ReactionChain(13)")};
+const auto tree{file.Get<TTree>("Run0-ReactionChain(13)")};
 tree->Print();
 ```
 
-To reconstruct one reaction chain, group rows by `EvtID`, select a ground hit with `PDGID == <PDG ID> && KillProc == "<0|"`, and follow `ParTrkID` to -1. Parents appear before children because rows are sorted by `TrkID`. To combine events across runs or MPI rank files, include the `G4Run<id>` prefix and the rank file in the event identity.
+To reconstruct one reaction chain, group rows by `EvtID`, select a ground hit with `PDGID == <PDG ID> && KillProc == "<0|"`, and follow `ParTrkID` to -1. Parents appear before children because rows are sorted by `TrkID`. To combine events across runs or MPI rank files, include the `Run<id>` prefix and the rank file in the event identity.
 
 ## Bug reports and contributions
 

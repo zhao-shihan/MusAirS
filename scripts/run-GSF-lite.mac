@@ -4,10 +4,10 @@
 # Every /run/beamOn is a separate Geant4 run and all runs are written to the
 # same output file, where they are distinguished by the run number:
 #
-#     G4Run0  protons     GSF_Proton      Min 12.40 GeV
-#     G4Run1  4He         GSF_Helium4     Min 23.13 GeV
-#     G4Run2  deuterons   GSF_Deuteron    Min 11.56 GeV
-#     G4Run3  3He         GSF_Helium3     Min 23.94 GeV
+#     Run0    protons     GSF_Proton      Min 12.40 GeV
+#     Run1    4He         GSF_Helium4     Min 23.13 GeV
+#     Run2    deuterons   GSF_Deuteron    Min 11.56 GeV
+#     Run3    3He         GSF_Helium3     Min 23.94 GeV
 #
 # The GSF 2026 spectra are continuous spline fits, so they are stored as
 # TGraph objects and read with Spectrum/Graph; the AMS-02 example macros read

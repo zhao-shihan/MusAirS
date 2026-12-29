@@ -209,7 +209,7 @@ def header(spectrum: str) -> list[str]:
     for index, run in enumerate(definition["runs"]):
         label = definition["run_table_labels"][index]
         minimum = run[3]
-        lines.append(f"#     G4Run{index}  {label:<12}"
+        lines.append(f"#     Run{index}    {label:<12}"
                      f"{run[2]:<{definition['object_width']}}Min {minimum}")
     lines.append("#")
     lines.extend(definition["description"])
