@@ -8,7 +8,7 @@ MusAirS is a Geant4-based simulation of cosmic-ray air showers.
 ![GitHub repo size](https://img.shields.io/github/repo-size/zhao-shihan/MusAirS)
 [![Build and test (AMD64 GNU/Linux)](https://github.com/zhao-shihan/MusAirS/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/zhao-shihan/MusAirS/actions/workflows/build-and-test.yml)
 
-![MusAirS](docs/picture/proton_shower.png "A proton shower.")
+![MusAirS](docs/picture/proton_shower_100TeV.png "An 100 TeV proton shower.")
 
 ## Requirements
 
@@ -232,7 +232,7 @@ Example Geant4 macros are in `scripts/`. `run-AMS-full.mac` and `run-GSF-full.ma
 
 Geometry and field are configured in [scripts/MusAirS.yaml](scripts/MusAirS.yaml); lengths are in mm, and the file is not read automatically (built-in defaults match it). To use a modified file, import it with `/Mustard/Detector/Description/Import another.yaml`, or pass `--import-dd`, `--export-dd` or `--emport-dd` before `/run/initialize`.
 
-By default, the atmosphere follows the International Standard Atmosphere up to 90 km and is built from `G4_AIR` slices. `SliceMode` selects equal-altitude or equal-pressure slicing. The ground (`EarthMaterial`) and world (`WorldMaterial`) also use `G4_AIR`; the ground uses solid density and the world uses the universe mean density. A uniform magnetic field is set by a vector in `MusAirS.yaml`; these are raw Geant4 internal field values, not tesla (the default corresponds to (-1.762 µT, 37.6382 µT, -26.1202 µT)). The ground altitude must be below the atmosphere top.
+By default, the atmosphere follows the International Standard Atmosphere up to 90 km and is built from `G4_AIR` slices. `SliceMode` selects equal-altitude or equal-pressure slicing. The ground (`EarthMaterial`) and world (`WorldMaterial`) also use `G4_AIR`; the ground uses solid density and fills the World below the ground altitude, and the world uses the universe mean density. A uniform magnetic field is set by a vector in `MusAirS.yaml`; these are raw Geant4 internal field values, not tesla (the default corresponds to (-1.762 µT, 37.6382 µT, -26.1202 µT)). The ground altitude must be below the atmosphere top.
 
 ## Primary particles
 

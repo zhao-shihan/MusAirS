@@ -23,7 +23,6 @@
 #include "Mustard/Utility/LiteralUnit.h++"
 
 #include "G4Box.hh"
-#include "G4GeometryTolerance.hh"
 #include "G4LogicalVolume.hh"
 #include "G4Material.hh"
 #include "G4NistManager.hh"
@@ -36,9 +35,10 @@ auto Earth::Construct(bool checkOverlaps) -> void {
     const auto& earth{Description::Earth::Instance()};
     const auto& world{Description::World::Instance()};
 
-    using namespace Mustard::LiteralUnit::Length;
-    using namespace Mustard::LiteralUnit::Density;
-    const auto halfThickness{1e3 * G4GeometryTolerance::GetInstance()->GetSurfaceTolerance() + 50_m};
+    // Earth fills the World below the ground altitude.
+    const auto top{earth.GroundAltitude()};
+    const auto bottom{-world.MaxHeight()};
+    const auto halfThickness{(top - bottom) / 2};
     const auto solid{Make<G4Box>(
         earth.Name(),
         world.Width() / 2,
@@ -47,6 +47,7 @@ auto Earth::Construct(bool checkOverlaps) -> void {
     // Build a solid-density air material explicitly: inheriting G4_AIR's gas
     // state would give the wrong density-effect parameters at 1 g/cm^3. The
     // G4Material defaults keep NTP temperature and pressure.
+    using namespace Mustard::LiteralUnit::Density;
     const auto air{G4NistManager::Instance()->FindOrBuildMaterial("G4_AIR")};
     const auto earthMaterial(new G4Material{"EarthMaterial", 1_g_cm3, air, kStateSolid});
     const auto logic{Make<G4LogicalVolume>(
@@ -54,7 +55,7 @@ auto Earth::Construct(bool checkOverlaps) -> void {
         earthMaterial,
         earth.Name())};
     Make<G4PVPlacement>(
-        G4TranslateZ3D{-halfThickness + earth.GroundAltitude()},
+        G4TranslateZ3D{(top + bottom) / 2},
         logic,
         earth.Name(),
         Mother().LogicalVolume(),
