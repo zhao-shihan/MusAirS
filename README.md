@@ -17,18 +17,17 @@ MusAirS requires [Mustard](https://github.com/zhao-shihan/Mustard) 0.26.1229 and
 - ROOT ≥ 6.36.00, with the `Core Imt MathCore Hist Tree ROOTDataFrame ROOTNTuple RIO` components;
 - Geant4 ≥ 11.2.0, with the `ui_all gdml vis_all` components;
 - MPI ≥ 4.1;
-- CMake ≥ 3.27, Ninja (or GNU Make), and GCC ≥ 13, Clang ≥ 19, IntelLLVM ≥ 2025 or MSVC ≥ 19.50;
-- xz-utils (`unlzma`) for CRMC builds and QGSJET-III data installation.
+- CMake ≥ 3.27, Ninja (or GNU Make), and GCC ≥ 13, Clang ≥ 19, IntelLLVM ≥ 2025 or MSVC ≥ 19.50.
 
-CPM uses an installed copy of Mustard or CRMC when it finds a suitable one, and downloads and builds the package otherwise.
+CPM downloads and builds Mustard automatically; if a suitable installed copy is found, it is used directly.
 
-### CRMC support
+An optional dependency is CRMC; see next.
 
-CRMC support is enabled by default on Linux and provides two models: EPOS.LHC-R and QGSJET-III. To use an installed CRMC, build it from the current patch at `cmake/patches/crmc-v2.2.1-musairs.patch` with `-DCRMC_EXT_RNDM=ON` and `-DCRMC_QGSJETIII=ON`. Install it in the usual CRMC layout (`include/crmc/`, `lib/` or `lib/static/`, `share/crmc/`); `FindCRMC` detects the mode from `CRMCconfig.h` and needs the EPOS.LHC-R and QGSJET-III libraries and data.
+### CRMC hadronic models
 
-Source builds of CRMC and installed static CRMC need a Fortran compiler. Installed shared CRMC does not.
+On Linux, MusAirS can use CRMC for hadronic models. CRMC is enabled by default and provides two models: EPOS.LHC-R and QGSJET-III. CPM downloads and builds CRMC automatically; a compatible installed CRMC is used directly. Building CRMC from source needs `xz-utils` (`unlzma`) and a Fortran compiler; an installed shared CRMC needs neither. Pass `-DMUSAIRS_USE_CRMC=OFF` to build without CRMC.
 
-If an interrupted CRMC source cache leaves a broken directory under `.cache/cpm/crmc/`, remove it and configure again. Pass `-DMUSAIRS_USE_CRMC=OFF` to build without CRMC or on other platforms.
+If an interrupted CRMC source cache leaves a broken directory under `.cache/cpm/crmc/`, remove it and configure again.
 
 Runtime data, including `crmc.param` and the cross-section tables, lives in `build/data/crmc/` in the build tree and in `share/MusAirS/data/crmc/` after installation.
 
@@ -45,7 +44,7 @@ Common options:
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `MUSAIRS_USE_CRMC` | `ON` | Enable CRMC support (Linux). |
+| `MUSAIRS_USE_CRMC` | `ON` | Use CRMC as the optional hadronic-physics backend (Linux only). |
 | `MUSAIRS_BUILD_TESTING` | `OFF` | Build the test suite. |
 | `MUSAIRS_CRMC_STRICT_ENERGY_CHECK` | `OFF` | Enable extra CRMC final-state energy diagnostics (debug option). |
 | `MUSAIRS_SUPPRESS_HAD012_WITH_EPOS_LHC_R` | `ON` | Suppress Geant4's `had012` warning when the selected physics list contains EPOS.LHC-R. |
@@ -198,12 +197,12 @@ The current CRMC configuration and cross-section tables stop at 1 PeV/n. Keep pr
 
 Every physics list uses the same MusAirS physics configuration.
 
-- Production cuts default to 340 m for e−, 360 m for e+, 2.5 km for gamma and 1 m for protons. Restore them with `/MusAirS/Cut/RestoreDefaultProductionCut`.
+- Production cuts default to 340 m for e-, 360 m for e+, 2.5 km for gamma and 1 m for protons. In the lowest atmosphere slice, near sea level, these correspond to kinetic-energy cuts of about 99 MeV, 100 MeV, 25 MeV and 100 MeV, respectively, so the cuts keep the effective threshold near sea level at or just below the 100 MeV tracking cut. The gamma threshold is lower because 2.5 km is already at the top of Geant4's gamma range table: any larger gamma range cut returns 9.55 GeV, far above 100 MeV. At altitude, the same range cuts give lower e± and gamma energies because the air is thinner. Restore them with `/MusAirS/Cut/RestoreDefaultProductionCut`.
 - Stable particles below 100 MeV kinetic energy are killed at production and during tracking. Primaries are included; muons and pions are tracked normally. Set the threshold with `/MusAirS/Cut/TrackingCut`; `0 MeV` disables the cut.
 - Neutrons have a 10 ms tracking time limit and the same kinetic-energy limit as `/MusAirS/Cut/TrackingCut`. Setting `TrackingCut 0 MeV` disables the kinetic-energy cut but keeps the 10 ms limit.
 - Hadronic and electromagnetic tables are extended to 1 PeV. `G4EmExtraPhysics` enables gamma-to-muon-pair, positron-to-muon-pair, muon-to-muon-pair and positron-to-hadrons processes. You can switch them off with Geant4 commands before `/run/initialize`.
 - Spin-dependent muon decay, the hadron decay tables and the hadron decay-with-spin extension are registered.
-- `/MusAirS/Cut/KillEMShower` and `/MusAirS/Cut/KillNeutrino` discard the corresponding particles right after production. `KillEMShower yes` sets the gamma, e− and e+ range cuts to the maximum range cut and kills electromagnetic showers. `no` restores the default cuts (340 m, 360 m and 2.5 km) and prints a warning. The `lite` example macros set `KillEMShower yes`.
+- `/MusAirS/Cut/KillEMShower` and `/MusAirS/Cut/KillNeutrino` discard the corresponding particles right after production. `KillEMShower yes` sets the gamma, e- and e+ range cuts to the maximum range cut and kills electromagnetic showers. `no` restores the default cuts (340 m, 360 m and 2.5 km) and prints a warning. The `lite` example macros set `KillEMShower yes`.
 
 ## Cross-section tables and generator
 
@@ -395,11 +394,11 @@ Each run writes the collections in this table. Fields are stored in the listed o
 
 `PrimaryVertex` is absent when the option is disabled. `ReactionChain` collections are created only for PDG IDs that reach the ground at least once in the run, so a run with no ground hits produces no `ReactionChain` collections.
 
-`<PDG ID>` in a `ReactionChain` name is the PDG code of the ground-hitting particle. For example, `(13)` and `(-13)` are μ− and μ+, `(22)` is γ, `(11)` and `(-11)` are e− and e+, `(211)` and `(-211)` are π+ and π−, `(2212)` is the proton and `(2112)` the neutron. Neutrinos use `(12)`, `(14)`, `(16)` and their antiparticles. Nuclei use Geant4 ion PDG codes, for example `(1000020040)` for ⁴He. Parentheses and minus signs are part of the collection name; quote the name in ROOT or shell commands.
+`<PDG ID>` in a `ReactionChain` name is the PDG code of the ground-hitting particle. For example, `(13)` and `(-13)` are μ- and μ+, `(22)` is γ, `(11)` and `(-11)` are e- and e+, `(211)` and `(-211)` are π+ and π-, `(2212)` is the proton and `(2112)` the neutron. Neutrinos use `(12)`, `(14)`, `(16)` and their antiparticles. Nuclei use Geant4 ion PDG codes, for example `(1000020040)` for ⁴He. Parentheses and minus signs are part of the collection name; quote the name in ROOT or shell commands.
 
 Rows are written event by event in beam-on order. Within one event of a `ReactionChain` collection, they are sorted by `TrkID`, so parents precede their children. `(EvtID, TrkID)` identifies a track within a collection and event. A track can appear in several `ReactionChain` collections of the same run, for example a shared ancestor or a primary can belong to multiple chains. Deduplicate by `(EvtID, TrkID)` within a run, and include the run prefix and rank file across runs or files. Within one collection and event, each track appears once.
 
-The `PDGID` field holds the track's actual PDG code. An ancestor can have a different particle type from the collection name, and an ancestor can itself be a ground hit. To select ground hits of the named species, require `PDGID == <PDG ID> && KillProc == "<0|"`; for μ−, this is `PDGID == 13 && KillProc == "<0|"`.
+The `PDGID` field holds the track's actual PDG code. An ancestor can have a different particle type from the collection name, and an ancestor can itself be a ground hit. To select ground hits of the named species, require `PDGID == <PDG ID> && KillProc == "<0|"`; for μ-, this is `PDGID == 13 && KillProc == "<0|"`.
 
 A ground hit is a track whose last step enters the ground volume. It is stopped at the ground surface, and its final-state fields are recorded there. Tracks created inside the ground volume are not ground hits.
 
@@ -481,7 +480,7 @@ Spin and kinematics:
 
 ### Reading the output
 
-For RNTuple output, read a collection with RDataFrame or `ROOT::RNTupleReader`. This example selects μ− tracks that reached the ground in the first run:
+For RNTuple output, read a collection with RDataFrame or `ROOT::RNTupleReader`. This example selects μ- tracks that reached the ground in the first run:
 
 ```c++
 ROOT::RDataFrame df{"Run0-ReactionChain(13)", "MusAirS.root"};
