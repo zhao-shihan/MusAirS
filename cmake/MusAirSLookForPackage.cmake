@@ -77,40 +77,56 @@ if(NOT musairs_crmc_patch_version_match)
 endif()
 set(MUSAIRS_CRMC_PATCH_VERSION "${CMAKE_MATCH_1}")
 unset(musairs_crmc_patch_version_match)
-# Use a custom hash so that the patched CRMC is rebuilt when the patch file changes.
-string(SHA256 musairs_crmc_cache_key "${musairs_crmc_git_repository}${musairs_crmc_git_tag}${musairs_crmc_patch_text}")
-string(SUBSTRING "${musairs_crmc_cache_key}" 0 6 musairs_crmc_cache_key)
+string(SHA256 musairs_crmc_patch_hash "${musairs_crmc_patch_text}")
 unset(musairs_crmc_patch_text)
-# Do not generate install rules for the CPM-built CRMC; MusAirS installs the
-# CRMC raw data and cross-section tables itself.
-if(DEFINED CMAKE_SKIP_INSTALL_RULES)
-    set(musairs_crmc_saved_skip_install_rules "${CMAKE_SKIP_INSTALL_RULES}")
-endif()
-set(CMAKE_SKIP_INSTALL_RULES ON)
 CPMFindPackage(
     NAME CRMC
     VERSION ${MUSAIRS_CRMC_MINIMUM_REQUIRED}
     GIT_REPOSITORY ${musairs_crmc_git_repository}
     GIT_TAG ${musairs_crmc_git_tag}
-    PATCHES ${musairs_crmc_patch_file}
-    CUSTOM_CACHE_KEY "${musairs_crmc_cache_key}"
-    OPTIONS
-        "CRMC_STATIC ON"
-        "CRMC_PROG OFF"
-        "CRMC_QGSJETIII ON"
-        "CRMC_EXT_RNDM ON"
-        "CRMC_ENABLE_HepMC OFF"
-        "CRMC_ENABLE_HepMC3 OFF"
-        "CRMC_ENABLE_Rivet OFF"
-        "HepMC_HEPEVT_SIZE ${MUSAIRS_CRMC_HEPEVT_SIZE}"
-        "BUILD_TESTING OFF"
-        "CMAKE_DISABLE_FIND_PACKAGE_Fastjet ON"
-    EXCLUDE_FROM_ALL ON)
-if(DEFINED musairs_crmc_saved_skip_install_rules)
-    set(CMAKE_SKIP_INSTALL_RULES "${musairs_crmc_saved_skip_install_rules}")
-    unset(musairs_crmc_saved_skip_install_rules)
-else()
-    unset(CMAKE_SKIP_INSTALL_RULES)
+    DOWNLOAD_ONLY ON)
+if(NOT TARGET CRMC::CRMC)
+    # CPM only downloads pristine CRMC; build a patched copy in the build tree
+    # so the source cache stays clean and patch edits do not re-download.
+    set(musairs_crmc_source_dir "${CMAKE_BINARY_DIR}/_deps/crmc-patched-src")
+    set(musairs_crmc_patch_stamp "${musairs_crmc_source_dir}.patch.sha256")
+    set(musairs_crmc_applied_patch_hash "")
+    if(EXISTS "${musairs_crmc_patch_stamp}")
+        file(READ "${musairs_crmc_patch_stamp}" musairs_crmc_applied_patch_hash)
+    endif()
+    if(NOT musairs_crmc_applied_patch_hash STREQUAL musairs_crmc_patch_hash
+       OR NOT EXISTS "${musairs_crmc_source_dir}/CMakeLists.txt")
+        message(STATUS "Copying and patching the cached CRMC source.")
+        find_program(MUSAIRS_PATCH_EXECUTABLE patch REQUIRED)
+        file(REMOVE_RECURSE "${musairs_crmc_source_dir}")
+        file(COPY "${CRMC_SOURCE_DIR}/"
+            DESTINATION "${musairs_crmc_source_dir}"
+            PATTERN ".git" EXCLUDE)
+        execute_process(
+            COMMAND "${MUSAIRS_PATCH_EXECUTABLE}" -p1 -i "${musairs_crmc_patch_file}"
+            WORKING_DIRECTORY "${musairs_crmc_source_dir}"
+            OUTPUT_QUIET
+            COMMAND_ERROR_IS_FATAL ANY)
+        file(WRITE "${musairs_crmc_patch_stamp}" "${musairs_crmc_patch_hash}")
+    endif()
+    unset(musairs_crmc_applied_patch_hash)
+    set(CRMC_SOURCE_DIR "${musairs_crmc_source_dir}")
+    # Do not generate install rules for the source-built CRMC; MusAirS installs
+    # the CRMC raw data and cross-section tables itself.
+    block(SCOPE_FOR VARIABLES)
+        set(CMAKE_SKIP_INSTALL_RULES ON)
+        set(CRMC_STATIC ON)
+        set(CRMC_PROG OFF)
+        set(CRMC_QGSJETIII ON)
+        set(CRMC_EXT_RNDM ON)
+        set(CRMC_ENABLE_HepMC OFF)
+        set(CRMC_ENABLE_HepMC3 OFF)
+        set(CRMC_ENABLE_Rivet OFF)
+        set(HepMC_HEPEVT_SIZE ${MUSAIRS_CRMC_HEPEVT_SIZE})
+        set(BUILD_TESTING OFF)
+        set(CMAKE_DISABLE_FIND_PACKAGE_Fastjet ON)
+        add_subdirectory("${musairs_crmc_source_dir}" "${CRMC_BINARY_DIR}" EXCLUDE_FROM_ALL)
+    endblock()
 endif()
 
 # The patched CRMC release keeps its upstream version fields; the CPM package
