@@ -11,12 +11,54 @@ fname iniev      @CRMC_TABDIR@/epos.iniev
 fname inirj      @CRMC_TABDIR@/epos.inirj
 fname inics      @CRMC_TABDIR@/epos.inics
 
-! Decay particles with proper cτ <= 15 pm (1.5e-9 cm) inside CRMC. Longer
-! lived particles are returned as CRMC final states and decayed by Geant4.
-! Particles with cτ > 15 pm returned as final states include n, μ⁻, K_L⁰,
-! π⁺, K⁺, Ξ⁰, Λ⁰, Ξ⁻, Σ⁻, K_S⁰, Ω⁻, Σ⁺, Ω_b⁻, B⁺, Ξ_b⁻, B_s⁰, B⁰, Ξ_b⁰,
-! Λ_b⁰, D⁺, B_c⁺, D_s⁺, Ξ_c⁺, D⁰, τ⁻, Ω_c⁰, Λ_c⁺, Ξ_c⁰, π⁰, η and Σ⁰.
-MinDecayLength  1.5e-9
+! Decay particles with proper cτ <= 85 um (0.0085 cm) inside CRMC. This cut
+! let CRMC decays the Xi_c' (4312/4322), Xi_cc (4412/4422) and Omega_cc (4432)
+! states, for which Geant4 has no particle definitions. The tau lepton
+! (cτ ~ 87 um) is the first particle above this cut.
+MinDecayLength  0.0085
+
+! The nodecay entries below keep particles below the cut for decay by Geant4.
+! They are ordered by increasing width Γ, and all have Γ/m < 2%.
+! The IDs are EPOS particle IDs (not PDG MCIDs).
+! Antiparticles use the same EPOS ID with the opposite sign.
+! == Weak decay hadrons ==
+nodecay  3340   ! Omega_c0
+nodecay -3340   ! anti-Omega_c0
+nodecay  2140   ! Lambda_c+
+nodecay -2140   ! anti-Lambda_c-
+nodecay  3240   ! Xi_c0
+nodecay -3240   ! anti-Xi_c0
+! == Electromagnetic decay hadrons ==
+nodecay  110    ! pi0
+nodecay  220    ! eta
+nodecay  1230   ! Sigma0
+nodecay -1230   ! anti-Sigma0
+! == Narrow strong decay hadrons ==
+nodecay  551    ! Upsilon(1S)
+nodecay  441    ! J/psi
+nodecay  330    ! eta'
+nodecay  2240   ! Sigma_c0
+nodecay -2240   ! anti-Sigma_c0
+nodecay  1140   ! Sigma_c++
+nodecay -1140   ! anti-Sigma_c++
+nodecay  1240   ! Sigma_c+
+nodecay -1240   ! anti-Sigma_c+
+nodecay  331    ! phi
+nodecay  1150   ! Sigma_b+
+nodecay -1150   ! anti-Sigma_b+
+nodecay  2250   ! Sigma_b-
+nodecay -2250   ! anti-Sigma_b-
+nodecay  221    ! omega
+nodecay  1331   ! Xi(1530)0
+nodecay -1331   ! anti-Xi(1530)0
+nodecay  2331   ! Xi(1530)-
+nodecay -2331   ! anti-Xi(1530)+
+nodecay  1234   ! Lambda(1520)0
+nodecay -1234   ! anti-Lambda(1520)0
+nodecay  114    ! f1(1285)
+nodecay  1236   ! Lambda(1670)0
+nodecay -1236   ! anti-Lambda(1670)0
+nodecay  440    ! eta_c
 
 ! MusAirS uses CRMC's fast inelastic cross-section value for projectiles without
 ! a full table. Keep isigma=0; isigma=2 replaces that value with the full
