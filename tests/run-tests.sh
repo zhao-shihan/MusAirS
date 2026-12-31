@@ -182,7 +182,6 @@ if [[ "$crmc" == ON ]]; then
     launch run_case epos-lhc-r-default default.mac "" "$epos_lhc_r_env"
     for physics_list in \
         EPOS.LHC-R_QGSP_BERT \
-        EPOS.LHC-R_FTFP_INCLXX \
         EPOS.LHC-R-noHS_FTFP_BERT; do
         launch run_case "epos-lhc-r-list-${physics_list//./_}" default.mac "$physics_list" "$epos_lhc_r_env"
     done
@@ -196,8 +195,7 @@ if [[ "$crmc" == ON ]]; then
 
     for physics_list in \
         QGSJET-III_FTFP_BERT \
-        QGSJET-III_QGSP_BERT \
-        QGSJET-III_FTFP_INCLXX; do
+        QGSJET-III_QGSP_BERT; do
         launch run_case "qgsjet-iii-list-${physics_list//./_}" default.mac "$physics_list" "$qgsjet_iii_env"
     done
 

@@ -160,9 +160,9 @@ These A values are hard limits of the model arrays. Heavier ions are not handled
 
 Registered CRMC model lists:
 
-- `EPOS.LHC-R_{FTFP_BERT,QGSP_BERT,FTFQGSP_BERT,FTFP_INCLXX,QGSP_INCLXX}`;
-- `EPOS.LHC-R-noHS_{FTFP_BERT,QGSP_BERT,FTFQGSP_BERT,FTFP_INCLXX,QGSP_INCLXX}`;
-- `QGSJET-III_{FTFP_BERT,QGSP_BERT,FTFQGSP_BERT,FTFP_INCLXX,QGSP_INCLXX}`.
+- `EPOS.LHC-R_{FTFP_BERT,QGSP_BERT,FTFQGSP_BERT}`;
+- `EPOS.LHC-R-noHS_{FTFP_BERT,QGSP_BERT,FTFQGSP_BERT}`;
+- `QGSJET-III_{FTFP_BERT,QGSP_BERT,FTFQGSP_BERT}`.
 
 The `noHS` lists use the EPOS.LHC-R variant without hadronic rescattering. Any Geant4 physics list is also accepted; MusAirS replaces its electromagnetic constructor with `EM Opt1`.
 

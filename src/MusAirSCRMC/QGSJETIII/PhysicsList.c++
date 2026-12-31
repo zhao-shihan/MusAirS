@@ -19,10 +19,8 @@
 #include "MusAirSCRMC/QGSJETIII/PhysicsList.h++"
 
 #include "FTFP_BERT.hh"
-#include "FTFP_INCLXX.hh"
 #include "FTFQGSP_BERT.hh"
 #include "QGSP_BERT.hh"
-#include "QGSP_INCLXX.hh"
 
 #include "G4PhysListStamper.hh"
 
@@ -35,8 +33,6 @@ private:
     static const G4PhysListStamper<PhysicsList<FTFP_BERT>> fgFTFPBert;
     static const G4PhysListStamper<PhysicsList<QGSP_BERT>> fgQGSPBert;
     static const G4PhysListStamper<PhysicsList<FTFQGSP_BERT>> fgFTFQGSPBert;
-    static const G4PhysListStamper<PhysicsList<FTFP_INCLXX>> fgFTFPInclXX;
-    static const G4PhysListStamper<PhysicsList<QGSP_INCLXX>> fgQGSPInclXX;
 };
 
 const G4PhysListStamper<PhysicsList<FTFP_BERT>>
@@ -45,9 +41,5 @@ const G4PhysListStamper<PhysicsList<QGSP_BERT>>
     PhysicsListRegistration::fgQGSPBert{"QGSJET-III_QGSP_BERT"};
 const G4PhysListStamper<PhysicsList<FTFQGSP_BERT>>
     PhysicsListRegistration::fgFTFQGSPBert{"QGSJET-III_FTFQGSP_BERT"};
-const G4PhysListStamper<PhysicsList<FTFP_INCLXX>>
-    PhysicsListRegistration::fgFTFPInclXX{"QGSJET-III_FTFP_INCLXX"};
-const G4PhysListStamper<PhysicsList<QGSP_INCLXX>>
-    PhysicsListRegistration::fgQGSPInclXX{"QGSJET-III_QGSP_INCLXX"};
 
 } // namespace MusAirSCRMC::QGSJETIII::impl

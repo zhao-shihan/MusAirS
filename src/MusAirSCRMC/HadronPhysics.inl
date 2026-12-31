@@ -197,6 +197,7 @@ template<CRMCConfiguration AConfiguration>
 auto HadronPhysics<AConfiguration>::CollectModelGroups() const -> std::pair<ModelGroupMap, HighModelSet> {
     ModelGroupMap groups{};
     HighModelSet invalidHighModels{};
+    std::string missingHighEnergyModels{};
 
     const auto particleTable{G4ParticleTable::GetParticleTable()};
     const auto particleIterator{particleTable->GetIterator()};
@@ -229,6 +230,14 @@ auto HadronPhysics<AConfiguration>::CollectModelGroups() const -> std::pair<Mode
                 continue;
             }
             if (highModels.empty()) {
+                const auto pdgID{particle->GetPDGEncoding()};
+                if (pdgID == 0 or fService->ProjectileSupported(pdgID)) {
+                    if (not missingHighEnergyModels.empty()) {
+                        missingHighEnergyModels += ", ";
+                    }
+                    missingHighEnergyModels +=
+                        fmt::format("'{}' ({})", particle->GetParticleName(), process->GetProcessName());
+                }
                 continue;
             }
             const auto high{highModels.front()};
@@ -258,6 +267,14 @@ auto HadronPhysics<AConfiguration>::CollectModelGroups() const -> std::pair<Mode
             group.ineligibleReason = fmt::format(
                 "no projectile is supported by {}", AConfiguration::name);
         }
+    }
+    if (not missingHighEnergyModels.empty()) {
+        Mustard::Geant4X::MasterException<JustWarning>(
+            "MusAirS.HadronPhysics.MissingHighEnergyModel",
+            fmt::format(
+                "No high-energy model above the transition range was found for CRMC-supported projectile(s) {}; "
+                "{} will not replace their inelastic processes.",
+                missingHighEnergyModels, AConfiguration::name));
     }
     return {std::move(groups), std::move(invalidHighModels)};
 }

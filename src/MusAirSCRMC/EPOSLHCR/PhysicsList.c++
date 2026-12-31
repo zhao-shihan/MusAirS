@@ -19,10 +19,8 @@
 #include "MusAirSCRMC/EPOSLHCR/PhysicsList.h++"
 
 #include "FTFP_BERT.hh"
-#include "FTFP_INCLXX.hh"
 #include "FTFQGSP_BERT.hh"
 #include "QGSP_BERT.hh"
-#include "QGSP_INCLXX.hh"
 
 #include "G4PhysListStamper.hh"
 
@@ -38,10 +36,6 @@ private:
     static const G4PhysListStamper<PhysicsList<QGSP_BERT, Variant::NoHS>> fgQGSPBertNoHS;
     static const G4PhysListStamper<PhysicsList<FTFQGSP_BERT, Variant::Full>> fgFTFQGSPBertFull;
     static const G4PhysListStamper<PhysicsList<FTFQGSP_BERT, Variant::NoHS>> fgFTFQGSPBertNoHS;
-    static const G4PhysListStamper<PhysicsList<FTFP_INCLXX, Variant::Full>> fgFTFPInclXXFull;
-    static const G4PhysListStamper<PhysicsList<FTFP_INCLXX, Variant::NoHS>> fgFTFPInclXXNoHS;
-    static const G4PhysListStamper<PhysicsList<QGSP_INCLXX, Variant::Full>> fgQGSPInclXXFull;
-    static const G4PhysListStamper<PhysicsList<QGSP_INCLXX, Variant::NoHS>> fgQGSPInclXXNoHS;
 };
 
 const G4PhysListStamper<PhysicsList<FTFP_BERT, Variant::Full>>
@@ -56,13 +50,5 @@ const G4PhysListStamper<PhysicsList<FTFQGSP_BERT, Variant::Full>>
     PhysicsListRegistration::fgFTFQGSPBertFull{"EPOS.LHC-R_FTFQGSP_BERT"};
 const G4PhysListStamper<PhysicsList<FTFQGSP_BERT, Variant::NoHS>>
     PhysicsListRegistration::fgFTFQGSPBertNoHS{"EPOS.LHC-R-noHS_FTFQGSP_BERT"};
-const G4PhysListStamper<PhysicsList<FTFP_INCLXX, Variant::Full>>
-    PhysicsListRegistration::fgFTFPInclXXFull{"EPOS.LHC-R_FTFP_INCLXX"};
-const G4PhysListStamper<PhysicsList<FTFP_INCLXX, Variant::NoHS>>
-    PhysicsListRegistration::fgFTFPInclXXNoHS{"EPOS.LHC-R-noHS_FTFP_INCLXX"};
-const G4PhysListStamper<PhysicsList<QGSP_INCLXX, Variant::Full>>
-    PhysicsListRegistration::fgQGSPInclXXFull{"EPOS.LHC-R_QGSP_INCLXX"};
-const G4PhysListStamper<PhysicsList<QGSP_INCLXX, Variant::NoHS>>
-    PhysicsListRegistration::fgQGSPInclXXNoHS{"EPOS.LHC-R-noHS_QGSP_INCLXX"};
 
 } // namespace MusAirSCRMC::EPOSLHCR::impl
