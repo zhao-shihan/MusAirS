@@ -61,7 +61,7 @@ auto HadronPhysics<AConfiguration>::ConstructProcess() -> void {
         return;
     }
     const auto hadronicMax{G4HadronicParameters::Instance()->GetMaxEnergy()};
-    if (hadronicMax > AConfiguration::maxEnergy) [[unlikely]] {
+    if (hadronicMax > AConfiguration::maxEnergy) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.HadronPhysics.HadronicMaxEnergyExceeded",
             fmt::format(
@@ -111,14 +111,14 @@ auto HadronPhysics<AConfiguration>::CurrentMaxEnergy() const -> double {
 template<CRMCConfiguration AConfiguration>
 auto HadronPhysics<AConfiguration>::ValidateBasicTransition() const -> void {
     if (not std::isfinite(fTransitionMin) or not std::isfinite(fTransitionMax) or
-        fTransitionMin <= 0 or fTransitionMin >= fTransitionMax) [[unlikely]] {
+        fTransitionMin <= 0 or fTransitionMin >= fTransitionMax) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.HadronPhysics.InvalidTransitionBounds",
             fmt::format(
                 "The {} transition lower edge {:.6g} GeV must be positive and below the upper edge {:.6g} GeV.",
                 AConfiguration::name, fTransitionMin / CLHEP::GeV, fTransitionMax / CLHEP::GeV));
     }
-    if (fTransitionMin < AConfiguration::minTransitionEnergy) [[unlikely]] {
+    if (fTransitionMin < AConfiguration::minTransitionEnergy) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.HadronPhysics.TransitionMinTooLow",
             fmt::format(
@@ -126,7 +126,7 @@ auto HadronPhysics<AConfiguration>::ValidateBasicTransition() const -> void {
                 AConfiguration::name, fTransitionMin / CLHEP::GeV,
                 AConfiguration::minTransitionEnergy / CLHEP::GeV));
     }
-    if (fTransitionMax >= fMaxEnergy) [[unlikely]] {
+    if (fTransitionMax >= fMaxEnergy) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.HadronPhysics.TransitionMaxTooHigh",
             fmt::format(
@@ -138,7 +138,7 @@ auto HadronPhysics<AConfiguration>::ValidateBasicTransition() const -> void {
 
 template<CRMCConfiguration AConfiguration>
 auto HadronPhysics<AConfiguration>::ValidateTransitionLimits() const -> void {
-    if (fTransitionMinLimit > 0 and fTransitionMin <= fTransitionMinLimit) [[unlikely]] {
+    if (fTransitionMinLimit > 0 and fTransitionMin <= fTransitionMinLimit) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.HadronPhysics.TransitionMinBelowModelLimit",
             fmt::format(
@@ -146,7 +146,7 @@ auto HadronPhysics<AConfiguration>::ValidateTransitionLimits() const -> void {
                 AConfiguration::name, fTransitionMin / CLHEP::GeV,
                 fTransitionMinLimit / CLHEP::GeV));
     }
-    if (std::isfinite(fTransitionMaxLimit) and fTransitionMax >= fTransitionMaxLimit) [[unlikely]] {
+    if (std::isfinite(fTransitionMaxLimit) and fTransitionMax >= fTransitionMaxLimit) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.HadronPhysics.TransitionMaxAboveModelLimit",
             fmt::format(
@@ -156,7 +156,7 @@ auto HadronPhysics<AConfiguration>::ValidateTransitionLimits() const -> void {
     }
     if (fCrossSectionTable != nullptr and
         (fCrossSectionTable->EnergyMin() > fTransitionMin or
-         fCrossSectionTable->EnergyMax() < fMaxEnergy)) [[unlikely]] {
+         fCrossSectionTable->EnergyMax() < fMaxEnergy)) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.HadronPhysics.CrossSectionTableRangeInsufficient",
             fmt::format(
@@ -342,7 +342,7 @@ template<CRMCConfiguration AConfiguration>
 auto HadronPhysics<AConfiguration>::LoadCrossSectionTable() -> std::filesystem::path {
     const auto tableFile{TableFilePath()};
     fCrossSectionTable = std::make_unique<InelasticCrossSectionTable>(tableFile);
-    if (fCrossSectionTable->ModelName() != AConfiguration::name) [[unlikely]] {
+    if (fCrossSectionTable->ModelName() != AConfiguration::name) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.HadronPhysics.CrossSectionTableModelMismatch",
             fmt::format(
@@ -350,7 +350,7 @@ auto HadronPhysics<AConfiguration>::LoadCrossSectionTable() -> std::filesystem::
                 tableFile.string(), fCrossSectionTable->ModelName(), AConfiguration::name));
     }
     for (auto&& projectileID : AConfiguration::projectilesWithCRMCXS) {
-        if (not fCrossSectionTable->ProjectileHasCRMCXS(projectileID)) [[unlikely]] {
+        if (not fCrossSectionTable->ProjectileHasCRMCXS(projectileID)) {
             Mustard::Geant4X::Exception<FatalException>(
                 "MusAirS.HadronPhysics.CrossSectionTableMissingProjectile",
                 fmt::format(
@@ -371,7 +371,7 @@ auto HadronPhysics<AConfiguration>::ValidateTableTargets(const std::filesystem::
             for (int j{}; j < isotopeCount; ++j) {
                 const auto isotope{element->GetIsotope(j)};
                 const auto targetID{Projectile::TargetPDGID(isotope->GetZ(), isotope->GetN())};
-                if (not fCrossSectionTable->TargetHasCRMCXS(targetID)) [[unlikely]] {
+                if (not fCrossSectionTable->TargetHasCRMCXS(targetID)) {
                     Mustard::Geant4X::Exception<FatalException>(
                         "MusAirS.HadronPhysics.CrossSectionTableMissingTarget",
                         fmt::format(
@@ -390,7 +390,7 @@ auto HadronPhysics<AConfiguration>::InstallCrossSectionDataSets(
     fCrossSectionDataSets.reserve(entries.size());
     for (auto&& entry : entries) {
         const auto processStore{entry.process->GetCrossSectionDataStore()};
-        if (processStore == nullptr) [[unlikely]] {
+        if (processStore == nullptr) {
             Mustard::Geant4X::Exception<FatalException>(
                 "MusAirS.HadronPhysics.MissingCrossSectionDataStore",
                 fmt::format(
@@ -425,7 +425,7 @@ auto HadronPhysics<AConfiguration>::InstallIonCrossSectionDataSets(
     fIonCrossSectionDataSets.reserve(entries.size());
     for (auto&& entry : entries) {
         const auto processStore{entry.process->GetCrossSectionDataStore()};
-        if (processStore == nullptr) [[unlikely]] {
+        if (processStore == nullptr) {
             Mustard::Geant4X::Exception<FatalException>(
                 "MusAirS.HadronPhysics.MissingIonCrossSectionDataStore",
                 fmt::format(
@@ -501,7 +501,7 @@ auto HadronPhysics<AConfiguration>::RegisterModels() -> void {
 template<CRMCConfiguration AConfiguration>
 auto HadronPhysics<AConfiguration>::TableFilePath() -> std::filesystem::path {
     const gsl::czstring value{std::getenv("MUSAIRS_CRMC_CROSS_SECTION_TABLE")};
-    if (value == nullptr or value[0] == '\0') [[unlikely]] {
+    if (value == nullptr or value[0] == '\0') {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.HadronPhysics.MissingCrossSectionTableEnvironmentVariable",
             fmt::format(

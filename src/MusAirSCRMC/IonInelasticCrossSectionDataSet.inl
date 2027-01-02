@@ -30,7 +30,7 @@ IonInelasticCrossSectionDataSet<AConfiguration>::IonInelasticCrossSectionDataSet
     fGeant4Last{},
     fTransitionMin{transitionMin},
     fTransitionMax{transitionMax} {
-    if (fGeant4Store == nullptr or fGeant4Store->GetDataSetList().empty()) [[unlikely]] {
+    if (fGeant4Store == nullptr or fGeant4Store->GetDataSetList().empty()) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.IonInelasticCrossSectionDataSet.MissingGeant4CrossSection",
             fmt::format(
@@ -71,7 +71,7 @@ auto IonInelasticCrossSectionDataSet<AConfiguration>::GetElementCrossSection(
         return fGeant4Last->GetElementCrossSection(projectile, z, material);
     }
     const auto element{FindElement(z, material)};
-    if (element == nullptr) [[unlikely]] {
+    if (element == nullptr) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.IonInelasticCrossSectionDataSet.TargetElementNotFound",
             fmt::format(

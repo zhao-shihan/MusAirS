@@ -83,11 +83,10 @@ auto Analysis::BuildReactionChainCollection() -> ReactionChainCollection {
     ReactionChainCollection chain;
     for (auto trackID : fGroundHitTrackIDData) {
         const auto track{TrackAt(trackID)};
-        if (track == nullptr) [[unlikely]] {
+        if (track == nullptr) {
             Mustard::Geant4X::Exception<FatalException>(
                 "MusAirS.Analysis.GroundHitTrackNotFound",
                 fmt::format("Run {}: ground hit track {} is not in the track data.", fCurrentRunID, trackID));
-            continue;
         }
         F<"KillProc">(*track) = TrackingAction::GroundHitCode(); // track is killed at the ground
         BuildReactionChainCollectionImpl(trackID, chain[F<"PDGID">(*track)]);
@@ -97,21 +96,19 @@ auto Analysis::BuildReactionChainCollection() -> ReactionChainCollection {
 
 auto Analysis::BuildReactionChainCollectionImpl(int trackID, ReactionChain& chain) -> void {
     const auto track{TrackAt(trackID)};
-    if (track == nullptr) [[unlikely]] {
+    if (track == nullptr) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.Analysis.TrackNotFound",
             fmt::format("Run {}: track {} is not in the track data.", fCurrentRunID, trackID));
-        return;
     }
     if (const auto parTrkID{F<"ParTrkID">(*track)};
         parTrkID != -1) {
-        if (TrackAt(parTrkID) == nullptr) [[unlikely]] {
+        if (TrackAt(parTrkID) == nullptr) {
             Mustard::Geant4X::Exception<FatalException>(
                 "MusAirS.Analysis.ParentTrackNotFound",
                 fmt::format(
                     "Run {}: parent track {} of track {} is not in the track data.",
                     fCurrentRunID, *parTrkID, trackID));
-            return;
         }
         // Trace recursively
         BuildReactionChainCollectionImpl(parTrkID, chain);

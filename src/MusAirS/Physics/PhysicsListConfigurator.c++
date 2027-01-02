@@ -20,7 +20,7 @@
 
 #include "Mustard/Geant4X/Management/Exception.h++"
 #include "Mustard/Geant4X/Physics/HadronDecayMakeSpinPhysics.h++"
-#include "Mustard/Geant4X/Physics/HadronDecayPhysics.h++"
+#include "Mustard/Geant4X/Physics/HadronTauDecayPhysics.h++"
 #include "Mustard/Utility/LiteralUnit.h++"
 
 #include "G4EmExtraPhysics.hh"
@@ -39,8 +39,8 @@ auto PhysicsListConfigurator::Apply(G4VModularPhysicsList& physicsList, int verb
     if (physicsList.GetPhysics("SpinDecay") == nullptr) {
         physicsList.RegisterPhysics(new G4SpinDecayPhysics{verbose});
     }
-    if (physicsList.GetPhysics("HadronDecayPhysics") == nullptr) {
-        physicsList.RegisterPhysics(new Mustard::Geant4X::HadronDecayPhysics{verbose});
+    if (physicsList.GetPhysics("HadronTauDecayPhysics") == nullptr) {
+        physicsList.RegisterPhysics(new Mustard::Geant4X::HadronTauDecayPhysics{verbose});
     }
     if (physicsList.GetPhysics("HadronDecayMakeSpinPhysics") == nullptr) {
         physicsList.RegisterPhysics(new Mustard::Geant4X::HadronDecayMakeSpinPhysics{verbose});

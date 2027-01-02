@@ -45,7 +45,7 @@ auto HadronicInteraction<AConfiguration>::ApplyYourself(const G4HadProjectile& p
         const auto kineticEnergyPerNucleon{projectile.GetKineticEnergy() / Projectile::MassNumber(definition)};
         if (fFallback == nullptr or
             kineticEnergyPerNucleon <= fFallback->GetMaxEnergy() or
-            kineticEnergyPerNucleon > fFallbackMaxEnergy) [[unlikely]] {
+            kineticEnergyPerNucleon > fFallbackMaxEnergy) {
             Mustard::Geant4X::Exception<FatalException>(
                 "MusAirS.HadronicInteraction.UnsupportedProjectile",
                 fmt::format(

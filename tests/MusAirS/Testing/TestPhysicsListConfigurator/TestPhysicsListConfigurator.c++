@@ -55,8 +55,8 @@ auto TestPhysicsListConfigurator::Main(int argc, char* argv[]) const -> int {
         Mustard::PrintLn("Expected the SpinDecay physics constructor.");
         return EXIT_FAILURE;
     }
-    if (physicsList.GetPhysics("HadronDecayPhysics") == nullptr) {
-        Mustard::PrintLn("Expected the HadronDecayPhysics physics constructor.");
+    if (physicsList.GetPhysics("HadronTauDecayPhysics") == nullptr) {
+        Mustard::PrintLn("Expected the HadronTauDecayPhysics physics constructor.");
         return EXIT_FAILURE;
     }
     if (physicsList.GetPhysics("HadronDecayMakeSpinPhysics") == nullptr) {

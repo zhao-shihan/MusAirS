@@ -67,7 +67,7 @@ auto TrackingAction::ProcessCode(const G4VProcess* process) -> short {
         it != fProcessCode.end()) [[likely]] {
         return it->second;
     }
-    if (ssize(fProcessName) > std::numeric_limits<short>::max()) [[unlikely]] {
+    if (ssize(fProcessName) > std::numeric_limits<short>::max()) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.TrackingAction.ProcessTableOverflow",
             "Process table overflow. Too many unique processes.");
@@ -104,11 +104,10 @@ auto TrackingAction::UpdateTrackData(const G4Track& g4Track) -> void {
     // Records are keyed by track ID, so a track killed before it is tracked
     // (for instance by the stacking action) simply has no record.
     const auto [it, inserted]{fTrackData.try_emplace(trackID)};
-    if (not inserted) [[unlikely]] {
+    if (not inserted) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.TrackingAction.DuplicateTrack",
             fmt::format("Track {} appeared twice. This should not happen.", trackID));
-        return;
     }
     auto& track{it->second};
 

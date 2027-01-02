@@ -122,7 +122,7 @@ CRMCService::Impl::Impl(Options options) :
             "CRMC requires a Monte Carlo environment with a unified random engine.");
     }
     const auto paramFile{ParamFilePath()};
-    if (not fInterface.init(fOptions.model)) [[unlikely]] {
+    if (not fInterface.init(fOptions.model)) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.CRMCService.InitializationFailed",
             fmt::format(
@@ -217,7 +217,7 @@ auto CRMCService::Impl::Generate(
             fData.fPartEnergy[0], fData.fPartMass[0], fData.fPartStatus[0]);
     });
     const auto particleCount{fData.fNParticles};
-    if (particleCount == 0) [[unlikely]] {
+    if (particleCount == 0) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.CRMCService.NoFinalStateParticles",
             fmt::format(
@@ -225,7 +225,7 @@ auto CRMCService::Impl::Generate(
                 "Increase the HEPEVT capacity and reinstall CRMC.",
                 fOptions.modelName));
     }
-    if (particleCount < 0 or particleCount > static_cast<int>(CRMCdata::fMaxParticles)) [[unlikely]] {
+    if (particleCount < 0 or particleCount > static_cast<int>(CRMCdata::fMaxParticles)) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.CRMCService.HepEvtCapacityExceeded",
             fmt::format(
@@ -251,7 +251,7 @@ auto CRMCService::Impl::Generate(
 auto CRMCService::Impl::EnvironmentPath(
     gsl::czstring description, gsl::czstring environmentVariable) -> std::filesystem::path {
     const gsl::czstring value{std::getenv(environmentVariable)};
-    if (value == nullptr or value[0] == '\0') [[unlikely]] {
+    if (value == nullptr or value[0] == '\0') {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.CRMCService.MissingEnvironmentVariable",
             fmt::format(
@@ -264,7 +264,7 @@ auto CRMCService::Impl::EnvironmentPath(
 auto CRMCService::Impl::ParamFilePath() -> std::filesystem::path {
     const auto path{EnvironmentPath("CRMC parameter file", "MUSAIRS_CRMC_PARAM_FILE")};
     std::error_code error;
-    if (not std::filesystem::is_regular_file(path, error) or error) [[unlikely]] {
+    if (not std::filesystem::is_regular_file(path, error) or error) {
         Mustard::Geant4X::Exception<FatalException>(
             "MusAirS.CRMCService.InvalidParameterFile",
             fmt::format(
